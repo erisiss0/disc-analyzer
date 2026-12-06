@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import {
+  analyzeUpgradePriorities,
   computeSwapSubstatTargets,
   computeTargetOutCritRate,
   evaluateBuild,
@@ -274,7 +275,10 @@ test('換套刷盤門檻反推與代入驗證（荊棘玫瑰 4 & 非啄木鳥 2�
 
   if (swapThorned.planA) {
     assert.ok(swapThorned.planA.verified.inCritRateRaw >= 2.0 - 1e-9);
-    assert.equal(swapThorned.planA.crRolls + swapThorned.planA.defPctRolls, swapThorned.planA.totalRolls);
+    assert.equal(
+      swapThorned.planA.crRolls + swapThorned.planA.cdRolls + swapThorned.planA.defPctRolls,
+      swapThorned.planA.totalRolls
+    );
   }
 
   // 2) 切換至非啄木鳥 2 件套（星之碑 4 + 靈魂搖滾 2，保留 4 顆星之碑基底，反推 2 顆靈魂搖滾）
@@ -483,4 +487,556 @@ test('換套反推回歸：強制保留基準組 4 顆星碑（可追平情境�
   assert.ok(swapUnreachable.maxAchievable.verified.expectedDamage < godEval.expectedDamage);
   assert.ok(swapUnreachable.maxAchievable.defPctRolls > 0);
   assert.ok(swapUnreachable.maxAchievable.crRolls + swapUnreachable.maxAchievable.defPctRolls > 0);
+});
+
+test('4 號位暴擊率主詞條自動以暴傷配平，不再推薦單盤 6 跳暴率', () => {
+  // 構造與使用者截圖同結構之盤庫：保留星之碑 1,2,5,6（設為已裝備），新刷 3,4 號荊棘玫瑰
+  const baseDiscs = [
+    makeDisc({
+      id: 's1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 's2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 's3',
+      setId: '31000',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [
+        { type: 'crit_rate', value: 9.6 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 's4',
+      setId: '31000',
+      slot: 4,
+      mainType: 'crit_rate',
+      mainValue: 24,
+      substats: [
+        { type: 'def_pct', value: 14.4 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 's5',
+      setId: '34300',
+      slot: 5,
+      mainType: 'fire_dmg',
+      mainValue: 30,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 's6',
+      setId: '34300',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+  ];
+
+  const baselineEval = evaluateBuild(baseDiscs, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  const swap = computeSwapSubstatTargets(
+    baseDiscs,
+    { weaponId: '14160', set4Id: '34300', set2Id: '34200' },
+    baselineEval,
+    CONFIG
+  );
+
+  assert.equal(swap.ok, true);
+  assert.ok(swap.planB !== null);
+  assert.deepEqual(swap.planB.newSlots, [3, 4]);
+  assert.ok(swap.planB.maxSingleStat <= 4, `單盤單詞條跳數應 <= 4，實為 ${swap.planB.maxSingleStat}`);
+
+  const slot4Disc = swap.planB.newDiscs.find((d) => d.slot === 4);
+  assert.ok(slot4Disc);
+  assert.equal(slot4Disc.mainStat.type, 'crit_rate');
+  assert.equal(
+    slot4Disc.substats.some((s) => s.type === 'crit_rate'),
+    false
+  );
+  assert.ok(swap.planB.cdRolls > 0, '4號暴擊率路線應自動分配暴傷副詞條配平');
+
+  for (const d of swap.planB.newDiscs) {
+    assert.equal(validateDisc(d, CONFIG).status, 'ok');
+  }
+
+  const reVerified = evaluateBuild(
+    [...swap.planB.keptDiscs, ...swap.planB.newDiscs],
+    { weaponId: '14160', set4Id: '34300' },
+    CONFIG
+  );
+  assert.ok(Math.abs(reVerified.expectedDamage - swap.planB.verified.expectedDamage) < 1e-6);
+  assert.ok(reVerified.expectedDamage >= baselineEval.expectedDamage - 1e-6);
+});
+
+test('4 號位主詞條雙路線對比（暴擊率 vs 防禦力%）與不含 4 號位情境', () => {
+  // 情境 A：高暴率基底，換 3,4 號為荊棘玫瑰 2 件套，兩條 4 號主詞條皆可追平且 4 號防禦盤允許暴傷副詞條
+  const highCritBase = [
+    makeDisc({
+      id: 'hc1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        { type: 'crit_rate', value: 12.0 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'hc2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'crit_rate', value: 12.0 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'hc3',
+      setId: '31000',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [{ type: 'crit_rate', value: 4.8 }],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'hc4',
+      setId: '31000',
+      slot: 4,
+      mainType: 'crit_rate',
+      mainValue: 24,
+      substats: [{ type: 'def_pct', value: 9.6 }],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'hc5',
+      setId: '34300',
+      slot: 5,
+      mainType: 'fire_dmg',
+      mainValue: 30,
+      substats: [
+        { type: 'crit_rate', value: 9.6 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'hc6',
+      setId: '34300',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [{ type: 'crit_rate', value: 9.6 }],
+      equipped: true,
+    }),
+  ];
+  const highCritEval = evaluateBuild(highCritBase, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  const swapBoth = computeSwapSubstatTargets(
+    highCritBase,
+    { weaponId: '14160', set4Id: '34300', set2Id: '34200' },
+    highCritEval,
+    CONFIG
+  );
+
+  assert.ok(swapBoth.slot4Comparisons !== null);
+  assert.ok(swapBoth.slot4Comparisons.crit_rate);
+  assert.ok(swapBoth.slot4Comparisons.def_pct);
+  assert.equal(swapBoth.slot4Comparisons.def_pct.ok, true);
+
+  const defRoutePlan = swapBoth.slot4Comparisons.def_pct.planB || swapBoth.slot4Comparisons.def_pct.planA;
+  const defRouteSlot4 = defRoutePlan.newDiscs.find((d) => d.slot === 4);
+  assert.equal(defRouteSlot4.mainStat.type, 'def_pct');
+  assert.equal(
+    defRouteSlot4.substats.some((s) => s.type === 'def_pct'),
+    false
+  );
+  for (const d of defRoutePlan.newDiscs) {
+    assert.equal(validateDisc(d, CONFIG).status, 'ok');
+  }
+
+  // 情境 B：4 號暴擊率可追平、4 號防禦力%理論極限低於基準（基準為星碑 4 + 炎獄 2，換成靈魂搖滾 2）
+  const lowCritBase = [
+    makeDisc({
+      id: 'lc1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        { type: 'def_pct', value: 24 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'lc2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'def_pct', value: 24 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'lc3',
+      setId: '32200',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [
+        { type: 'crit_rate', value: 9.6 },
+        { type: 'crit_dmg', value: 14.4 },
+        { type: 'def_pct', value: 4.8 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'lc4',
+      setId: '32200',
+      slot: 4,
+      mainType: 'crit_rate',
+      mainValue: 24,
+      substats: [
+        { type: 'crit_dmg', value: 14.4 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'lc5',
+      setId: '34300',
+      slot: 5,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [
+        { type: 'def_flat', value: 45 },
+        { type: 'crit_dmg', value: 14.4 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'lc6',
+      setId: '34300',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [
+        { type: 'def_flat', value: 45 },
+        { type: 'crit_dmg', value: 14.4 },
+      ],
+      equipped: true,
+    }),
+  ];
+  const lowCritEval = evaluateBuild(lowCritBase, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  const swapOneSide = computeSwapSubstatTargets(
+    lowCritBase,
+    { weaponId: '14160', set4Id: '34300', set2Id: '31500' },
+    lowCritEval,
+    CONFIG
+  );
+
+  assert.ok(swapOneSide.slot4Comparisons !== null);
+  assert.equal(swapOneSide.slot4Comparisons.crit_rate.ok, true);
+  assert.equal(swapOneSide.slot4Comparisons.def_pct.ok, false);
+  assert.equal(swapOneSide.slot4Comparisons.def_pct.unreachable, true);
+  assert.ok(
+    swapOneSide.slot4Comparisons.def_pct.maxAchievable.verified.expectedDamage < lowCritEval.expectedDamage
+  );
+
+  // 情境 C：新刷部位不含 4 號位（保留 1,2,4,5 新刷 3,6），slot4Comparisons 應為 null
+  const noSlot4Base = [
+    makeDisc({ id: 'ns1', setId: '34300', slot: 1, mainType: 'hp_flat', mainValue: 2200, equipped: true }),
+    makeDisc({ id: 'ns2', setId: '34300', slot: 2, mainType: 'atk_flat', mainValue: 316, equipped: true }),
+    makeDisc({ id: 'ns3', setId: '31000', slot: 3, mainType: 'def_flat', mainValue: 184, equipped: true }),
+    makeDisc({ id: 'ns4', setId: '34300', slot: 4, mainType: 'crit_rate', mainValue: 24, equipped: true }),
+    makeDisc({ id: 'ns5', setId: '34300', slot: 5, mainType: 'fire_dmg', mainValue: 30, equipped: true }),
+    makeDisc({ id: 'ns6', setId: '31000', slot: 6, mainType: 'def_pct', mainValue: 48, equipped: true }),
+  ];
+  const noSlot4Eval = evaluateBuild(noSlot4Base, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  const swapNoSlot4 = computeSwapSubstatTargets(
+    noSlot4Base,
+    { weaponId: '14160', set4Id: '34300', set2Id: '34200' },
+    noSlot4Eval,
+    CONFIG
+  );
+  assert.equal(swapNoSlot4.slot4Comparisons, null);
+});
+
+test('重刷優先度診斷：錯主詞條與弱盤優先排序與代回驗證', () => {
+  // 構造 6 盤：2,3,4,6 號中高練度（4~5 條有效詞條），1 號弱盤（0 有效副詞條），5 號裝錯主詞條 atk_pct
+  const discs = [
+    makeDisc({
+      id: 'u1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [{ type: 'hp_pct', value: 6 }],
+    }),
+    makeDisc({
+      id: 'u2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+    }),
+    makeDisc({
+      id: 'u3',
+      setId: '34300',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 9.6 },
+      ],
+    }),
+    makeDisc({
+      id: 'u4',
+      setId: '34300',
+      slot: 4,
+      mainType: 'crit_rate',
+      mainValue: 24,
+      substats: [
+        { type: 'def_pct', value: 14.4 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+    }),
+    makeDisc({
+      id: 'u5',
+      setId: '31000',
+      slot: 5,
+      mainType: 'atk_pct',
+      mainValue: 30,
+      substats: [{ type: 'crit_rate', value: 4.8 }],
+    }),
+    makeDisc({
+      id: 'u6',
+      setId: '31000',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [
+        { type: 'crit_rate', value: 9.6 },
+        { type: 'crit_dmg', value: 4.8 },
+      ],
+    }),
+  ];
+
+  const options = { weaponId: '14160', set4Id: '34300', set2Id: '31000' };
+  const buildEval = evaluateBuild(discs, options, CONFIG);
+  const diag = analyzeUpgradePriorities(buildEval, options, CONFIG);
+
+  assert.equal(diag.ok, true);
+  assert.equal(diag.slots.length, 6);
+
+  const slot5 = diag.slots.find((s) => s.slot === 5);
+  assert.ok(slot5);
+  assert.equal(slot5.isWrongMainStat, true);
+  assert.equal(slot5.verdict, 'must_farm');
+  assert.equal(slot5.minUpgradeTarget.mainChanged, true);
+  assert.equal(diag.slots[0].slot, 5);
+
+  const slot1 = diag.slots.find((s) => s.slot === 1);
+  const slot4 = diag.slots.find((s) => s.slot === 4);
+  const slot6 = diag.slots.find((s) => s.slot === 6);
+  assert.ok(slot1.verdict === 'must_farm' || slot1.verdict === 'recommended');
+  const idx1 = diag.slots.findIndex((s) => s.slot === 1);
+  const idx4 = diag.slots.findIndex((s) => s.slot === 4);
+  const idx6 = diag.slots.findIndex((s) => s.slot === 6);
+  assert.ok(idx1 < idx4 && idx1 < idx6);
+
+  for (const s of diag.slots) {
+    if (!s.minUpgradeTarget) continue;
+    const other5 = discs.filter((d) => d.slot !== s.slot);
+    const reEval = evaluateBuild([...other5, s.minUpgradeTarget.newDisc], options, CONFIG);
+    assert.ok(Math.abs(reEval.expectedDamage - s.minUpgradeTarget.newDamage) < 1e-6);
+    assert.ok(s.minUpgradeTarget.gainPct >= 0.5);
+  }
+});
+
+test('重刷優先度診斷：全畢業神盤建議停手與嚴重溢暴率改刷防禦', () => {
+  const options = { weaponId: '14160', set4Id: '34300', set2Id: '31000' };
+
+  // 情境 A：全 6 顆 8 跳極品神盤（大防拉滿 6 跳、暴率達 200% 滿暴），應全部建議停手
+  const maxedDiscs = [
+    makeDisc({
+      id: 'm1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        { type: 'def_pct', value: 28.8 },
+        { type: 'crit_rate', value: 4.8 },
+      ],
+    }),
+    makeDisc({
+      id: 'm2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'def_pct', value: 28.8 },
+        { type: 'crit_rate', value: 4.8 },
+      ],
+    }),
+    makeDisc({
+      id: 'm3',
+      setId: '34300',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [
+        { type: 'def_pct', value: 28.8 },
+        { type: 'crit_rate', value: 4.8 },
+      ],
+    }),
+    makeDisc({
+      id: 'm4',
+      setId: '34300',
+      slot: 4,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [
+        { type: 'crit_rate', value: 14.4 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+    }),
+    makeDisc({
+      id: 'm5',
+      setId: '31000',
+      slot: 5,
+      mainType: 'fire_dmg',
+      mainValue: 30,
+      substats: [
+        { type: 'def_pct', value: 28.8 },
+        { type: 'crit_rate', value: 4.8 },
+      ],
+    }),
+    makeDisc({
+      id: 'm6',
+      setId: '31000',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [
+        { type: 'crit_rate', value: 14.4 },
+        { type: 'crit_dmg', value: 9.6 },
+      ],
+    }),
+  ];
+  const maxEval = evaluateBuild(maxedDiscs, options, CONFIG);
+  const maxDiag = analyzeUpgradePriorities(maxEval, options, CONFIG);
+  assert.equal(maxDiag.ok, true);
+  assert.equal(maxDiag.overallVerdict, 'stop');
+  assert.deepEqual(maxDiag.topRecommendedSlots, []);
+  for (const s of maxDiag.slots) {
+    assert.equal(s.verdict, 'stop');
+  }
+
+  // 情境 B：嚴重溢暴（+12% 以上），1 號位雖有 4 條暴率但 0 大防，應識別可改刷少條大防提分
+  const overcritDiscs = [
+    makeDisc({
+      id: 'oc1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [{ type: 'crit_rate', value: 9.6 }],
+    }),
+    makeDisc({
+      id: 'oc2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [{ type: 'crit_rate', value: 14.4 }],
+    }),
+    makeDisc({
+      id: 'oc3',
+      setId: '34300',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [{ type: 'crit_rate', value: 14.4 }],
+    }),
+    makeDisc({
+      id: 'oc4',
+      setId: '34300',
+      slot: 4,
+      mainType: 'crit_rate',
+      mainValue: 24,
+      substats: [{ type: 'def_pct', value: 9.6 }],
+    }),
+    makeDisc({
+      id: 'oc5',
+      setId: '31000',
+      slot: 5,
+      mainType: 'fire_dmg',
+      mainValue: 30,
+      substats: [{ type: 'crit_rate', value: 12.0 }],
+    }),
+    makeDisc({
+      id: 'oc6',
+      setId: '31000',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [{ type: 'crit_rate', value: 9.6 }],
+    }),
+  ];
+  const overEval = evaluateBuild(overcritDiscs, options, CONFIG);
+  assert.ok(overEval.critOverflow >= 0.12);
+  const overDiag = analyzeUpgradePriorities(overEval, options, CONFIG);
+  const ocSlot1 = overDiag.slots.find((s) => s.slot === 1);
+  assert.ok(ocSlot1);
+  assert.ok(ocSlot1.verdict === 'must_farm' || ocSlot1.verdict === 'recommended');
+  assert.ok(ocSlot1.minUpgradeTarget.defPctRolls > 0);
 });

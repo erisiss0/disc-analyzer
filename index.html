@@ -82,6 +82,7 @@
           <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖曳或貼上驅動盤截圖">
             <p><strong>拖曳多張驅動盤截圖至此</strong>，或點擊選檔</p>
             <p class="hint">支援全頁 <code>Ctrl+V</code> 連貼｜瀏覽器本地 OCR（免 API Key、圖片不上傳）；首次辨識將自動下載約 15 MB 模型並快取於瀏覽器</p>
+            <p class="hint hint-warn">※ 建議首次匯入圖片時先傳 <strong>1 張</strong>待模型初始化並辨識完成，再批次匯入大量截圖，避免瀏覽器暫時無回應。</p>
             <input id="input-ocr-files" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
           </div>
 
@@ -123,9 +124,17 @@
           <div id="results-container"></div>
         </section>
 
+        <section id="upgrade-section" class="card upgrade-card hidden">
+          <h2 class="card-title">
+            <span>4. 驅動盤重刷與提升優先度診斷</span>
+            <span class="muted" id="upgrade-subtitle"></span>
+          </h2>
+          <div id="upgrade-container"></div>
+        </section>
+
         <section id="swap-section" class="card swap-card hidden">
           <h2 class="card-title">
-            <span>4. 換套刷盤門檻反推</span>
+            <span>5. 換套刷盤門檻反推</span>
             <span class="muted" id="swap-subtitle"></span>
           </h2>
           <div id="swap-container"></div>

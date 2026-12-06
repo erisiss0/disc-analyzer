@@ -68,6 +68,10 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
         self.assertEqual(abs_attr_matches, [], f"index.html 存在開頭 / 絕對路徑: {abs_attr_matches}")
         self.assertIn('./styles.css', index_html)
         self.assertIn('./js/app.js', index_html)
+        self.assertIn("建議首次匯入圖片時先傳", index_html)
+        self.assertIn("1 張", index_html)
+        self.assertIn('id="upgrade-section"', index_html)
+        self.assertIn('id="upgrade-container"', index_html)
 
         app_js = (ANALYZER_DIR / "js" / "app.js").read_text(encoding="utf-8")
         self.assertNotIn("fetch('/", app_js)

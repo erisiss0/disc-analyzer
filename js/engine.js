@@ -550,109 +550,532 @@ function buildMainStatPlans(newSlots) {
 }
 
 /**
- * 將 (crRolls, defPctRolls, cdRolls) 實體化為符合 S+15 規則的虛擬驅動盤陣列。
+ * 依主詞條與單詞條上限，計算新刷槽位各自的副詞條容量規格。
  */
-function allocateVirtualDiscs(mainPlan, setId, crRolls, defPctRolls, config, cdRolls = 0) {
-  const stepCr = config.substatRolls.S.crit_rate;
-  const stepCd = config.substatRolls.S.crit_dmg;
-  const stepDef = config.substatRolls.S.def_pct;
-
-  const states = mainPlan.map((item) => {
+function getSlotSpecs(mainPlan, maxPerStat = 6) {
+  return mainPlan.map((item) => {
     const mType = item.mainStat.type;
-    const capCr = mType === 'crit_rate' ? 0 : 6;
-    const capDef = mType === 'def_pct' ? 0 : 6;
-    const capCd = mType === 'crit_rate' ? 6 : 0;
-    const capSum = mType === 'def_pct' ? 6 : 7;
+    const capCr = mType === 'crit_rate' ? 0 : maxPerStat;
+    const capDef = mType === 'def_pct' ? 0 : maxPerStat;
+    const capCd = mType === 'crit_dmg' ? 0 : maxPerStat;
+    const maxKinds = (capCr > 0 ? 1 : 0) + (capDef > 0 ? 1 : 0) + (capCd > 0 ? 1 : 0);
+    // ZZZ S+15 規則：4 條副詞條共有 8~9 總跳（取上限 9 扣除非目標有效詞條各至少 1 跳）
+    const capTotal = maxKinds > 0 ? Math.min(maxKinds + 5, capCr + capDef + capCd) : 0;
     return {
       slot: item.slot,
       mainStat: item.mainStat,
       capCr,
       capDef,
       capCd,
-      capSum,
-      cr: 0,
-      def: 0,
-      cd: 0,
+      capTotal,
     };
   });
+}
 
-  // 1) 先將 crRolls 放入無法放 def_pct 的槽位，再平均分給可雙吃的槽位
-  let remCr = crRolls;
-  const crOnlySlots = states.filter((s) => s.capCr > 0 && s.capDef === 0);
-  const bothSlots = states.filter((s) => s.capCr > 0 && s.capDef > 0);
-  for (const st of crOnlySlots) {
-    const take = Math.min(remCr, st.capCr);
-    st.cr += take;
-    remCr -= take;
+function computeSuffixCapacities(slotSpecs) {
+  const n = slotSpecs.length;
+  const suffix = Array.from({ length: n + 1 }, () => ({ cr: 0, def: 0, cd: 0, total: 0 }));
+  for (let i = n - 1; i >= 0; i -= 1) {
+    const sp = slotSpecs[i];
+    suffix[i] = {
+      cr: suffix[i + 1].cr + sp.capCr,
+      def: suffix[i + 1].def + sp.capDef,
+      cd: suffix[i + 1].cd + sp.capCd,
+      total: suffix[i + 1].total + sp.capTotal,
+    };
   }
-  if (remCr > 0 && bothSlots.length > 0) {
-    let idx = 0;
-    while (remCr > 0) {
-      const st = bothSlots[idx % bothSlots.length];
-      if (st.cr < st.capCr) {
-        st.cr += 1;
-        remCr -= 1;
-      } else if (bothSlots.every((x) => x.cr >= x.capCr)) {
-        break;
+  return suffix;
+}
+
+function isValidSlotRollTuple(spec, cr, def, cd) {
+  if (cr < 0 || cr > spec.capCr || def < 0 || def > spec.capDef || cd < 0 || cd > spec.capCd) {
+    return false;
+  }
+  const sum = cr + def + cd;
+  if (sum === 0) return true;
+  const usedKinds = (cr > 0 ? 1 : 0) + (def > 0 ? 1 : 0) + (cd > 0 ? 1 : 0);
+  return sum <= usedKinds + 5;
+}
+
+function buildCenteredOrder(minVal, maxVal, targetVal) {
+  const vals = [];
+  for (let v = minVal; v <= maxVal; v += 1) {
+    vals.push(v);
+  }
+  vals.sort((a, b) => {
+    const da = Math.abs(a - targetVal);
+    const db = Math.abs(b - targetVal);
+    return da !== db ? da - db : a - b;
+  });
+  return vals;
+}
+
+/**
+ * O(1) 剪枝 + 簡短回溯檢查是否存在符合 S+15 規則的副詞條分配。
+ */
+function canAllocateSubstats(slotSpecs, crRolls, defPctRolls, cdRolls, suffixCap = null) {
+  const suffix = suffixCap || computeSuffixCapacities(slotSpecs);
+  const s0 = suffix[0];
+  const totalReq = crRolls + defPctRolls + cdRolls;
+  if (
+    crRolls < 0 ||
+    defPctRolls < 0 ||
+    cdRolls < 0 ||
+    crRolls > s0.cr ||
+    defPctRolls > s0.def ||
+    cdRolls > s0.cd ||
+    totalReq > s0.total
+  ) {
+    return false;
+  }
+  const n = slotSpecs.length;
+  if (n === 0) return totalReq === 0;
+
+  const dfs = (idx, remCr, remDef, remCd) => {
+    if (idx === n) {
+      return remCr === 0 && remDef === 0 && remCd === 0;
+    }
+    const sp = slotSpecs[idx];
+    const nx = suffix[idx + 1];
+    const slotsLeft = n - idx;
+
+    const minCr = Math.max(0, remCr - nx.cr);
+    const maxCr = Math.min(sp.capCr, remCr);
+    if (minCr > maxCr) return false;
+
+    const crOrder = buildCenteredOrder(minCr, maxCr, Math.round(remCr / slotsLeft));
+    for (const cr of crOrder) {
+      const nextRemCr = remCr - cr;
+      const minCd = Math.max(0, remCd - nx.cd);
+      const maxCd = Math.min(sp.capCd, remCd);
+      if (minCd > maxCd) continue;
+
+      const cdOrder = buildCenteredOrder(minCd, maxCd, Math.round(remCd / slotsLeft));
+      for (const cd of cdOrder) {
+        const nextRemCd = remCd - cd;
+        const minDef = Math.max(0, remDef - nx.def);
+        const maxDef = Math.min(sp.capDef, remDef);
+        if (minDef > maxDef) continue;
+
+        const defOrder = buildCenteredOrder(minDef, maxDef, Math.round(remDef / slotsLeft));
+        for (const def of defOrder) {
+          if (!isValidSlotRollTuple(sp, cr, def, cd)) continue;
+          const nextRemDef = remDef - def;
+          if (nextRemCr + nextRemDef + nextRemCd > nx.total) continue;
+          if (dfs(idx + 1, nextRemCr, nextRemDef, nextRemCd)) return true;
+        }
       }
-      idx += 1;
     }
-  }
-  if (remCr > 0) return null;
+    return false;
+  };
 
-  // 2) 若有指定 crit_dmg 跳數，分配給 crit_rate 主詞條槽位（如 4 號暴率盤）
-  let remCd = cdRolls;
-  const critMainSlots = states.filter((s) => s.capCd > 0);
-  for (const st of critMainSlots) {
-    const take = Math.min(remCd, st.capCd, st.capSum);
-    st.cd += take;
-    remCd -= take;
-  }
-  if (remCd > 0) return null;
+  return dfs(0, crRolls, defPctRolls, cdRolls);
+}
 
-  // 3) 先將 defPctRolls 放入無法放 cr 的槽位（含 4 號暴率盤），再放入可雙吃的槽位（不超過 capSum）
-  let remDef = defPctRolls;
-  const defOnlySlots = states.filter((s) => s.capDef > 0 && s.capCr === 0);
-  for (const st of defOnlySlots) {
-    const room = Math.min(st.capDef, st.capSum - st.cd);
-    const take = Math.min(remDef, Math.max(0, room));
-    st.def += take;
-    remDef -= take;
-  }
-  for (const st of bothSlots) {
-    const room = Math.min(st.capDef, st.capSum - st.cr);
-    const take = Math.min(remDef, Math.max(0, room));
-    st.def += take;
-    remDef -= take;
-  }
-  if (remDef > 0) return null;
+/**
+ * 將 (crRolls, defPctRolls, cdRolls) 均衡且合法地實體化為符合 S+15 規則的虛擬驅動盤陣列。
+ * 目標依序最小化：(maxSingleStat, maxSlotTotal, sumOfSquares)。
+ */
+function allocateVirtualDiscs(mainPlan, setId, crRolls, defPctRolls, config, cdRolls = 0, maxPerStat = 6) {
+  const slotSpecs = getSlotSpecs(mainPlan, maxPerStat);
+  const suffix = computeSuffixCapacities(slotSpecs);
+  const s0 = suffix[0];
+  const totalReq = crRolls + defPctRolls + cdRolls;
 
+  if (
+    crRolls < 0 ||
+    defPctRolls < 0 ||
+    cdRolls < 0 ||
+    crRolls > s0.cr ||
+    defPctRolls > s0.def ||
+    cdRolls > s0.cd ||
+    totalReq > s0.total
+  ) {
+    return null;
+  }
+
+  const n = slotSpecs.length;
+  let bestAssign = null;
+  let bestMaxSingle = Infinity;
+  let bestMaxTotal = Infinity;
+  let bestSumSq = Infinity;
+
+  const curAssign = Array.from({ length: n }, () => ({ cr: 0, def: 0, cd: 0 }));
+
+  const dfs = (idx, remCr, remDef, remCd, curMaxSingle, curMaxTotal, curSumSq) => {
+    if (curMaxSingle > bestMaxSingle) return;
+    if (curMaxSingle === bestMaxSingle && curMaxTotal > bestMaxTotal) return;
+    if (curMaxSingle === bestMaxSingle && curMaxTotal === bestMaxTotal && curSumSq >= bestSumSq) return;
+
+    if (idx === n) {
+      if (remCr === 0 && remDef === 0 && remCd === 0) {
+        bestMaxSingle = curMaxSingle;
+        bestMaxTotal = curMaxTotal;
+        bestSumSq = curSumSq;
+        bestAssign = curAssign.map((x) => ({ ...x }));
+      }
+      return;
+    }
+
+    const sp = slotSpecs[idx];
+    const nx = suffix[idx + 1];
+    const slotsLeft = n - idx;
+
+    const minCr = Math.max(0, remCr - nx.cr);
+    const maxCr = Math.min(sp.capCr, remCr);
+    if (minCr > maxCr) return;
+
+    const crOrder = buildCenteredOrder(minCr, maxCr, Math.round(remCr / slotsLeft));
+    for (const cr of crOrder) {
+      const m1 = Math.max(curMaxSingle, cr);
+      if (m1 > bestMaxSingle) continue;
+      const nextRemCr = remCr - cr;
+
+      const minCd = Math.max(0, remCd - nx.cd);
+      const maxCd = Math.min(sp.capCd, remCd);
+      if (minCd > maxCd) continue;
+
+      const cdOrder = buildCenteredOrder(minCd, maxCd, Math.round(remCd / slotsLeft));
+      for (const cd of cdOrder) {
+        const m2 = Math.max(m1, cd);
+        if (m2 > bestMaxSingle) continue;
+        const nextRemCd = remCd - cd;
+
+        const minDef = Math.max(0, remDef - nx.def);
+        const maxDef = Math.min(sp.capDef, remDef);
+        if (minDef > maxDef) continue;
+
+        const defOrder = buildCenteredOrder(minDef, maxDef, Math.round(remDef / slotsLeft));
+        for (const def of defOrder) {
+          if (!isValidSlotRollTuple(sp, cr, def, cd)) continue;
+          const nextRemDef = remDef - def;
+          if (nextRemCr + nextRemDef + nextRemCd > nx.total) continue;
+
+          const nextMaxSingle = Math.max(m2, def);
+          const slotSum = cr + def + cd;
+          const nextMaxTotal = Math.max(curMaxTotal, slotSum);
+          const nextSumSq = curSumSq + cr * cr + def * def + cd * cd + slotSum * slotSum;
+
+          if (nextMaxSingle > bestMaxSingle) continue;
+          if (nextMaxSingle === bestMaxSingle && nextMaxTotal > bestMaxTotal) continue;
+          if (nextMaxSingle === bestMaxSingle && nextMaxTotal === bestMaxTotal && nextSumSq >= bestSumSq) continue;
+
+          curAssign[idx].cr = cr;
+          curAssign[idx].def = def;
+          curAssign[idx].cd = cd;
+          dfs(idx + 1, nextRemCr, nextRemDef, nextRemCd, nextMaxSingle, nextMaxTotal, nextSumSq);
+        }
+      }
+    }
+  };
+
+  dfs(0, crRolls, defPctRolls, cdRolls, 0, 0, 0);
+  if (!bestAssign) return null;
+
+  const stepCr = config.substatRolls.S.crit_rate;
+  const stepCd = config.substatRolls.S.crit_dmg;
+  const stepDef = config.substatRolls.S.def_pct;
   const setObj = getSet(setId, config);
-  return states.map((st) => {
+
+  return slotSpecs.map((sp, i) => {
+    const a = bestAssign[i];
     const substats = [];
-    if (st.cr > 0) {
-      substats.push({ type: 'crit_rate', value: Number((st.cr * stepCr).toFixed(2)) });
+    if (a.cr > 0) {
+      substats.push({ type: 'crit_rate', value: Number((a.cr * stepCr).toFixed(2)) });
     }
-    if (st.cd > 0) {
-      substats.push({ type: 'crit_dmg', value: Number((st.cd * stepCd).toFixed(2)) });
+    if (a.cd > 0) {
+      substats.push({ type: 'crit_dmg', value: Number((a.cd * stepCd).toFixed(2)) });
     }
-    if (st.def > 0) {
-      substats.push({ type: 'def_pct', value: Number((st.def * stepDef).toFixed(2)) });
+    if (a.def > 0) {
+      substats.push({ type: 'def_pct', value: Number((a.def * stepDef).toFixed(2)) });
     }
     return {
-      id: `virtual_${setId}_${st.slot}`,
+      id: `virtual_${setId}_${sp.slot}`,
       isDisc: true,
       setId,
       setName: setObj?.name || setId,
-      slot: st.slot,
+      slot: sp.slot,
       rank: 'S',
       level: 15,
-      mainStat: { ...st.mainStat },
+      mainStat: { ...sp.mainStat },
       substats,
       equipped: false,
       source: 'virtual',
     };
   });
+}
+
+function getAllocationStats(virtualDiscs, config) {
+  let maxSingleStat = 0;
+  const rollTable = config.substatRolls?.S || {};
+  for (const disc of virtualDiscs || []) {
+    for (const sub of disc.substats || []) {
+      const step = rollTable[sub.type];
+      if (!Number.isFinite(step) || step <= 0) continue;
+      const rolls = Math.round(sub.value / step);
+      if (rolls > maxSingleStat) maxSingleStat = rolls;
+    }
+  }
+  const balanceTier = maxSingleStat <= 3 ? 'realistic' : maxSingleStat === 4 ? 'high' : 'extreme';
+  return { maxSingleStat, balanceTier };
+}
+
+function createFastMainPlanEvaluator(keptDiscs, mainPlan, newSetId, evalGoal, config) {
+  const zeroVirtual = allocateVirtualDiscs(mainPlan, newSetId, 0, 0, config, 0, 6);
+  const baseEval = evaluateBuild([...keptDiscs, ...zeroVirtual], evalGoal, config);
+
+  const { agent } = config;
+  const weapon = getWeapon(evalGoal.weaponId, config);
+  const refinement = String(evalGoal.refinement || 1);
+  const refSpec = weapon.refinements ? weapon.refinements[refinement] || weapon.refinements['1'] : null;
+
+  const s4Obj = baseEval.activeSet4Id ? getSet(baseEval.activeSet4Id, config) : null;
+  const fp = s4Obj?.fourPiece || null;
+  const sortedDynamicSet4Tiers = Array.isArray(fp?.dynamicInCritRateByOutDef)
+    ? [...fp.dynamicInCritRateByOutDef].sort((a, b) => b.minOutDef - a.minOutDef)
+    : null;
+  const constSet4InCr = sortedDynamicSet4Tiers ? 0 : fp?.inCritRate || 0;
+
+  const stepCr = config.substatRolls.S.crit_rate / 100;
+  const stepCd = config.substatRolls.S.crit_dmg / 100;
+  const stepDef = config.substatRolls.S.def_pct / 100;
+
+  const baseDef = baseEval.baseDef;
+  const baseOutDef = baseEval.outDef;
+  const baseOutCritDmg = baseEval.outCritDmg;
+  const baseInCrNoSet4 =
+    baseEval.outEffCritRate -
+    baseOutCritDmg * agent.passiveCritDmgToCritRate +
+    agent.coreInCritRate +
+    (weapon.inCritRate || 0);
+  const baseDmgMultNoBlood = baseEval.multipliers.dmgMult - baseEval.bloodmarrowDmg;
+  const defMult = baseEval.multipliers.defMult;
+  const ruiDmgMult = baseEval.multipliers.ruiDmgMult;
+  const passiveRatio = agent.passiveCritDmgToCritRate;
+  const inCap = agent.inCritRateCap;
+  const m = agent.baseRuiCritDmg + agent.additionalRuiCritDmg;
+
+  return (crRolls, defPctRolls, cdRolls) => {
+    const outDef = baseOutDef + baseDef * (defPctRolls * stepDef);
+    let set4InCr = constSet4InCr;
+    if (sortedDynamicSet4Tiers) {
+      set4InCr = 0;
+      for (const tier of sortedDynamicSet4Tiers) {
+        if (outDef >= tier.minOutDef) {
+          set4InCr = tier.inCritRate;
+          break;
+        }
+      }
+    }
+
+    const outCritDmg = baseOutCritDmg + cdRolls * stepCd;
+    const inCritRateRaw = baseInCrNoSet4 + crRolls * stepCr + outCritDmg * passiveRatio + set4InCr;
+    const inCritRateCapped = Math.min(inCap, Math.max(0, inCritRateRaw));
+    const critOverflow = Math.max(0, inCritRateRaw - inCap);
+
+    const critMult =
+      inCritRateCapped <= 1 ? 1 + inCritRateCapped * m : (1 + m) * (1 + (inCritRateCapped - 1) * m);
+
+    let bloodmarrowDmg = 0;
+    if (refSpec) {
+      const overflowAbove100Pct = Math.max(0, inCritRateCapped - 1) * 100;
+      bloodmarrowDmg = Math.min(refSpec.cap, overflowAbove100Pct * refSpec.ratePer1Pct);
+    }
+
+    const dmgMult = baseDmgMultNoBlood + bloodmarrowDmg;
+    const expectedDamage = outDef * dmgMult * defMult * critMult * ruiDmgMult;
+
+    return {
+      expectedDamage,
+      inCritRateRaw,
+      critOverflow,
+      outDef,
+    };
+  };
+}
+
+function isBetterPlanB(cand, best) {
+  if (!best) return true;
+  if (cand.totalRolls !== best.totalRolls) return cand.totalRolls < best.totalRolls;
+  if (cand.maxSingleStat !== best.maxSingleStat) return cand.maxSingleStat < best.maxSingleStat;
+  if (Math.abs(cand.critOverflow - best.critOverflow) > 1e-9) {
+    return cand.critOverflow < best.critOverflow;
+  }
+  return cand.expectedDamage > best.expectedDamage;
+}
+
+function isBetterPlanA(cand, best) {
+  if (!best) return true;
+  if (Math.abs(cand.critOverflow - best.critOverflow) > 1e-9) {
+    return cand.critOverflow < best.critOverflow;
+  }
+  if (cand.totalRolls !== best.totalRolls) return cand.totalRolls < best.totalRolls;
+  if (cand.maxSingleStat !== best.maxSingleStat) return cand.maxSingleStat < best.maxSingleStat;
+  return cand.expectedDamage > best.expectedDamage;
+}
+
+function materializeSwapCandidate(cand, evalGoal, config) {
+  if (!cand) return null;
+  const { base, mainPlan, virtualNew, allocStats, capTier, cr, cd, def, total } = cand;
+  const combined6 = [...base.keptDiscs, ...virtualNew];
+  const verified = evaluateBuild(combined6, evalGoal, config);
+  return {
+    crRolls: cr,
+    cdRolls: cd,
+    defPctRolls: def,
+    totalRolls: total,
+    maxSingleStat: allocStats.maxSingleStat,
+    balanceTier: allocStats.balanceTier,
+    capTier,
+    keptDiscs: base.keptDiscs,
+    newSlots: base.newSlots,
+    newSetId: base.newSetId,
+    newSetName: getSet(base.newSetId, config)?.name || base.newSetId,
+    keptSetId: base.keptSetId,
+    keptSetName: getSet(base.keptSetId, config)?.name || base.keptSetId,
+    mainPlan,
+    newDiscs: virtualNew,
+    verified,
+    meetsBaseline: verified.expectedDamage >= cand.baselineDamage - 1e-6,
+    meetsFullCrit: verified.inCritRateRaw >= config.agent.inCritRateCap - 1e-9,
+  };
+}
+
+/**
+ * 漸進式分級搜尋（capTier = 3 → 4 → 5 → 6），確保優先找出合理配平且均衡分配之方案。
+ */
+function searchBestPlansForFilter(topBases, evalGoal, baselineEval, config, mainPlanFilter = null) {
+  const basePlans = [];
+  for (const base of topBases) {
+    const mainPlans = buildMainStatPlans(base.newSlots);
+    for (const mainPlan of mainPlans) {
+      if (mainPlanFilter && !mainPlanFilter(mainPlan)) continue;
+      basePlans.push({
+        base,
+        mainPlan,
+        fastEval: createFastMainPlanEvaluator(base.keptDiscs, mainPlan, base.newSetId, evalGoal, config),
+      });
+    }
+  }
+
+  if (basePlans.length === 0) {
+    return { planA: null, planB: null, maxAchievable: null };
+  }
+
+  let lockedPlanA = null;
+  let lockedPlanB = null;
+  let bestDamageCand = null;
+
+  for (const capTier of [3, 4, 5, 6]) {
+    const needB = !lockedPlanB;
+    const needA = !lockedPlanA;
+    const needMaxDmg = capTier === 6 && !lockedPlanB && !lockedPlanA;
+    if (!needB && !needA && !needMaxDmg) break;
+
+    let tierBestB = null;
+    let tierBestA = null;
+
+    for (const bp of basePlans) {
+      const specs = getSlotSpecs(bp.mainPlan, capTier);
+      const suffix = computeSuffixCapacities(specs);
+      const maxCr = suffix[0].cr;
+      const maxDef = suffix[0].def;
+      const maxCd = suffix[0].cd;
+      const maxSum = suffix[0].total;
+
+      for (let total = 0; total <= maxSum; total += 1) {
+        if (!needMaxDmg) {
+          if (needB && !needA && tierBestB && total > tierBestB.totalRolls) break;
+          if (!needB && needA && tierBestA && tierBestA.critOverflow <= 1e-9 && total > tierBestA.totalRolls) break;
+          if (
+            needB &&
+            needA &&
+            tierBestB &&
+            tierBestA &&
+            tierBestA.critOverflow <= 1e-9 &&
+            total > Math.max(tierBestB.totalRolls, tierBestA.totalRolls)
+          ) {
+            break;
+          }
+        }
+
+        for (let cd = 0; cd <= Math.min(maxCd, total); cd += 1) {
+          const remAfterCd = total - cd;
+          for (let cr = 0; cr <= Math.min(maxCr, remAfterCd); cr += 1) {
+            const def = remAfterCd - cr;
+            if (def > maxDef) continue;
+
+            const fast = bp.fastEval(cr, def, cd);
+            const meetsBaseline = fast.expectedDamage >= baselineEval.expectedDamage - 1e-6;
+            const meetsFullCrit = fast.inCritRateRaw >= config.agent.inCritRateCap - 1e-9;
+
+            const wantForB = needB && meetsBaseline && (!tierBestB || total <= tierBestB.totalRolls);
+            const wantForA =
+              needA &&
+              meetsFullCrit &&
+              meetsBaseline &&
+              (!tierBestA ||
+                fast.critOverflow < tierBestA.critOverflow - 1e-9 ||
+                (Math.abs(fast.critOverflow - tierBestA.critOverflow) <= 1e-9 && total <= tierBestA.totalRolls));
+            const wantForMaxDmg =
+              needMaxDmg && (!bestDamageCand || fast.expectedDamage > bestDamageCand.expectedDamage + 1e-9);
+
+            if (!wantForB && !wantForA && !wantForMaxDmg) continue;
+            if (!canAllocateSubstats(specs, cr, def, cd, suffix)) continue;
+
+            const virtualNew = allocateVirtualDiscs(bp.mainPlan, bp.base.newSetId, cr, def, config, cd, capTier);
+            if (!virtualNew) continue;
+            const allocStats = getAllocationStats(virtualNew, config);
+
+            const cand = {
+              base: bp.base,
+              mainPlan: bp.mainPlan,
+              virtualNew,
+              allocStats,
+              capTier,
+              cr,
+              cd,
+              def,
+              totalRolls: total,
+              total,
+              maxSingleStat: allocStats.maxSingleStat,
+              critOverflow: fast.critOverflow,
+              expectedDamage: fast.expectedDamage,
+              baselineDamage: baselineEval.expectedDamage,
+            };
+
+            if (wantForMaxDmg) {
+              bestDamageCand = cand;
+            }
+            if (wantForB && isBetterPlanB(cand, tierBestB)) {
+              tierBestB = cand;
+            }
+            if (wantForA && isBetterPlanA(cand, tierBestA)) {
+              tierBestA = cand;
+            }
+          }
+        }
+      }
+    }
+
+    if (needB && tierBestB) {
+      lockedPlanB = materializeSwapCandidate(tierBestB, evalGoal, config);
+    }
+    if (needA && tierBestA) {
+      lockedPlanA = materializeSwapCandidate(tierBestA, evalGoal, config);
+    }
+  }
+
+  const finalMaxAchievable =
+    !lockedPlanA && !lockedPlanB && bestDamageCand
+      ? materializeSwapCandidate(bestDamageCand, evalGoal, config)
+      : null;
+
+  return {
+    planA: lockedPlanA,
+    planB: lockedPlanB,
+    maxAchievable: finalMaxAchievable,
+  };
 }
 
 function quickScoreDiscForBase(disc) {
@@ -859,94 +1282,47 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
     if (topBases.length >= 40) break;
   }
 
-  let bestPlanA = null; // 滿暴零溢出且追平基準
-  let bestPlanB = null; // 總詞條最少追平基準傷害
-  let bestDamageCand = null; // 理論可達最高傷害（供 unreachable 時呈現極限差距）
-
   const evalGoal = { ...options, set4Id: targetSet4Id };
+  const globalRes = searchBestPlansForFilter(topBases, evalGoal, baselineEval, config);
+  const bestPlanA = globalRes.planA;
+  const bestPlanB = globalRes.planB;
+  const bestDamageCand = globalRes.maxAchievable;
 
-  for (const base of topBases) {
-    const mainPlans = buildMainStatPlans(base.newSlots);
-    for (const mainPlan of mainPlans) {
-      const maxCr = mainPlan.reduce((acc, m) => acc + (m.mainStat.type === 'crit_rate' ? 0 : 6), 0);
-      const maxDef = mainPlan.reduce((acc, m) => acc + (m.mainStat.type === 'def_pct' ? 0 : 6), 0);
-      const hasCritRateMain = mainPlan.some((m) => m.mainStat.type === 'crit_rate');
-      const maxCd = hasCritRateMain ? 6 : 0;
-      const maxSum = mainPlan.reduce((acc, m) => acc + (m.mainStat.type === 'def_pct' ? 6 : 7), 0);
-
-      for (let total = 0; total <= maxSum; total += 1) {
-        const bestKnownMax = Math.max(
-          bestPlanA ? bestPlanA.totalRolls : Infinity,
-          bestPlanB ? bestPlanB.totalRolls : Infinity
-        );
-        if (bestPlanA && bestPlanB && total > bestKnownMax) break;
-
-        for (let cd = 0; cd <= Math.min(maxCd, total); cd += 1) {
-          const remAfterCd = total - cd;
-          for (let cr = 0; cr <= Math.min(remAfterCd, maxCr); cr += 1) {
-            const def = remAfterCd - cr;
-            if (def > maxDef) continue;
-
-            const virtualNew = allocateVirtualDiscs(mainPlan, base.newSetId, cr, def, config, cd);
-            if (!virtualNew) continue;
-
-            const combined6 = [...base.keptDiscs, ...virtualNew];
-            const verified = evaluateBuild(combined6, evalGoal, config);
-            const meetsBaseline = verified.expectedDamage >= baselineEval.expectedDamage - 1e-6;
-            const meetsFullCrit = verified.inCritRateRaw >= config.agent.inCritRateCap - 1e-9;
-
-            const cand = {
-              crRolls: cr,
-              cdRolls: cd,
-              defPctRolls: def,
-              totalRolls: total,
-              keptDiscs: base.keptDiscs,
-              newSlots: base.newSlots,
-              newSetId: base.newSetId,
-              newSetName: getSet(base.newSetId, config)?.name || base.newSetId,
-              keptSetId: base.keptSetId,
-              keptSetName: getSet(base.keptSetId, config)?.name || base.keptSetId,
-              mainPlan,
-              newDiscs: virtualNew,
-              verified,
-              meetsBaseline,
-              meetsFullCrit,
-            };
-
-            if (!bestDamageCand || verified.expectedDamage > bestDamageCand.verified.expectedDamage + 1e-9) {
-              bestDamageCand = cand;
-            }
-
-            if (meetsBaseline) {
-              if (
-                !bestPlanB ||
-                total < bestPlanB.totalRolls ||
-                (total === bestPlanB.totalRolls && verified.critOverflow < bestPlanB.verified.critOverflow - 1e-9) ||
-                (total === bestPlanB.totalRolls &&
-                  Math.abs(verified.critOverflow - bestPlanB.verified.critOverflow) <= 1e-9 &&
-                  verified.expectedDamage > bestPlanB.verified.expectedDamage)
-              ) {
-                bestPlanB = cand;
-              }
-            }
-
-            if (meetsFullCrit && meetsBaseline) {
-              if (
-                !bestPlanA ||
-                verified.critOverflow < bestPlanA.verified.critOverflow - 1e-9 ||
-                (Math.abs(verified.critOverflow - bestPlanA.verified.critOverflow) <= 1e-9 &&
-                  total < bestPlanA.totalRolls) ||
-                (Math.abs(verified.critOverflow - bestPlanA.verified.critOverflow) <= 1e-9 &&
-                  total === bestPlanA.totalRolls &&
-                  verified.expectedDamage > bestPlanA.verified.expectedDamage)
-              ) {
-                bestPlanA = cand;
-              }
-            }
-          }
-        }
-      }
-    }
+  // 若新刷部位包含 4 號位，額外產出「4號暴擊率」與「4號防禦力%」雙路線對比
+  let slot4Comparisons = null;
+  const primaryRefPlan = bestPlanB || bestPlanA || bestDamageCand;
+  if (primaryRefPlan?.newSlots?.includes(4)) {
+    const basesWithSlot4 = topBases.filter((b) => b.newSlots.includes(4));
+    const critRateRoute = searchBestPlansForFilter(
+      basesWithSlot4,
+      evalGoal,
+      baselineEval,
+      config,
+      (mp) => mp.some((m) => m.slot === 4 && m.mainStat.type === 'crit_rate')
+    );
+    const defPctRoute = searchBestPlansForFilter(
+      basesWithSlot4,
+      evalGoal,
+      baselineEval,
+      config,
+      (mp) => mp.some((m) => m.slot === 4 && m.mainStat.type === 'def_pct')
+    );
+    slot4Comparisons = {
+      crit_rate: {
+        mainType: 'crit_rate',
+        mainLabel: '暴擊率（+24%）',
+        ok: Boolean(critRateRoute.planA || critRateRoute.planB),
+        unreachable: !critRateRoute.planA && !critRateRoute.planB,
+        ...critRateRoute,
+      },
+      def_pct: {
+        mainType: 'def_pct',
+        mainLabel: '防禦力%（+48%）',
+        ok: Boolean(defPctRoute.planA || defPctRoute.planB),
+        unreachable: !defPctRoute.planA && !defPctRoute.planB,
+        ...defPctRoute,
+      },
+    };
   }
 
   // 計算替代詞條換算（以方案 B、方案 A 或極限可達點作邊際收益微擾）
@@ -999,11 +1375,326 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
     planA: bestPlanA,
     planB: bestPlanB,
     maxAchievable: bestDamageCand,
+    slot4Comparisons,
     equivalents: {
       critDmgRollsPerCritRateRoll: Number(critDmgPerCritRate.toFixed(2)), // 1.43
       flatPenRollsPerDefPctRoll: defPctToFlatPen,
       defFlatRollsPerDefPctRoll: defPctToDefFlat,
     },
     reason,
+  };
+}
+
+const CORE_SUBSTAT_TYPES = new Set(['crit_rate', 'def_pct', 'crit_dmg']);
+const SECONDARY_SUBSTAT_TYPES = new Set(['def_flat', 'pen_flat']);
+
+function summarizeDiscSubstats(disc, config) {
+  const rollTable = config.substatRolls?.[disc.rank] || config.substatRolls?.S || {};
+  let currentCoreRolls = 0;
+  let currentSecondaryRolls = 0;
+  let currentCritRateRolls = 0;
+  const parts = [];
+
+  for (const sub of disc.substats || []) {
+    if (!sub || !sub.type) continue;
+    const step = rollTable[sub.type];
+    const rolls = Number.isFinite(step) && step > 0 ? Math.round(sub.value / step) : 0;
+    if (CORE_SUBSTAT_TYPES.has(sub.type)) {
+      currentCoreRolls += rolls;
+      if (sub.type === 'crit_rate') currentCritRateRolls += rolls;
+      const shortName = config.stats?.[sub.type]?.short || sub.type;
+      parts.push(`${shortName} ${rolls}`);
+    } else if (SECONDARY_SUBSTAT_TYPES.has(sub.type)) {
+      currentSecondaryRolls += rolls;
+      const shortName = config.stats?.[sub.type]?.short || sub.type;
+      parts.push(`${shortName} ${rolls}`);
+    }
+  }
+
+  return {
+    currentCoreRolls,
+    currentSecondaryRolls,
+    currentCritRateRolls,
+    currentSubstatSummary: parts.length > 0 ? parts.join('、') : '無有效副詞條',
+  };
+}
+
+function isBetterMinUpgradeCandidate(cand, best) {
+  if (!best) return true;
+  if (cand.totalRolls !== best.totalRolls) return cand.totalRolls < best.totalRolls;
+  if (cand.maxSingleStat !== best.maxSingleStat) return cand.maxSingleStat < best.maxSingleStat;
+  if (cand.mainChanged !== best.mainChanged) {
+    if (!cand.mainChanged && best.mainChanged) {
+      return best.gainPct - cand.gainPct < 1.0;
+    }
+    if (cand.mainChanged && !best.mainChanged) {
+      return cand.gainPct - best.gainPct >= 1.0;
+    }
+  }
+  return cand.gainPct > best.gainPct;
+}
+
+function isBetterPracticalCandidate(cand, best) {
+  if (!best) return true;
+  if (Math.abs(cand.gainPct - best.gainPct) > 1e-9) return cand.gainPct > best.gainPct;
+  if (cand.totalRolls !== best.totalRolls) return cand.totalRolls < best.totalRolls;
+  if (cand.mainChanged !== best.mainChanged) return !cand.mainChanged;
+  return cand.maxSingleStat < best.maxSingleStat;
+}
+
+function verifySingleSlotTarget(cand, other5, setId, evalGoal, baseDamage, config) {
+  if (!cand) return null;
+  const virtualList = allocateVirtualDiscs(
+    [{ slot: cand.slot, mainStat: cand.mainStat }],
+    setId,
+    cand.crRolls,
+    cand.defPctRolls,
+    config,
+    cand.cdRolls,
+    6
+  );
+  if (!virtualList || virtualList.length === 0) return null;
+  const virtualDisc = virtualList[0];
+  const verified = evaluateBuild([...other5, virtualDisc], evalGoal, config);
+  const gainPct = ((verified.expectedDamage - baseDamage) / baseDamage) * 100;
+  return {
+    mainStat: cand.mainStat,
+    mainChanged: cand.mainChanged,
+    crRolls: cand.crRolls,
+    defPctRolls: cand.defPctRolls,
+    cdRolls: cand.cdRolls,
+    totalRolls: cand.totalRolls,
+    maxSingleStat: cand.maxSingleStat,
+    newDisc: virtualDisc,
+    newDamage: verified.expectedDamage,
+    gainPct: Number(gainPct.toFixed(2)),
+    newInCritRate: verified.inCritRateRaw,
+    newOutDef: verified.outDef,
+  };
+}
+
+/**
+ * 針對目前配裝的 1～6 號位逐一診斷重刷性價比與優先順序，並依所需命中詞條數給出是否繼續刷的建議。
+ * @param {object} buildEval
+ * @param {object} options
+ * @param {object} config
+ * @returns {object}
+ */
+export function analyzeUpgradePriorities(buildEval, options, config) {
+  if (
+    !buildEval ||
+    !Array.isArray(buildEval.discs) ||
+    buildEval.discs.length !== 6 ||
+    !Number.isFinite(buildEval.expectedDamage) ||
+    buildEval.expectedDamage <= 0
+  ) {
+    return { ok: false, slots: [] };
+  }
+
+  const MIN_MEANINGFUL_GAIN_PCT = 0.5;
+  const evalGoal = { ...options, set4Id: buildEval.activeSet4Id || options?.set4Id || null };
+  const baseDamage = buildEval.expectedDamage;
+  const slots = [];
+
+  for (const disc of buildEval.discs) {
+    const slot = disc.slot;
+    const other5 = buildEval.discs.filter((d) => d.slot !== slot);
+    const mainCandidates = getMainStatCandidatesForSlot(slot);
+    const isFixedMain = slot <= 3;
+    const practicalRollCap = isFixedMain ? 5 : 4;
+    const isWrongMainStat = !mainCandidates.some((m) => m.type === disc.mainStat?.type);
+    const currentLevel = Number.isInteger(disc.level) ? disc.level : 15;
+    const { currentCoreRolls, currentSecondaryRolls, currentCritRateRolls, currentSubstatSummary } =
+      summarizeDiscSubstats(disc, config);
+
+    let maxGainPct = 0;
+    let bestPractical = null;
+    const tierMinCandidates = { 3: null, 4: null, 5: null, 6: null };
+
+    for (const mainCand of mainCandidates) {
+      const mainPlan = [{ slot, mainStat: mainCand }];
+      const mainChanged = disc.mainStat?.type !== mainCand.type;
+      const fastEval = createFastMainPlanEvaluator(other5, mainPlan, disc.setId, evalGoal, config);
+
+      const capCr = mainCand.type === 'crit_rate' ? 0 : 6;
+      const capDef = mainCand.type === 'def_pct' ? 0 : 6;
+      const capCd = mainCand.type === 'crit_dmg' ? 0 : 6;
+
+      for (let cr = 0; cr <= capCr; cr += 1) {
+        for (let def = 0; def <= capDef; def += 1) {
+          for (let cd = 0; cd <= capCd; cd += 1) {
+            const totalRolls = cr + def + cd;
+            const usedKinds = (cr > 0 ? 1 : 0) + (def > 0 ? 1 : 0) + (cd > 0 ? 1 : 0);
+            if (totalRolls > 0 && totalRolls > usedKinds + 5) continue;
+
+            const maxSingleStat = Math.max(cr, def, cd);
+            const fast = fastEval(cr, def, cd);
+            const gainPct = ((fast.expectedDamage - baseDamage) / baseDamage) * 100;
+
+            if (gainPct > maxGainPct) {
+              maxGainPct = gainPct;
+            }
+
+            const cand = {
+              slot,
+              mainStat: mainCand,
+              mainChanged,
+              crRolls: cr,
+              defPctRolls: def,
+              cdRolls: cd,
+              totalRolls,
+              maxSingleStat,
+              gainPct,
+            };
+
+            if (totalRolls <= practicalRollCap && maxSingleStat <= 3) {
+              if (isBetterPracticalCandidate(cand, bestPractical)) {
+                bestPractical = cand;
+              }
+            }
+
+            if (gainPct >= MIN_MEANINGFUL_GAIN_PCT) {
+              const minTier = Math.max(3, maxSingleStat);
+              if (minTier <= 6 && isBetterMinUpgradeCandidate(cand, tierMinCandidates[minTier])) {
+                tierMinCandidates[minTier] = cand;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    let chosenMinCand = null;
+    for (const tier of [3, 4, 5, 6]) {
+      if (tierMinCandidates[tier]) {
+        chosenMinCand = tierMinCandidates[tier];
+        break;
+      }
+    }
+
+    const minUpgradeTarget = verifySingleSlotTarget(chosenMinCand, other5, disc.setId, evalGoal, baseDamage, config);
+    const practicalTarget = verifySingleSlotTarget(bestPractical, other5, disc.setId, evalGoal, baseDamage, config);
+
+    const needed = minUpgradeTarget ? minUpgradeTarget.totalRolls : Infinity;
+    const minGain = minUpgradeTarget ? minUpgradeTarget.gainPct : 0;
+    const pracGain = Math.max(0, practicalTarget ? practicalTarget.gainPct : 0);
+    const refGain = Math.max(pracGain, minGain);
+
+    let verdict = 'stop';
+    if ((isWrongMainStat || currentLevel < 15) && minUpgradeTarget && needed <= 3 && minGain >= 1.5) {
+      verdict = 'must_farm';
+    } else if (isFixedMain) {
+      if (needed <= 3 && refGain >= 1.5) verdict = 'must_farm';
+      else if ((needed === 4 && refGain >= 1.0) || (needed <= 3 && refGain >= 0.8)) verdict = 'recommended';
+      else if (needed <= 5 && refGain >= 0.5) verdict = 'optional';
+      else verdict = 'stop';
+    } else {
+      if (needed <= 2 && refGain >= 1.5) verdict = 'must_farm';
+      else if ((needed === 3 && refGain >= 1.0) || (needed <= 2 && refGain >= 0.8)) verdict = 'recommended';
+      else if (needed <= 4 && refGain >= 0.5) verdict = 'optional';
+      else verdict = 'stop';
+    }
+
+    const verdictLabels = {
+      must_farm: '優先重刷',
+      recommended: '建議改良',
+      optional: '有空再補',
+      stop: '已畢業／建議停手',
+    };
+    const verdictLabel = verdictLabels[verdict];
+
+    const isOverflowHint =
+      (buildEval.critOverflow || 0) > 0.02 &&
+      currentCritRateRolls > 0 &&
+      minUpgradeTarget &&
+      minUpgradeTarget.defPctRolls > 0 &&
+      minUpgradeTarget.crRolls < currentCritRateRolls;
+
+    let reasonText = '';
+    if (isWrongMainStat && minUpgradeTarget) {
+      const targetMainLabel = config.stats?.[minUpgradeTarget.mainStat.type]?.label || minUpgradeTarget.mainStat.type;
+      reasonText = `目前主詞條非推薦屬性，建議優先重刷換成「${targetMainLabel}」（僅需命中 ${needed} 條即可提升 +${minGain.toFixed(2)}%）。`;
+    } else if (currentLevel < 15 && minUpgradeTarget) {
+      reasonText = `目前僅強化至 +${currentLevel}，建議先強化滿級或換 S+15 盤（僅需 ${needed} 條即提升 +${minGain.toFixed(2)}%）。`;
+    } else if (verdict === 'must_farm') {
+      reasonText = isOverflowHint
+        ? `目前局內暴率已溢出，改刷 ${needed} 條大防禦／暴傷詞條即可明顯提分（+${minGain.toFixed(2)}%），投資報酬率極高。`
+        : `${isFixedMain ? '固定主詞條' : '隨機主詞條'}部位僅需命中 ${needed} 條即可明顯提分（+${minGain.toFixed(2)}%），刷取性價比極高。`;
+    } else if (verdict === 'recommended') {
+      reasonText = isOverflowHint
+        ? `目前局內暴率已溢出，改刷大防禦／暴傷僅需 ${needed} 條即可有效提分（+${minGain.toFixed(2)}%），建議列入改良目標。`
+        : `${isFixedMain ? '固定主詞條' : '隨機主詞條'}僅需命中 ${needed} 條即可再提升 +${minGain.toFixed(2)}%，出貨難度可控，建議繼續改良。`;
+    } else if (verdict === 'optional') {
+      reasonText = `需命中 ${needed} 條才能拉開約 +${minGain.toFixed(2)}% 差距，目前練度已屬可用，待高優部位畢業後再補即可。`;
+    } else if (!minUpgradeTarget) {
+      reasonText = `目前有效詞條已接近理論上限（即使單盤拉滿 6 跳，最多僅再提升 +${Math.max(0, maxGainPct).toFixed(2)}%），強烈建議停手。`;
+    } else {
+      reasonText = `須在${isFixedMain ? '固定主詞條' : '隨機主詞條'}槽位命中 ${needed} 條（且單盤難度高）才多出 +${minGain.toFixed(2)}%，體力性價比過低，建議停手。`;
+    }
+
+    let roiScore = 0;
+    if (minUpgradeTarget) {
+      const slotCost = isFixedMain || (isWrongMainStat && needed <= 1) ? 1.0 : 2.2;
+      const rollDifficulty = Math.pow(1.75, Math.max(0, needed - 2));
+      roiScore = Number((refGain / (slotCost * rollDifficulty)).toFixed(3));
+    }
+
+    slots.push({
+      slot,
+      setId: disc.setId,
+      setName: disc.setName || getSet(disc.setId, config)?.name || '未知套裝',
+      isFixedMain,
+      practicalRollCap,
+      currentLevel,
+      currentMainStat: disc.mainStat ? { ...disc.mainStat } : null,
+      isWrongMainStat,
+      currentCoreRolls,
+      currentSecondaryRolls,
+      currentSubstatSummary,
+      minUpgradeTarget,
+      practicalTarget,
+      maxGainPct: Number(Math.max(0, maxGainPct).toFixed(2)),
+      verdict,
+      verdictLabel,
+      reasonText,
+      roiScore,
+    });
+  }
+
+  const verdictRank = { must_farm: 0, recommended: 1, optional: 2, stop: 3 };
+  slots.sort((a, b) => {
+    const va = verdictRank[a.verdict] ?? 3;
+    const vb = verdictRank[b.verdict] ?? 3;
+    if (va !== vb) return va - vb;
+    if (Math.abs(a.roiScore - b.roiScore) > 1e-9) return b.roiScore - a.roiScore;
+    const pa = Math.max(0, a.practicalTarget?.gainPct ?? 0);
+    const pb = Math.max(0, b.practicalTarget?.gainPct ?? 0);
+    if (Math.abs(pa - pb) > 1e-9) return pb - pa;
+    return a.slot - b.slot;
+  });
+
+  const overallVerdict = slots[0]?.verdict || 'stop';
+  const topRecommendedSlots = slots
+    .filter((s) => s.verdict === 'must_farm' || s.verdict === 'recommended')
+    .slice(0, 3)
+    .map((s) => s.slot);
+
+  let summaryText = '';
+  if (topRecommendedSlots.length > 0) {
+    const slotListStr = topRecommendedSlots.map((s) => `${s} 號`).join('、');
+    summaryText = `建議優先重刷 ${slotListStr}位，目前所需命中詞條數較低、體力投資報酬率最高。`;
+  } else if (overallVerdict === 'optional') {
+    summaryText = `目前配裝已有中上練度，可優先微調 ${slots[0].slot} 號位，其餘部位可暫緩。`;
+  } else {
+    summaryText = '目前 6 部位練度皆已接近畢業，往下提升需單盤高命中詞條、體力性價比低，建議停手。';
+  }
+
+  return {
+    ok: true,
+    baselineDamage: Number(baseDamage.toFixed(1)),
+    overallVerdict,
+    topRecommendedSlots,
+    summaryText,
+    slots,
   };
 }

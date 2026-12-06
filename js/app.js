@@ -1,4 +1,5 @@
 import {
+  analyzeUpgradePriorities,
   computeSwapSubstatTargets,
   computeTargetOutCritRate,
   evaluateBuild,
@@ -551,9 +552,131 @@ function renderManualForm() {
   });
 }
 
+function formatTargetRollsText(target) {
+  if (!target) return '';
+  const parts = [];
+  if (target.crRolls > 0) parts.push(`暴率 ${target.crRolls}`);
+  if (target.defPctRolls > 0) parts.push(`大防 ${target.defPctRolls}`);
+  if (target.cdRolls > 0) parts.push(`暴傷 ${target.cdRolls}`);
+  return parts.length > 0 ? parts.join('、') : '0 副詞條';
+}
+
+function renderUpgradeSection(searchRes) {
+  const section = document.getElementById('upgrade-section');
+  const subtitle = document.getElementById('upgrade-subtitle');
+  const container = document.getElementById('upgrade-container');
+  if (!section || !subtitle || !container) return;
+
+  const isTop1 = Boolean(searchRes?.topBuilds?.[0]);
+  const targetEval = searchRes?.topBuilds?.[0] || searchRes?.equippedEval || null;
+  if (!targetEval) {
+    section.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  const diag = analyzeUpgradePriorities(targetEval, state.options, CONFIG);
+  if (!diag.ok) {
+    section.classList.add('hidden');
+    container.innerHTML = '';
+    return;
+  }
+
+  section.classList.remove('hidden');
+  subtitle.textContent = `基準：${isTop1 ? '#1 最優配裝' : '目前已裝備 6 盤'}（期望值分數 ${fmtNum(targetEval.expectedDamage, 1)}）`;
+
+  const verdictBadgeClass = (verdict) => {
+    switch (verdict) {
+      case 'must_farm':
+        return 'badge-danger';
+      case 'recommended':
+        return 'badge-accent';
+      case 'optional':
+        return 'badge-warn';
+      default:
+        return 'badge-ok';
+    }
+  };
+
+  const itemsHtml = diag.slots
+    .map((s, idx) => {
+      const pracGain = s.practicalTarget?.gainPct ?? 0;
+      const rightGainHtml =
+        pracGain >= 0.5
+          ? `<span class="upgrade-gain">實戰潛力 +${pracGain.toFixed(2)}%</span>`
+          : `<span class="upgrade-gain is-capped">已近上限</span>`;
+
+      const mainText = s.currentMainStat?.type
+        ? `${statLabel(s.currentMainStat.type)} ${formatStatValue(s.currentMainStat.type, s.currentMainStat.value)}`
+        : '未知';
+      const wrongMainBadge = s.isWrongMainStat
+        ? `<span class="badge badge-danger">主詞條不推薦</span>`
+        : '';
+      const lowLvlBadge =
+        s.currentLevel < 15 ? `<span class="badge badge-warn">未滿 +15</span>` : '';
+
+      let targetLineHtml = '';
+      if (s.minUpgradeTarget) {
+        const t = s.minUpgradeTarget;
+        const rollsDesc = formatTargetRollsText(t);
+        const mainChangeNote = t.mainChanged
+          ? `、改主詞條為「${escapeHtml(statLabel(t.mainStat.type))}」`
+          : '';
+        let pracExtra = '';
+        if (
+          s.practicalTarget &&
+          s.practicalTarget.gainPct > t.gainPct + 0.3
+        ) {
+          pracExtra = `｜實戰畢業參考（${s.practicalRollCap} 條內：${escapeHtml(formatTargetRollsText(s.practicalTarget))}）：可再提升 <strong>+${s.practicalTarget.gainPct.toFixed(2)}%</strong>`;
+        }
+        targetLineHtml = `
+          <div>
+            提分門檻：需中 <strong>${t.totalRolls} 條</strong>（${escapeHtml(rollsDesc)}${mainChangeNote}）→ 期望值分數 <strong>+${t.gainPct.toFixed(2)}%</strong>${pracExtra}
+          </div>
+        `;
+      } else {
+        targetLineHtml = `
+          <div>
+            提分門檻：即使拉滿理論極限單盤，總分最多僅再 <strong>+${s.maxGainPct.toFixed(2)}%</strong>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="upgrade-item is-${escapeHtml(s.verdict)}">
+          <div class="upgrade-item-head">
+            <div class="inline-row">
+              <span class="badge badge-slot">#${idx + 1}</span>
+              <strong>${s.slot} 號｜${escapeHtml(s.setName)} +${s.currentLevel}</strong>
+              <span class="badge badge-slot">${s.isFixedMain ? '固定主詞條' : '隨機主詞條'}</span>
+              <span class="badge ${verdictBadgeClass(s.verdict)}">${escapeHtml(s.verdictLabel)}</span>
+            </div>
+            ${rightGainHtml}
+          </div>
+          <div class="upgrade-meta">
+            目前：主 ${escapeHtml(mainText)}｜有效副詞條 ${s.currentCoreRolls} 條（${escapeHtml(s.currentSubstatSummary)}）${wrongMainBadge}${lowLvlBadge}
+          </div>
+          <div class="upgrade-meta">
+            ${targetLineHtml}
+          </div>
+          <div class="upgrade-reason">${escapeHtml(s.reasonText)}</div>
+        </div>
+      `;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="upgrade-summary is-${escapeHtml(diag.overallVerdict)}">
+      ${escapeHtml(diag.summaryText)}
+    </div>
+    <div class="upgrade-list">${itemsHtml}</div>
+  `;
+}
+
 function renderResultsAndSwap() {
   const resContainer = document.getElementById('results-container');
   const evalMeta = document.getElementById('eval-meta');
+  const upgradeSection = document.getElementById('upgrade-section');
   const swapSection = document.getElementById('swap-section');
   const swapContainer = document.getElementById('swap-container');
   const swapSubtitle = document.getElementById('swap-subtitle');
@@ -570,6 +693,7 @@ function renderResultsAndSwap() {
         <p class="muted" style="margin:6px 0 0;">${escapeHtml(searchRes.reason)}</p>
       </div>
     `;
+    if (upgradeSection) upgradeSection.classList.add('hidden');
     swapSection.classList.add('hidden');
     return;
   }
@@ -658,6 +782,8 @@ function renderResultsAndSwap() {
       .join('');
   }
 
+  renderUpgradeSection(searchRes);
+
   // 換套刷盤門檻反推顯示判斷（選荊棘玫瑰 4 或非啄木鳥電音 2）
   const top1Set2 = topBuilds[0]?.secondarySet2Id;
   const shouldShowSwap =
@@ -706,6 +832,129 @@ function renderResultsAndSwap() {
     </div>
   `;
 
+  const formatRollSummaryHtml = (plan) => {
+    const parts = [];
+    if (plan.crRolls > 0) {
+      parts.push(`<strong>暴率 ${plan.crRolls} 條（+${(plan.crRolls * 2.4).toFixed(1)}%）</strong>`);
+    }
+    if (plan.defPctRolls > 0) {
+      parts.push(`<strong>大防禦 ${plan.defPctRolls} 條（+${(plan.defPctRolls * 4.8).toFixed(1)}%）</strong>`);
+    }
+    if (plan.cdRolls > 0) {
+      parts.push(`<strong>暴傷 ${plan.cdRolls} 條（+${(plan.cdRolls * 4.8).toFixed(1)}%）</strong>`);
+    }
+    if (parts.length === 0) {
+      return `無需額外有效副詞條（合計 <strong>0 條</strong>）`;
+    }
+    return `${parts.join(' ＋ ')}（合計 <strong>${plan.totalRolls} 條</strong>）`;
+  };
+
+  const renderBalanceBadge = (plan) => {
+    if (!plan || !plan.balanceTier) return '';
+    if (plan.balanceTier === 'realistic') {
+      return `<span class="badge badge-ok">合理配平（單詞條 ≤3）</span>`;
+    }
+    if (plan.balanceTier === 'high') {
+      return `<span class="badge badge-accent">進階配平（單詞條 ≤4）</span>`;
+    }
+    const maxRoll = Math.max(5, plan.maxSingleStat || 5);
+    return `<span class="badge badge-warn">極限詞條（需單條 +${maxRoll - 1}，較難刷）</span>`;
+  };
+
+  const formatDiscAllocationLine = (plan) => {
+    const discs = [...(plan?.newDiscs || [])].sort((a, b) => a.slot - b.slot);
+    if (discs.length === 0) return '';
+    const pieces = discs.map((d) => {
+      const subText = (d.substats || [])
+        .map((s) => {
+          const step = CONFIG.substatRolls?.S?.[s.type];
+          const rolls = Number.isFinite(step) && step > 0 ? Math.round(s.value / step) : s.value;
+          const shortName = CONFIG.stats?.[s.type]?.short || statLabel(s.type);
+          return `${shortName} ${rolls}`;
+        })
+        .join('、');
+      const mainPrefix = d.slot >= 4 ? ` ${statLabel(d.mainStat.type)}主` : '';
+      return `${d.slot}號${mainPrefix}（${subText || '0 有效詞條'}）`;
+    });
+    const hasSlot4CritRate = (plan.mainPlan || []).some(
+      (m) => m.slot === 4 && m.mainStat?.type === 'crit_rate'
+    );
+    const cdConvertNote =
+      plan.cdRolls > 0 && hasSlot4CritRate ? '（已自動以暴傷轉換配平 4 號位暴率缺口）' : '';
+    return `<div class="swap-alloc-line">各盤參考分攤：${escapeHtml(pieces.join('｜'))}${escapeHtml(cdConvertNote)}</div>`;
+  };
+
+  const renderSlot4ComparisonHtml = (res) => {
+    if (!res?.slot4Comparisons) return '';
+    const routes = [res.slot4Comparisons.crit_rate, res.slot4Comparisons.def_pct].filter(Boolean);
+    if (routes.length === 0) return '';
+
+    const mainRecSlot4Type = res.planB?.mainPlan?.find((m) => m.slot === 4)?.mainStat?.type || null;
+
+    const cardsHtml = routes
+      .map((route) => {
+        const isRec = Boolean(mainRecSlot4Type && mainRecSlot4Type === route.mainType);
+        const recBadge = isRec ? '<span class="badge badge-accent">★ 主推</span>' : '';
+
+        if (route.ok) {
+          const rp = route.planB || route.planA;
+          const gapPct = (((rp.verified.expectedDamage - res.baselineDamage) / res.baselineDamage) * 100).toFixed(2);
+          return `
+            <div class="swap-slot4-card ${isRec ? 'is-recommended' : ''}">
+              <h5>
+                <span>4 號 ${escapeHtml(route.mainLabel)}</span>
+                ${recBadge}
+                <span class="badge badge-ok">可追平</span>
+                ${renderBalanceBadge(rp)}
+              </h5>
+              <div class="muted">保留基底：${escapeHtml(rp.keptSetName)}（${rp.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 ${escapeHtml(rp.newSetName)}（${rp.newSlots.map((s) => `${s}號`).join('、')}）</div>
+              <div style="margin-top:4px;">至少須刷出：${formatRollSummaryHtml(rp)}</div>
+              ${formatDiscAllocationLine(rp)}
+              <div class="muted" style="margin-top:4px;">
+                代回驗證：局外防禦 ${fmtNum(rp.verified.outDef, 1)}｜局內暴率 ${fmtPct(rp.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(rp.verified.expectedDamage, 1)}（較基準 ${Number(gapPct) >= 0 ? '+' : ''}${gapPct}%）
+              </div>
+            </div>
+          `;
+        }
+
+        const m = route.maxAchievable;
+        if (!m) {
+          return `
+            <div class="swap-slot4-card">
+              <h5>
+                <span>4 號 ${escapeHtml(route.mainLabel)}</span>
+                <span class="badge badge-warn">無可用組合</span>
+              </h5>
+              <p class="muted" style="margin:4px 0 0;">此主詞條路線在目前基底下無可用組合。</p>
+            </div>
+          `;
+        }
+        const gapPct = (((m.verified.expectedDamage - res.baselineDamage) / res.baselineDamage) * 100).toFixed(2);
+        return `
+          <div class="swap-slot4-card">
+            <h5>
+              <span>4 號 ${escapeHtml(route.mainLabel)}</span>
+              <span class="badge badge-warn">極限低於基準</span>
+            </h5>
+            <div class="muted">保留基底：${escapeHtml(m.keptSetName)}（${m.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 ${escapeHtml(m.newSetName)}（${m.newSlots.map((s) => `${s}號`).join('、')}）</div>
+            <div style="margin-top:4px;">新盤拉滿極限詞條：${formatRollSummaryHtml(m)}</div>
+            ${formatDiscAllocationLine(m)}
+            <div class="muted" style="margin-top:4px;">
+              最高可達分數：局外防禦 ${fmtNum(m.verified.outDef, 1)}｜局內暴率 ${fmtPct(m.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(m.verified.expectedDamage, 1)}（較基準 ${gapPct}%）
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <div class="swap-slot4-section">
+        <div class="swap-slot4-title">4 號位主詞條路線對比（暴擊率 vs 防禦力%）</div>
+        <div class="swap-slot4-grid">${cardsHtml}</div>
+      </div>
+    `;
+  };
+
   if (!swapRes.ok) {
     if (swapRes.unreachable && swapRes.maxAchievable) {
       const m = swapRes.maxAchievable;
@@ -714,19 +963,20 @@ function renderResultsAndSwap() {
         .map((item) => `${item.slot}號 ${statLabel(item.mainStat.type)}`)
         .join('、');
       const gapPct = (((m.verified.expectedDamage - swapRes.baselineDamage) / swapRes.baselineDamage) * 100).toFixed(2);
-      const cdText = m.cdRolls > 0 ? ` ＋ <strong>暴傷 ${m.cdRolls} 條（+${(m.cdRolls * 4.8).toFixed(1)}%）</strong>` : '';
       swapContainer.innerHTML = `
         <div class="swap-plan">
           <h4>無法僅靠換套反超目前盤庫最優 <span class="badge badge-warn">理論極限仍低於基準</span></h4>
           <div>保留基底：<strong>${escapeHtml(m.keptSetName)}</strong>（${m.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 <strong>${escapeHtml(m.newSetName)}</strong>（${m.newSlots.map((s) => `${s}號`).join('、')}）</div>
           ${mainHint ? `<div class="muted">極限主詞條：${escapeHtml(mainHint)}</div>` : ''}
           <div style="margin-top:4px;">
-            新盤拉滿極限詞條：<strong>暴率 ${m.crRolls} 條（+${(m.crRolls * 2.4).toFixed(1)}%）</strong> ＋ <strong>大防禦 ${m.defPctRolls} 條（+${(m.defPctRolls * 4.8).toFixed(1)}%）</strong>${cdText}（合計 <strong>${m.totalRolls} 條</strong>）
+            新盤拉滿極限詞條：${formatRollSummaryHtml(m)}
           </div>
+          ${formatDiscAllocationLine(m)}
           <div class="muted" style="margin-top:4px;">
             最高可達分數：局外防禦 ${fmtNum(m.verified.outDef, 1)}｜局內暴率 ${fmtPct(m.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(m.verified.expectedDamage, 1)}（較基準 ${gapPct}%）
           </div>
         </div>
+        ${renderSlot4ComparisonHtml(swapRes)}
         ${equivalentsHtml}
       `;
       return;
@@ -741,17 +991,18 @@ function renderResultsAndSwap() {
       .filter((m) => m.slot >= 4)
       .map((m) => `${m.slot}號 ${statLabel(m.mainStat.type)}`)
       .join('、');
-    const cdText = plan.cdRolls > 0 ? ` ＋ <strong>暴傷 ${plan.cdRolls} 條（+${(plan.cdRolls * 4.8).toFixed(1)}%）</strong>` : '';
+    const gapPct = (((plan.verified.expectedDamage - swapRes.baselineDamage) / swapRes.baselineDamage) * 100).toFixed(2);
     return `
       <div class="swap-plan">
-        <h4>${escapeHtml(title)}</h4>
+        <h4><span>${escapeHtml(title)}</span> ${renderBalanceBadge(plan)}</h4>
         <div>保留基底：<strong>${escapeHtml(plan.keptSetName)}</strong>（${plan.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 <strong>${escapeHtml(plan.newSetName)}</strong>（${plan.newSlots.map((s) => `${s}號`).join('、')}）</div>
         ${mainHint ? `<div class="muted">建議主詞條：${escapeHtml(mainHint)}</div>` : ''}
         <div style="margin-top:4px;">
-          至少須刷出：<strong>暴率 ${plan.crRolls} 條（+${(plan.crRolls * 2.4).toFixed(1)}%）</strong> ＋ <strong>大防禦 ${plan.defPctRolls} 條（+${(plan.defPctRolls * 4.8).toFixed(1)}%）</strong>${cdText}（合計 <strong>${plan.totalRolls} 條</strong>）
+          至少須刷出：${formatRollSummaryHtml(plan)}
         </div>
+        ${formatDiscAllocationLine(plan)}
         <div class="muted" style="margin-top:4px;">
-          代回驗證：局外防禦 ${fmtNum(plan.verified.outDef, 1)}｜局內暴率 ${fmtPct(plan.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(plan.verified.expectedDamage, 1)}（較基準 ${(((plan.verified.expectedDamage - swapRes.baselineDamage) / swapRes.baselineDamage) * 100).toFixed(2)}%）
+          代回驗證：局外防禦 ${fmtNum(plan.verified.outDef, 1)}｜局內暴率 ${fmtPct(plan.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(plan.verified.expectedDamage, 1)}（較基準 ${Number(gapPct) >= 0 ? '+' : ''}${gapPct}%）
         </div>
       </div>
     `;
@@ -760,6 +1011,7 @@ function renderResultsAndSwap() {
   swapContainer.innerHTML = `
     ${renderPlanBlock('方案 A：滿暴零溢出達標', swapRes.planA)}
     ${renderPlanBlock('方案 B：最低總詞條追平基準傷害', swapRes.planB)}
+    ${renderSlot4ComparisonHtml(swapRes)}
     ${equivalentsHtml}
   `;
 }
@@ -883,6 +1135,7 @@ async function processOcrQueue() {
         job.task.state = 'running';
         job.task.message = '瀏覽器本地辨識中...';
         renderOcrTasks();
+        await new Promise((r) => setTimeout(r, 20));
 
         const res = await recognizeDiscFromFile(job.file, CONFIG, updateModelProgressBar);
         updateModelProgressBar({ phase: 'ready' });
@@ -903,6 +1156,7 @@ async function processOcrQueue() {
           job.task.message = `已匯入：${norm.setName} ${norm.slot}號 +${norm.level}${res.usedRoi ? '（ROI）' : ''}`;
         }
         persistAndRender();
+        await new Promise((r) => setTimeout(r, 20));
       } catch (err) {
         // 單張失敗不中斷其餘圖片
         job.task.state = 'error';

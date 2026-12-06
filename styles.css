@@ -238,6 +238,12 @@ input:focus {
   color: var(--fg-muted);
 }
 
+.dropzone .hint-warn {
+  color: var(--warn);
+  font-weight: 600;
+  margin-top: 6px;
+}
+
 /* 4+2 重複套裝警示 */
 .dup-set-alert {
   margin-top: 12px;
@@ -590,6 +596,165 @@ input:focus {
 .swap-plan h4 {
   margin: 0 0 6px;
   font-size: 0.92rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.swap-alloc-line {
+  margin-top: 4px;
+  font-size: 0.8rem;
+  color: var(--fg-muted);
+}
+
+.swap-slot4-section {
+  margin-top: 10px;
+}
+
+.swap-slot4-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--fg);
+  margin-bottom: 6px;
+}
+
+.swap-slot4-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .swap-slot4-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.swap-slot4-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: var(--surface-2);
+}
+
+.swap-slot4-card.is-recommended {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.swap-slot4-card h5 {
+  margin: 0 0 6px;
+  font-size: 0.88rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 重刷優先度診斷區 */
+.upgrade-card {
+  border-color: var(--border-strong);
+  background: var(--surface);
+}
+
+.upgrade-summary {
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.upgrade-summary.is-must_farm {
+  background: var(--danger-soft);
+  border-color: var(--danger-line);
+  color: var(--danger);
+}
+
+.upgrade-summary.is-recommended {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.upgrade-summary.is-optional {
+  background: var(--warn-soft);
+  border-color: var(--warn-line);
+  color: var(--warn);
+}
+
+.upgrade-summary.is-stop {
+  background: var(--ok-soft);
+  border-color: var(--ok-line);
+  color: var(--ok);
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.upgrade-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 12px;
+  background: var(--surface-2);
+}
+
+.upgrade-item.is-must_farm {
+  box-shadow: inset 3px 0 0 var(--danger);
+}
+
+.upgrade-item.is-recommended {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.upgrade-item.is-optional {
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.upgrade-item.is-stop {
+  box-shadow: inset 3px 0 0 var(--ok);
+}
+
+.upgrade-item-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.upgrade-gain {
+  font-family: var(--mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.upgrade-gain.is-capped {
+  color: var(--fg-muted);
+  font-weight: 600;
+}
+
+.upgrade-meta {
+  font-size: 0.8rem;
+  color: var(--fg);
+  margin-top: 3px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.upgrade-reason {
+  font-size: 0.79rem;
+  color: var(--fg-muted);
+  margin-top: 4px;
 }
 
 .muted {

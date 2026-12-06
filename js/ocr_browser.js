@@ -266,7 +266,10 @@ function scoreParsedDisc(parsed) {
   return score;
 }
 
+const yieldToMain = () => new Promise((resolve) => setTimeout(resolve, 0));
+
 async function runOcrAndParseCanvas(engine, canvas, config) {
+  await yieldToMain();
   const res = await engine.ocr(canvas);
   const items = Array.isArray(res?.src) ? res.src : [];
   return parseOcrBoxesToDisc(items, config);
@@ -325,6 +328,7 @@ export async function recognizeDiscFromFile(file, config, onProgress) {
         break;
       }
 
+      await yieldToMain();
       const rawParsed = await runOcrAndParseCanvas(engine, origCanvas, config);
       const rawScore = scoreParsedDisc(rawParsed);
       if (rawScore > bestScore) {
