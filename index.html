@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <title>挽晝驅動盤分析器</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('zzz_sunbringer_theme_v1');
+        if (saved === 'light' || saved === 'dark') {
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
+        }
+      } catch (_) {}
+    })();
+  </script>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <h1>挽晝驅動盤分析器</h1>
+        <div class="brand-sub">S 級鋒御／燎源單人穩定軸（Lv.60）｜截圖辨識 × 4+2 精確窮舉 × 換套反推</div>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-export-json" class="btn btn-sm" type="button">匯出 JSON</button>
+        <button id="btn-import-json" class="btn btn-sm" type="button">匯入 JSON</button>
+        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+        <button id="btn-clear-all" class="btn btn-sm btn-danger" type="button">清空盤庫</button>
+        <button id="btn-theme-toggle" class="btn btn-sm" type="button">切換明暗</button>
+      </div>
+    </header>
+
+    <!-- 頂部條件列（極簡 3 組控制項） -->
+    <section class="card" aria-label="配裝條件">
+      <div class="conditions-bar">
+        <div class="field-group">
+          <label for="sel-weapon">音擎（Lv.60）</label>
+          <div class="inline-row">
+            <select id="sel-weapon"></select>
+            <select id="sel-refinement" class="hidden" aria-label="大月卡精煉階級">
+              <option value="1">精 1</option>
+              <option value="2">精 2</option>
+              <option value="3">精 3</option>
+              <option value="4">精 4</option>
+              <option value="5">精 5</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label for="sel-set4">4 件套</label>
+          <select id="sel-set4"></select>
+        </div>
+
+        <div class="field-group">
+          <label for="sel-set2">2 件套</label>
+          <select id="sel-set2"></select>
+        </div>
+
+        <div class="target-cr-pill" id="target-cr-box">
+          <span>目標局外滿暴線（含初始暴傷轉化）</span>
+          <strong id="target-cr-value">128.0%</strong>
+          <span class="muted" id="target-cr-note">星之碑 4 + 專武</span>
+        </div>
+      </div>
+      <div id="duplicate-set-alert" class="dup-set-alert hidden" role="alert"></div>
+    </section>
+
+    <div class="main-grid">
+      <!-- 左欄：截圖匯入與盤庫管理 -->
+      <div>
+        <section class="card">
+          <h2 class="card-title">
+            <span>1. 截圖匯入與快速建盤</span>
+            <button id="btn-toggle-manual" class="btn btn-sm btn-primary" type="button">＋ 手動新增</button>
+          </h2>
+
+          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖曳或貼上驅動盤截圖">
+            <p><strong>拖曳多張驅動盤截圖至此</strong>，或點擊選檔</p>
+            <p class="hint">支援全頁 <code>Ctrl+V</code> 連貼｜瀏覽器本地 OCR（免 API Key、圖片不上傳）；首次辨識將自動下載約 15 MB 模型並快取於瀏覽器</p>
+            <input id="input-ocr-files" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+          </div>
+
+          <div id="ocr-model-progress" class="ocr-model-progress hidden" aria-live="polite">
+            <div class="ocr-progress-head">
+              <span id="ocr-model-progress-label">正在下載本地 OCR 模型...</span>
+              <span id="ocr-model-progress-pct">0%</span>
+            </div>
+            <div class="ocr-progress-track">
+              <div id="ocr-model-progress-bar" class="ocr-progress-bar" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <div id="ocr-status-list" class="ocr-status-list"></div>
+          <div id="dup-banner-container"></div>
+
+          <div id="manual-form-box" class="manual-modal hidden"></div>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">
+            <span>2. 驅動盤庫（<span id="inventory-count">0</span>）</span>
+            <span class="muted" id="equipped-summary">已裝備：0 / 6</span>
+          </h2>
+
+          <div id="slot-tabs" class="slot-tabs"></div>
+          <div id="disc-list" class="disc-list"></div>
+        </section>
+      </div>
+
+      <!-- 右欄：Top 3 最佳配裝與換套刷盤反推 -->
+      <div>
+        <section class="card">
+          <h2 class="card-title">
+            <span>3. Top 3 最佳 4+2 配裝</span>
+            <span class="muted" id="eval-meta"></span>
+          </h2>
+          <p class="muted" style="margin:0 0 10px;">※ 期望值為基於挽晝基礎傷害公式（以 100% 技能倍率歸一化）得出的相對分數，與遊戲內實際技能跳字無直接對應，僅用於比較不同配裝高低（分數越高越強）。</p>
+          <div id="results-container"></div>
+        </section>
+
+        <section id="swap-section" class="card swap-card hidden">
+          <h2 class="card-title">
+            <span>4. 換套刷盤門檻反推</span>
+            <span class="muted" id="swap-subtitle"></span>
+          </h2>
+          <div id="swap-container"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

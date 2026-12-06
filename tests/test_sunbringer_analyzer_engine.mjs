@@ -1,0 +1,486 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+import {
+  computeSwapSubstatTargets,
+  computeTargetOutCritRate,
+  evaluateBuild,
+  findTopBuilds,
+} from '../js/engine.js';
+import { discFingerprint, normalizeDisc, validateDisc } from '../js/validator.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const CONFIG = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../config/sunbringer.json'), 'utf8')
+);
+
+function makeDisc({
+  id,
+  setId = '34300',
+  slot,
+  level = 15,
+  mainType,
+  mainValue,
+  substats = [],
+  equipped = false,
+}) {
+  return normalizeDisc(
+    {
+      id,
+      setId,
+      slot,
+      rank: 'S',
+      level,
+      mainStat: { type: mainType, value: mainValue },
+      substats,
+      equipped,
+    },
+    CONFIG
+  );
+}
+
+function makeStandardSet({ set4Id = '34300', set2Id = '31000', slot4Main = 'crit_rate', slot4SubCr = 0, extraCr = 0, extraDefPct = 0, flatPen = 0 }) {
+  const s4Val = slot4Main === 'crit_rate' ? 24 : 48;
+  return [
+    makeDisc({
+      id: 'd1',
+      setId: set4Id,
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        ...(extraCr > 0 ? [{ type: 'crit_rate', value: extraCr }] : []),
+        ...(extraDefPct > 0 ? [{ type: 'def_pct', value: extraDefPct }] : []),
+        { type: 'hp_pct', value: 6 },
+      ],
+    }),
+    makeDisc({
+      id: 'd2',
+      setId: set4Id,
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        ...(flatPen > 0 ? [{ type: 'pen_flat', value: flatPen }] : []),
+        { type: 'hp_flat', value: 448 },
+      ],
+    }),
+    makeDisc({ id: 'd3', setId: set4Id, slot: 3, mainType: 'def_flat', mainValue: 184, substats: [{ type: 'hp_flat', value: 448 }] }),
+    makeDisc({
+      id: 'd4',
+      setId: set4Id,
+      slot: 4,
+      mainType: slot4Main,
+      mainValue: s4Val,
+      substats: [
+        ...(slot4SubCr > 0 ? [{ type: 'crit_rate', value: slot4SubCr }] : []),
+        { type: 'hp_flat', value: 448 },
+      ],
+    }),
+    makeDisc({ id: 'd5', setId: set2Id, slot: 5, mainType: 'fire_dmg', mainValue: 30, substats: [{ type: 'hp_flat', value: 448 }] }),
+    makeDisc({ id: 'd6', setId: set2Id, slot: 6, mainType: 'def_pct', mainValue: 48, substats: [{ type: 'hp_flat', value: 448 }] }),
+  ];
+}
+
+test('3 組手算公式驗證（誤差 < 0.1%）與 3 把音擎目標滿暴線', () => {
+  // 驗證目標滿暴線：148% / 128% / 123% (搭星碑4) 與 144% / 124% / 119% (搭荊棘4 >=1800)
+  assert.ok(Math.abs(computeTargetOutCritRate({ weaponId: '13021', set4Id: '34300' }, CONFIG) - 1.48) < 1e-9);
+  assert.ok(Math.abs(computeTargetOutCritRate({ weaponId: '14160', set4Id: '34300' }, CONFIG) - 1.28) < 1e-9);
+  assert.ok(Math.abs(computeTargetOutCritRate({ weaponId: '14161', set4Id: '34300' }, CONFIG) - 1.23) < 1e-9);
+  assert.ok(Math.abs(computeTargetOutCritRate({ weaponId: '13021', set4Id: '34200' }, CONFIG) - 1.44) < 1e-9);
+  assert.ok(Math.abs(computeTargetOutCritRate({ weaponId: '14160', set4Id: '34200' }, CONFIG) - 1.24) < 1e-9);
+  assert.ok(Math.abs(computeTargetOutCritRate({ weaponId: '14161', set4Id: '34200' }, CONFIG) - 1.19) < 1e-9);
+
+  // Case 1: 挽晝專武《蜃炎夢火》+ 星之碑 4 + 啄木鳥 2 + 4號暴率(24%) + 副詞條 12% CR & 14.4% DEF%
+  const discs1 = makeStandardSet({ extraCr: 12, extraDefPct: 14.4 });
+  const eval1 = evaluateBuild(discs1, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  // 手算：
+  // baseDef = 441 + 446 = 887
+  // outDef = 887 * (1 + 0.48 + 0.16 + 0.48 + 0.144) + 184 = 887 * 2.264 + 184 = 2192.168
+  // outCritDmg = 0.50
+  // outEffCR = 0.338 + 0.08 + 0.24 + 0.12 + 0.50 * 0.35 = 0.953
+  // inCR = 0.953 + 0.40 + 0.20 + 0.12 = 1.673 (<= 2.0)
+  // critMult = (1 + 1.75) * (1 + 0.673 * 1.75) = 2.75 * 2.17775 = 5.9888125
+  // dmgMult = 1 + 0.30 + 0.20 = 1.50
+  // ruiDmgMult = 1 + 0.10 = 1.10
+  // effEnemyDef = 953 * (1 - 0.40) = 571.8; defMult = 794 / (571.8 + 794) = 794 / 1365.8
+  const expected1 = 2192.168 * 1.5 * (794 / 1365.8) * 5.9888125 * 1.1;
+  assert.ok(Math.abs(eval1.expectedDamage - expected1) / expected1 < 0.001);
+
+  // Case 2: 大月卡《血髓秘匣》精1 vs 精5 + 星之碑 4 + 啄木鳥 2 (148% 滿暴截斷)
+  const discs2 = makeStandardSet({ extraCr: 60 }); // 0.338+0.20+0.08+0.24+0.60+0.175 = 1.633 -> inCR = 2.153 -> capped 2.0
+  const eval2R1 = evaluateBuild(discs2, { weaponId: '13021', refinement: 1, set4Id: '34300' }, CONFIG);
+  const eval2R5 = evaluateBuild(discs2, { weaponId: '13021', refinement: 5, set4Id: '34300' }, CONFIG);
+  assert.equal(eval2R1.inCritRateCapped, 2.0);
+  assert.ok(Math.abs(eval2R1.critOverflow - 0.153) < 1e-9);
+  assert.ok(Math.abs(eval2R1.bloodmarrowDmg - 0.24) < 1e-9);
+  assert.ok(Math.abs(eval2R5.bloodmarrowDmg - 0.40) < 1e-9);
+  // 手算 R5: outDef = 797 * (1 + 0.16 + 0.48) + 184 = 797 * 1.64 + 184 = 1491.08
+  // dmgMult = 1 + 0.30 + 0.40 = 1.70; critMult = 2.75 * 2.75 = 7.5625; ruiDmgMult = 1.0
+  const expected2R5 = 1491.08 * 1.7 * (794 / 1365.8) * 7.5625;
+  assert.ok(Math.abs(eval2R5.expectedDamage - expected2R5) / expected2R5 < 0.001);
+
+  // Case 3: 克拉蕾專武《猩紅渴望》(電傷/電銳化不計入) + 星之碑 4 + 靈魂搖滾 2 (123% 滿暴截斷)
+  const discs3 = makeStandardSet({ set2Id: '31500', extraCr: 45 });
+  const eval3 = evaluateBuild(discs3, { weaponId: '14161', set4Id: '34300' }, CONFIG);
+  // outDef = (441 + 431) * (1 + 0.48 + 0.16 + 0.16 + 0.48) + 184 = 872 * 2.28 + 184 = 2172.16
+  // outEffCR = 0.338 + 0.24 + 0.45 + 0.175 = 1.203 -> inCR = 1.203 + 0.40 + 0.25 + 0.12 = 1.973
+  // dmgMult = 1 + 0.30 = 1.30 (不含 15% 電傷), ruiDmgMult = 1.0 (不含 10% 電銳化)
+  const expected3 =
+    2172.16 * 1.3 * (794 / 1365.8) * (2.75 * (1 + 0.973 * 1.75)) * 1.0;
+  assert.ok(Math.abs(eval3.expectedDamage - expected3) / expected3 < 0.001);
+});
+
+test('4 號防禦盤 vs 暴率盤比較與專武／克拉蕾專武溢出截斷', () => {
+  const highCrBase = makeStandardSet({ slot4Main: 'crit_rate', extraCr: 52.8 }); // 遠超 128%
+  const defSlot4 = makeStandardSet({ slot4Main: 'def_pct', slot4SubCr: 14.4, extraCr: 45.6 });
+
+  const evalCr = evaluateBuild(highCrBase, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  const evalDef = evaluateBuild(defSlot4, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  // 當暴率已逼近/溢滿 200% 時，4 號換大防禦 48% 應反超溢暴率盤
+  assert.ok(evalCr.critOverflow > 0.05);
+  assert.ok(evalDef.expectedDamage > evalCr.expectedDamage);
+});
+
+test('荊棘玫瑰 4 件套動態 1800 / 1000 防禦門檻判定', () => {
+  // 低防組 (<1000): 拆掉 6 號大防禦改回能、無武器防% (用血髓秘匣)
+  const lowDefDiscs = [
+    makeDisc({ id: 'l1', setId: '34200', slot: 1, mainType: 'hp_flat', mainValue: 2200 }),
+    makeDisc({ id: 'l2', setId: '34200', slot: 2, mainType: 'atk_flat', mainValue: 316 }),
+    makeDisc({ id: 'l3', setId: '34200', slot: 3, mainType: 'def_flat', mainValue: 184 }),
+    makeDisc({ id: 'l4', setId: '34200', slot: 4, mainType: 'crit_rate', mainValue: 24 }),
+    makeDisc({ id: 'l5', setId: '31000', slot: 5, mainType: 'fire_dmg', mainValue: 30 }),
+    makeDisc({ id: 'l6', setId: '31000', slot: 6, mainType: 'energy_regen', mainValue: 60 }),
+  ];
+  // 測試 <1000 門檻：用 def 797 * 1.16 + 184 = 1108.52 (已 >=1000), 若 level 0 3號盤 defFlat=15 -> 797*1.16+15 = 939.52 (<1000)
+  const under1000Discs = lowDefDiscs.map((d) =>
+    d.slot === 3 ? makeDisc({ id: 'l3', setId: '34200', slot: 3, level: 0, mainType: 'def_flat', mainValue: 15 }) : d
+  );
+  const evalUnder1000 = evaluateBuild(under1000Discs, { weaponId: '13021', set4Id: '34200' }, CONFIG);
+  assert.ok(evalUnder1000.outDef < 1000);
+  assert.equal(evalUnder1000.set4InCr, 0);
+
+  // 1000..1799 門檻
+  const evalMid = evaluateBuild(lowDefDiscs, { weaponId: '13021', set4Id: '34200' }, CONFIG);
+  assert.ok(evalMid.outDef >= 1000 && evalMid.outDef < 1800);
+  assert.equal(evalMid.set4InCr, 0.08);
+
+  // >=1800 門檻
+  const highDefDiscs = makeStandardSet({ set4Id: '34200', set2Id: '31000' });
+  const evalHigh = evaluateBuild(highDefDiscs, { weaponId: '14160', set4Id: '34200' }, CONFIG);
+  assert.ok(evalHigh.outDef >= 1800);
+  assert.equal(evalHigh.set4InCr, 0.16);
+});
+
+test('Tie-breaker 排序（expectedDamage 平手 -> outDef -> flatPen -> critOverflow）', () => {
+  // 兩組都滿暴 200% 且擁有相同 outDef 與 dmgMult，僅差在 flatPen 與 critOverflow
+  const dA = makeStandardSet({ extraCr: 60, flatPen: 18 }); // overflow higher, flatPen 18
+  const dB = makeStandardSet({ extraCr: 55.2, flatPen: 9 }); // overflow lower, flatPen 9
+  // 先檢查僅差 critOverflow 時（平手 -> 較低溢出勝出）
+  const dLowOverflow = makeStandardSet({ extraCr: 55.2, flatPen: 0 });
+  const dHighOverflow = makeStandardSet({ extraCr: 60, flatPen: 0 });
+  const inv = [
+    ...dLowOverflow.map((d, i) => ({ ...d, id: `lo_${i}` })),
+    { ...dHighOverflow[0], id: 'hi_0' },
+  ];
+  const res = findTopBuilds(inv, { weaponId: '14160', set4Id: '34300', set2Id: '31000' }, CONFIG, 3);
+  assert.equal(res.topBuilds.length, 2);
+  assert.ok(res.topBuilds[0].critOverflow < res.topBuilds[1].critOverflow);
+
+  // 有穿透值 18 的必定勝過 9 的
+  const invPen = [
+    ...dB.map((d, i) => ({ ...d, id: `b_${i}` })),
+    { ...dA[1], id: 'a_1' },
+  ];
+  const resPen = findTopBuilds(invPen, { weaponId: '14160', set4Id: '34300', set2Id: '31000' }, CONFIG, 3);
+  assert.equal(resPen.topBuilds[0].flatPen, 18);
+});
+
+test('重複盤指紋、待確認排除於計算、缺槽位結構化診斷', () => {
+  const a = makeDisc({
+    id: 'a1',
+    slot: 1,
+    mainType: 'hp_flat',
+    mainValue: 2200,
+    substats: [
+      { type: 'crit_rate', value: 4.8 },
+      { type: 'def_pct', value: 9.6 },
+    ],
+  });
+  const b = makeDisc({
+    id: 'b1',
+    slot: 1,
+    mainType: 'hp_flat',
+    mainValue: 2200,
+    substats: [
+      { type: 'def_pct', value: 9.6 },
+      { type: 'crit_rate', value: 4.8 },
+    ],
+  });
+  assert.equal(discFingerprint(a), discFingerprint(b));
+
+  // 非 +15 不誤報異常
+  const plus12 = makeDisc({
+    id: 'p12',
+    slot: 1,
+    level: 12,
+    mainType: 'hp_flat',
+    mainValue: 1800,
+    substats: [{ type: 'crit_rate', value: 4.8 }],
+  });
+  assert.equal(validateDisc(plus12, CONFIG).status, 'ok');
+
+  // 缺 6 號位且 6 號位僅有 pending_review 盤時，應回傳結構化缺失診斷不崩潰
+  const partial = makeStandardSet({}).slice(0, 5);
+  partial.push(normalizeDisc({ id: 'bad6', isDisc: false, slot: 6 }, CONFIG));
+  const res = findTopBuilds(partial, { weaponId: '14160', set4Id: '34300', set2Id: '31000' }, CONFIG, 3);
+  assert.equal(res.ok, false);
+  assert.deepEqual(res.diagnostics.missingSlots, [6]);
+});
+
+test('換套刷盤門檻反推與代入驗證（荊棘玫瑰 4 & 非啄木鳥 2）', () => {
+  // 建立星之碑 4 + 啄木鳥 2 基準盤庫（已裝備）
+  const baseDiscs = makeStandardSet({
+    set4Id: '34300',
+    set2Id: '31000',
+    slot4Main: 'crit_rate',
+    extraCr: 12,
+    extraDefPct: 14.4,
+  }).map((d) => ({ ...d, equipped: true }));
+
+  const baselineEval = evaluateBuild(baseDiscs, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+
+  // 1) 切換至《荊棘玫瑰》4 件套（保留現有啄木鳥 2 基底，反推 4 顆新荊棘玫瑰盤）
+  const swapThorned = computeSwapSubstatTargets(
+    baseDiscs,
+    { weaponId: '14160', set4Id: '34200', set2Id: '31000' },
+    baselineEval,
+    CONFIG
+  );
+  assert.equal(swapThorned.ok, true);
+  assert.equal(swapThorned.swapKind, 'swap4');
+  assert.ok(swapThorned.planB !== null);
+  assert.ok(swapThorned.planB.verified.expectedDamage >= baselineEval.expectedDamage - 1e-6);
+  // 驗證代回 evaluateBuild 與 planB.verified 一致
+  const reVerifyB = evaluateBuild(
+    [...swapThorned.planB.keptDiscs, ...swapThorned.planB.newDiscs],
+    { weaponId: '14160', set4Id: '34200' },
+    CONFIG
+  );
+  assert.ok(Math.abs(reVerifyB.expectedDamage - swapThorned.planB.verified.expectedDamage) < 1e-6);
+
+  if (swapThorned.planA) {
+    assert.ok(swapThorned.planA.verified.inCritRateRaw >= 2.0 - 1e-9);
+    assert.equal(swapThorned.planA.crRolls + swapThorned.planA.defPctRolls, swapThorned.planA.totalRolls);
+  }
+
+  // 2) 切換至非啄木鳥 2 件套（星之碑 4 + 靈魂搖滾 2，保留 4 顆星之碑基底，反推 2 顆靈魂搖滾）
+  const swapSoulRock = computeSwapSubstatTargets(
+    baseDiscs,
+    { weaponId: '14160', set4Id: '34300', set2Id: '31500' },
+    baselineEval,
+    CONFIG
+  );
+  assert.equal(swapSoulRock.ok, true);
+  assert.equal(swapSoulRock.swapKind, 'swap2');
+  assert.ok(swapSoulRock.planB !== null);
+  assert.ok(swapSoulRock.planB.verified.expectedDamage >= baselineEval.expectedDamage - 1e-6);
+  assert.equal(swapSoulRock.equivalents.critDmgRollsPerCritRateRoll, 1.43);
+});
+
+test('4+2 重複套裝防呆（set2Id === set4Id 回傳 DUPLICATE_SET）', () => {
+  const discs = makeStandardSet({ set4Id: '34300', set2Id: '31000' });
+
+  const dupStar = findTopBuilds(discs, { weaponId: '14160', set4Id: '34300', set2Id: '34300' }, CONFIG, 3);
+  assert.equal(dupStar.ok, false);
+  assert.equal(dupStar.reasonCode, 'DUPLICATE_SET');
+  assert.match(dupStar.reason, /星之碑/);
+  assert.deepEqual(dupStar.topBuilds, []);
+
+  const dupRose = findTopBuilds(discs, { weaponId: '14160', set4Id: '34200', set2Id: '34200' }, CONFIG, 3);
+  assert.equal(dupRose.ok, false);
+  assert.equal(dupRose.reasonCode, 'DUPLICATE_SET');
+  assert.match(dupRose.reason, /荊棘玫瑰/);
+
+  const swapDup = computeSwapSubstatTargets(
+    discs,
+    { weaponId: '14160', set4Id: '34300', set2Id: '34300' },
+    evaluateBuild(discs, { weaponId: '14160', set4Id: '34300' }, CONFIG),
+    CONFIG
+  );
+  assert.equal(swapDup.ok, false);
+  assert.equal(swapDup.reasonCode, 'DUPLICATE_SET');
+});
+
+test('換套反推回歸：強制保留基準組 4 顆星碑（可追平情境）與極神基準理論不可追平情境', () => {
+  // 1) 可追平情境：星碑 4（含非預設槽位如 1,2,4,5 強盤）+ 啄木鳥 2（3,6 弱盤），換成星碑 4 + 荊棘玫瑰 2
+  const reachableDiscs = [
+    makeDisc({
+      id: 'r1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 14.4 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'r2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 14.4 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'r3',
+      setId: '31000',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [{ type: 'hp_flat', value: 448 }],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'r4',
+      setId: '34300',
+      slot: 4,
+      mainType: 'crit_rate',
+      mainValue: 24,
+      substats: [{ type: 'def_pct', value: 14.4 }],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'r5',
+      setId: '34300',
+      slot: 5,
+      mainType: 'fire_dmg',
+      mainValue: 30,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 14.4 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'r6',
+      setId: '31000',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [{ type: 'hp_flat', value: 448 }],
+      equipped: true,
+    }),
+  ];
+  const baseReachableEval = evaluateBuild(reachableDiscs, { weaponId: '14160', set4Id: '34300' }, CONFIG);
+  const swapReachable = computeSwapSubstatTargets(
+    reachableDiscs,
+    { weaponId: '14160', set4Id: '34300', set2Id: '34200' },
+    baseReachableEval,
+    CONFIG
+  );
+  assert.equal(swapReachable.ok, true);
+  assert.equal(swapReachable.unreachable, false);
+  assert.ok(swapReachable.planB !== null);
+  assert.deepEqual(
+    swapReachable.planB.keptDiscs.map((d) => d.id).sort(),
+    ['r1', 'r2', 'r4', 'r5']
+  );
+  assert.deepEqual(swapReachable.planB.newSlots, [3, 6]);
+  assert.ok(swapReachable.planB.verified.expectedDamage >= baseReachableEval.expectedDamage - 1e-6);
+
+  // 2) 基準盤極神導致理論不可追平情境（猩紅渴望 + 星碑 4 + 炎獄重金屬 2 已近滿暴並疊滿防與火傷，換成靈魂搖滾 2 理論無法追平）
+  const godBaseDiscs = [
+    makeDisc({
+      id: 'g1',
+      setId: '34300',
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 19.2 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'g2',
+      setId: '34300',
+      slot: 2,
+      mainType: 'atk_flat',
+      mainValue: 316,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 19.2 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'g3',
+      setId: '34300',
+      slot: 3,
+      mainType: 'def_flat',
+      mainValue: 184,
+      substats: [
+        { type: 'crit_rate', value: 7.2 },
+        { type: 'def_pct', value: 19.2 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'g4',
+      setId: '34300',
+      slot: 4,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [{ type: 'crit_rate', value: 14.4 }],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'g5',
+      setId: '32200',
+      slot: 5,
+      mainType: 'fire_dmg',
+      mainValue: 30,
+      substats: [
+        { type: 'crit_rate', value: 14.4 },
+        { type: 'def_pct', value: 4.8 },
+      ],
+      equipped: true,
+    }),
+    makeDisc({
+      id: 'g6',
+      setId: '32200',
+      slot: 6,
+      mainType: 'def_pct',
+      mainValue: 48,
+      substats: [{ type: 'crit_rate', value: 14.4 }],
+      equipped: true,
+    }),
+  ];
+  const godEval = evaluateBuild(godBaseDiscs, { weaponId: '14161', set4Id: '34300' }, CONFIG);
+  const swapUnreachable = computeSwapSubstatTargets(
+    godBaseDiscs,
+    { weaponId: '14161', set4Id: '34300', set2Id: '31500' },
+    godEval,
+    CONFIG
+  );
+  assert.equal(swapUnreachable.ok, false);
+  assert.equal(swapUnreachable.unreachable, true);
+  assert.equal(swapUnreachable.planA, null);
+  assert.equal(swapUnreachable.planB, null);
+  assert.ok(swapUnreachable.maxAchievable !== null);
+  assert.ok(swapUnreachable.maxAchievable.verified.expectedDamage < godEval.expectedDamage);
+  assert.ok(swapUnreachable.maxAchievable.defPctRolls > 0);
+  assert.ok(swapUnreachable.maxAchievable.crRolls + swapUnreachable.maxAchievable.defPctRolls > 0);
+});
