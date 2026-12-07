@@ -714,7 +714,7 @@ function renderSetEffects(ev) {
       );
     }
   }
-  well.innerHTML = `<div class="set-effects-title">套裝啟用效果</div>${lines.join('') || '<div class="set-effect-line">無启用套裝效果</div>'}`;
+  well.innerHTML = `<div class="set-effects-title">套裝啟用效果</div>${lines.join('') || '<div class="set-effect-line">無啟用套裝效果</div>'}`;
 }
 
 function renderStatGrid(ev) {
@@ -786,9 +786,9 @@ function renderWheel(ev) {
     .join('');
 
   wheel.innerHTML = `
-    <svg class="wheel-bg" viewBox="0 0 296 272" aria-hidden="true">
-      <polygon points="148,34 244,85 244,187 148,238 52,187 52,85" fill="none" style="stroke:var(--border-strong)" stroke-width="1.2" stroke-opacity="0.45"></polygon>
-      <circle cx="148" cy="136" r="106" fill="none" style="stroke:var(--border-strong)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.5"></circle>
+    <svg class="wheel-bg" viewBox="0 0 356 272" aria-hidden="true">
+      <polygon points="178,34 274,85 274,187 178,238 82,187 82,85" fill="none" style="stroke:var(--border-strong)" stroke-width="1.2" stroke-opacity="0.45"></polygon>
+      <circle cx="178" cy="136" r="106" fill="none" style="stroke:var(--border-strong)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.5"></circle>
     </svg>
     <div class="wheel-center">
       <img src="${weaponIconSrc(ev.weaponId)}" data-fallback="weapon" alt="${escapeHtml(weapon?.name || '音擎')}">
