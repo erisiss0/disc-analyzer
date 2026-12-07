@@ -6,10 +6,14 @@ import { fileURLToPath } from 'node:url';
 
 import {
   analyzeUpgradePriorities,
+  computeDefFlatRatio,
+  computeDiscSubstatMeta,
+  computeEffectiveSubstats,
   computeSwapSubstatTargets,
   computeTargetOutCritRate,
   evaluateBuild,
   findTopBuilds,
+  FORMULA_WEIGHTS,
 } from '../js/engine.js';
 import { discFingerprint, normalizeDisc, validateDisc } from '../js/validator.js';
 
@@ -1039,4 +1043,180 @@ test('重刷優先度診斷：全畢業神盤建議停手與嚴重溢暴率改�
   assert.ok(ocSlot1);
   assert.ok(ocSlot1.verdict === 'must_farm' || ocSlot1.verdict === 'recommended');
   assert.ok(ocSlot1.minUpgradeTarget.defPctRolls > 0);
+});
+
+// ---- Effective substat analytics (display only) ----
+
+function makeRollBuild({
+  crValue = 7.2,
+  cdValue = 9.6,
+  defPctValue = 9.6,
+  defFlatValue = 30,
+  penFlatValue = null,
+} = {}) {
+  const mains = {
+    1: ['hp_flat', 2200],
+    2: ['atk_flat', 316],
+    3: ['def_flat', 184],
+    4: ['def_pct', 48],
+    5: ['fire_dmg', 30],
+    6: ['def_pct', 48],
+  };
+  return [1, 2, 3, 4, 5, 6].map((slot) => {
+    const [mainType, mainValue] = mains[slot];
+    const substats = [];
+    if (Number.isFinite(crValue)) substats.push({ type: 'crit_rate', value: crValue });
+    if (Number.isFinite(cdValue)) substats.push({ type: 'crit_dmg', value: cdValue });
+    if (Number.isFinite(defPctValue)) substats.push({ type: 'def_pct', value: defPctValue });
+    if (slot === 2 && Number.isFinite(penFlatValue)) {
+      substats.push({ type: 'pen_flat', value: penFlatValue });
+    } else if (Number.isFinite(defFlatValue)) {
+      substats.push({ type: 'def_flat', value: defFlatValue });
+    }
+    return makeDisc({
+      id: `rb${slot}`,
+      setId: slot <= 4 ? '34300' : '31000',
+      slot,
+      mainType,
+      mainValue,
+      substats,
+    });
+  });
+}
+
+const OPTIONS_14160 = { weaponId: '14160', set4Id: '34300', set2Id: '31000' };
+const OPTIONS_13021 = { weaponId: '13021', set4Id: '34300', set2Id: '31000' };
+
+test('小防係數與無溢出雙軌驗證（887 專武 / 797 大月卡）', () => {
+  assert.equal(FORMULA_WEIGHTS.crit_rate, 1.0);
+  assert.equal(FORMULA_WEIGHTS.crit_dmg, 0.7);
+  assert.equal(FORMULA_WEIGHTS.def_pct, 0.7);
+  assert.equal(FORMULA_WEIGHTS.def_flat_factor, 0.7);
+
+  const ratio887 = 15 / (887 * 0.048);
+  const ratio797 = 15 / (797 * 0.048);
+  assert.ok(Math.abs(computeDefFlatRatio(887, CONFIG) - ratio887) < 1e-9);
+  assert.ok(Math.abs(computeDefFlatRatio(797, CONFIG) - ratio797) < 1e-9);
+  assert.equal(computeDefFlatRatio(0, CONFIG), 0);
+
+  const discs = makeRollBuild();
+  for (const [options, baseDef, ratio] of [
+    [OPTIONS_14160, 887, ratio887],
+    [OPTIONS_13021, 797, ratio797],
+  ]) {
+    const ev = evaluateBuild(discs, options, CONFIG);
+    assert.equal(ev.baseDef, baseDef);
+    assert.ok(ev.critOverflow < 1e-9);
+    const eff = computeEffectiveSubstats(ev, CONFIG);
+    assert.ok(Math.abs(eff.rawCrRolls - 18) < 1e-9);
+    assert.ok(Math.abs(eff.rawCdRolls - 12) < 1e-9);
+    assert.ok(Math.abs(eff.rawDefPctRolls - 12) < 1e-9);
+    assert.ok(Math.abs(eff.rawDefFlatRolls - 12) < 1e-9);
+    assert.equal(eff.wastedCdRolls, 0);
+    assert.equal(eff.wastedCrRolls, 0);
+    assert.ok(Math.abs(eff.defFlatRatio - ratio) < 1e-9);
+    assert.ok(Math.abs(eff.actualEffectiveRolls - (42 + 12 * ratio)) < 1e-9);
+    assert.ok(Math.abs(eff.formulaEquivalentRolls - (34.8 + 8.4 * ratio)) < 1e-9);
+  }
+});
+
+test('輕度溢出：僅扣暴傷、暴率保持原值', () => {
+  const ev = evaluateBuild(makeRollBuild({ crValue: 9.6 }), OPTIONS_14160, CONFIG);
+  assert.ok(ev.critOverflow > 0 && ev.critOverflow < 12 * 0.0168);
+  const eff = computeEffectiveSubstats(ev, CONFIG);
+  assert.equal(eff.effCrRolls, eff.rawCrRolls);
+  assert.ok(Math.abs(eff.wastedCdRolls - ev.critOverflow / 0.0168) < 1e-9);
+  assert.equal(eff.wastedCrRolls, 0);
+  assert.ok(Math.abs(eff.effCdRolls - (12 - eff.wastedCdRolls)) < 1e-9);
+});
+
+test('重度溢出：先扣光暴傷再扣暴率', () => {
+  const ev = evaluateBuild(makeRollBuild({ crValue: 14.4 }), OPTIONS_14160, CONFIG);
+  assert.ok(ev.critOverflow > 12 * 0.0168);
+  const eff = computeEffectiveSubstats(ev, CONFIG);
+  assert.equal(eff.effCdRolls, 0);
+  assert.ok(Math.abs(eff.wastedCdRolls - 12) < 1e-9);
+  assert.ok(Math.abs(eff.wastedCrRolls - (ev.critOverflow - 12 * 0.0168) / 0.024) < 1e-9);
+  assert.ok(Math.abs(eff.effCrRolls - (36 - eff.wastedCrRolls)) < 1e-9);
+});
+
+test('極端溢出：無雙暴副詞條時所有輸出不為負', () => {
+  const ev = evaluateBuild(
+    makeRollBuild({ crValue: null, cdValue: null }),
+    OPTIONS_14160,
+    CONFIG
+  );
+  const eff = computeEffectiveSubstats({ ...ev, critOverflow: 0.5 }, CONFIG);
+  assert.equal(eff.effCrRolls, 0);
+  assert.equal(eff.effCdRolls, 0);
+  for (const [key, value] of Object.entries(eff)) {
+    if (typeof value === 'number') assert.ok(value >= 0, `${key} 不可為負`);
+  }
+  assert.ok(eff.penBonus.flatPen >= 0 && eff.penBonus.rolls >= 0);
+});
+
+test('穿透分離：穿透值不計入雙軌主總分', () => {
+  const ev9 = evaluateBuild(makeRollBuild({ penFlatValue: 9 }), OPTIONS_14160, CONFIG);
+  const ev27 = evaluateBuild(makeRollBuild({ penFlatValue: 27 }), OPTIONS_14160, CONFIG);
+  const eff9 = computeEffectiveSubstats(ev9, CONFIG);
+  const eff27 = computeEffectiveSubstats(ev27, CONFIG);
+  assert.ok(Math.abs(eff9.actualEffectiveRolls - eff27.actualEffectiveRolls) < 1e-9);
+  assert.ok(Math.abs(eff9.formulaEquivalentRolls - eff27.formulaEquivalentRolls) < 1e-9);
+  assert.deepEqual(eff9.penBonus, { rolls: 1, flatPen: 9 });
+  assert.deepEqual(eff27.penBonus, { rolls: 3, flatPen: 27 });
+});
+
+test('單盤 upgradeCount 與詞條 tier', () => {
+  const sDisc = (value, type) =>
+    makeDisc({
+      id: `meta_${type}_${value}`,
+      slot: 1,
+      mainType: 'hp_flat',
+      mainValue: 2200,
+      substats: [{ type, value }],
+    });
+  const metaOf = (disc) => computeDiscSubstatMeta(disc, 887, CONFIG);
+  assert.equal(metaOf(sDisc(2.4, 'crit_rate')).substats[0].upgradeCount, 0);
+  assert.equal(metaOf(sDisc(7.2, 'crit_rate')).substats[0].upgradeCount, 2);
+  assert.equal(metaOf(sDisc(15, 'def_flat')).substats[0].upgradeCount, 0);
+  assert.equal(metaOf(sDisc(60, 'def_flat')).substats[0].upgradeCount, 3);
+
+  const aDisc = normalizeDisc(
+    {
+      id: 'meta_a',
+      setId: '34300',
+      slot: 1,
+      rank: 'A',
+      level: 12,
+      mainStat: { type: 'hp_flat', value: 2200 },
+      substats: [{ type: 'crit_rate', value: 3.2 }],
+    },
+    CONFIG
+  );
+  assert.equal(metaOf(aDisc).substats[0].upgradeCount, 1);
+
+  const mixed = makeDisc({
+    id: 'meta_mixed',
+    slot: 1,
+    mainType: 'hp_flat',
+    mainValue: 2200,
+    substats: [
+      { type: 'crit_rate', value: 2.4 },
+      { type: 'def_flat', value: 15 },
+      { type: 'pen_flat', value: 9 },
+      { type: 'hp_pct', value: 3 },
+    ],
+  });
+  const tiers = Object.fromEntries(metaOf(mixed).substats.map((s) => [s.type, s.tier]));
+  assert.equal(tiers.crit_rate, 'core');
+  assert.equal(tiers.def_flat, 'secondary');
+  assert.equal(tiers.pen_flat, 'bonus');
+  assert.equal(tiers.hp_pct, 'other');
+});
+
+test('純函式不變量：計算前後 buildEval 完全一致', () => {
+  const ev = evaluateBuild(makeRollBuild(), OPTIONS_14160, CONFIG);
+  const before = JSON.stringify(ev);
+  computeEffectiveSubstats(ev, CONFIG);
+  assert.equal(JSON.stringify(ev), before);
 });

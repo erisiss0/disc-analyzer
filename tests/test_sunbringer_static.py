@@ -92,6 +92,31 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
         for key in ["ortModuleUrl", "ortWasmDir", "esearchOcrUrl", "detModelUrl", "recModelUrl", "dictUrl", "cacheName"]:
             self.assertTrue(ocr_cdn.get(key), f"ocrCdn 缺少欄位 {key}")
 
+    def test_final_ui_static_invariants(self):
+        index_html = (ANALYZER_DIR / "index.html").read_text(encoding="utf-8")
+        for token in [
+            "cdn.tailwindcss.com",
+            "fonts.googleapis.com",
+            "fonts.gstatic.com",
+            "Material+Symbols",
+        ]:
+            self.assertNotIn(token, index_html, f"index.html 不可包含外部資源 {token}")
+        for required_id in [
+            "inventory-drawer",
+            "swap-section",
+            "swap-container",
+            "duplicate-set-alert",
+        ]:
+            self.assertIn(f'id="{required_id}"', index_html, f"index.html 缺少 id={required_id}")
+
+        styles_css = (ANALYZER_DIR / "styles.css").read_text(encoding="utf-8")
+        self.assertIn('meta[name="color-scheme"][content="dark"]', styles_css)
+        self.assertIn("scrollbar-gutter", styles_css)
+
+        app_js = (ANALYZER_DIR / "js" / "app.js").read_text(encoding="utf-8")
+        self.assertNotIn('src="/assets', app_js)
+        self.assertNotIn("'/assets/", app_js)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1698,3 +1698,158 @@ export function analyzeUpgradePriorities(buildEval, options, config) {
     slots,
   };
 }
+
+// ---- Effective substat analytics (display only; never affects damage or ranking) ----
+
+const EFFECTIVE_TIER_BY_TYPE = Object.freeze({
+  crit_rate: 'core',
+  crit_dmg: 'core',
+  def_pct: 'core',
+  def_flat: 'secondary',
+  pen_flat: 'bonus',
+});
+
+// Display-only conversion weights. Never used by the damage formula or build ranking.
+export const FORMULA_WEIGHTS = Object.freeze({
+  crit_rate: 1.0,
+  crit_dmg: 0.7,
+  def_pct: 0.7,
+  def_flat_factor: 0.7,
+});
+
+export function computeDefFlatRatio(baseDef, config) {
+  const sTable = config?.substatRolls?.S;
+  if (!Number.isFinite(baseDef) || baseDef <= 0 || !sTable) return 0;
+  const defPctGain = baseDef * (sTable.def_pct / 100);
+  return defPctGain > 0 ? sTable.def_flat / defPctGain : 0;
+}
+
+export function computeDiscSubstatMeta(disc, baseDef, config) {
+  const sTable = config?.substatRolls?.S || {};
+  const rankTable = config?.substatRolls?.[disc?.rank] || sTable;
+  const defFlatRatio = computeDefFlatRatio(baseDef, config);
+  const acc = { cr: 0, cd: 0, defPct: 0, defFlat: 0, pen: 0 };
+  const substats = [];
+
+  for (const sub of disc?.substats || []) {
+    if (!sub?.type || !Number.isFinite(sub.value)) continue;
+    const sStep = sTable[sub.type];
+    const sEquivRolls = Number.isFinite(sStep) && sStep > 0 ? sub.value / sStep : 0;
+    const rankStep = rankTable[sub.type];
+    const upgradeCount =
+      Number.isFinite(rankStep) && rankStep > 0 ? Math.max(0, Math.round(sub.value / rankStep) - 1) : 0;
+    const tier = EFFECTIVE_TIER_BY_TYPE[sub.type] || 'other';
+
+    switch (sub.type) {
+      case 'crit_rate':
+        acc.cr += sEquivRolls;
+        break;
+      case 'crit_dmg':
+        acc.cd += sEquivRolls;
+        break;
+      case 'def_pct':
+        acc.defPct += sEquivRolls;
+        break;
+      case 'def_flat':
+        acc.defFlat += sEquivRolls;
+        break;
+      case 'pen_flat':
+        acc.pen += sEquivRolls;
+        break;
+      default:
+        break;
+    }
+
+    substats.push({ type: sub.type, value: sub.value, sEquivRolls, upgradeCount, tier });
+  }
+
+  const actualRolls = acc.cr + acc.cd + acc.defPct + acc.defFlat * defFlatRatio;
+  const formulaRolls =
+    acc.cr * FORMULA_WEIGHTS.crit_rate +
+    acc.cd * FORMULA_WEIGHTS.crit_dmg +
+    acc.defPct * FORMULA_WEIGHTS.def_pct +
+    acc.defFlat * defFlatRatio * FORMULA_WEIGHTS.def_flat_factor;
+
+  return { actualRolls, formulaRolls, penRolls: acc.pen, defFlatRatio, substats };
+}
+
+export function computeEffectiveSubstats(buildEval, config) {
+  if (!buildEval || !Array.isArray(buildEval.discs) || buildEval.discs.length === 0) return null;
+
+  const sTable = config?.substatRolls?.S || {};
+  let rawCrRolls = 0;
+  let rawCdRolls = 0;
+  let rawDefPctRolls = 0;
+  let rawDefFlatRolls = 0;
+  let penFlatTotal = 0;
+
+  for (const disc of buildEval.discs) {
+    for (const sub of disc?.substats || []) {
+      if (!sub?.type || !Number.isFinite(sub.value)) continue;
+      const step = sTable[sub.type];
+      const sEquivRolls = Number.isFinite(step) && step > 0 ? sub.value / step : 0;
+      switch (sub.type) {
+        case 'crit_rate':
+          rawCrRolls += sEquivRolls;
+          break;
+        case 'crit_dmg':
+          rawCdRolls += sEquivRolls;
+          break;
+        case 'def_pct':
+          rawDefPctRolls += sEquivRolls;
+          break;
+        case 'def_flat':
+          rawDefFlatRolls += sEquivRolls;
+          break;
+        case 'pen_flat':
+          penFlatTotal += sub.value;
+          break;
+        default:
+          break;
+      }
+    }
+  }
+
+  const penStep = sTable.pen_flat;
+  const penRolls = Number.isFinite(penStep) && penStep > 0 ? penFlatTotal / penStep : 0;
+  const defFlatRatio = computeDefFlatRatio(buildEval.baseDef, config);
+  const overflowCR = Math.max(0, buildEval.critOverflow || 0);
+
+  const crStep = config.substatRolls.S.crit_rate / 100;
+  const cdStepCr = (config.substatRolls.S.crit_dmg / 100) * config.agent.passiveCritDmgToCritRate;
+  const cdCrContrib = rawCdRolls * cdStepCr;
+  const wastedCdCr = Math.min(overflowCR, cdCrContrib);
+  const wastedCdRolls = cdStepCr > 0 ? wastedCdCr / cdStepCr : 0;
+  const effCdRolls = Math.max(0, rawCdRolls - wastedCdRolls);
+
+  const remOverflowCR = Math.max(0, overflowCR - wastedCdCr);
+  const crCrContrib = rawCrRolls * crStep;
+  const wastedCrCr = Math.min(remOverflowCR, crCrContrib);
+  const wastedCrRolls = crStep > 0 ? wastedCrCr / crStep : 0;
+  const effCrRolls = Math.max(0, rawCrRolls - wastedCrRolls);
+
+  const rawActualRolls = rawCrRolls + rawCdRolls + rawDefPctRolls + rawDefFlatRolls * defFlatRatio;
+  const actualEffectiveRolls = effCrRolls + effCdRolls + rawDefPctRolls + rawDefFlatRolls * defFlatRatio;
+  const formulaEquivalentRolls =
+    effCrRolls * FORMULA_WEIGHTS.crit_rate +
+    effCdRolls * FORMULA_WEIGHTS.crit_dmg +
+    rawDefPctRolls * FORMULA_WEIGHTS.def_pct +
+    rawDefFlatRolls * defFlatRatio * FORMULA_WEIGHTS.def_flat_factor;
+
+  return {
+    defFlatRatio,
+    overflowCR,
+    rawCrRolls,
+    rawCdRolls,
+    rawDefPctRolls,
+    rawDefFlatRolls,
+    effCrRolls,
+    effCdRolls,
+    wastedCdRolls,
+    wastedCrRolls,
+    rawActualRolls,
+    actualEffectiveRolls,
+    formulaEquivalentRolls,
+    penBonus: { rolls: penRolls, flatPen: penFlatTotal },
+  };
+}

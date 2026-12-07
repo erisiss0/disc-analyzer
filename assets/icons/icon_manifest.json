@@ -1,0 +1,183 @@
+{
+  "source": "enka.network",
+  "generatedAt": "2026-12-07T17:32:30Z",
+  "discs": {
+    "31000": {
+      "name": "啄木鳥電音",
+      "path": "./assets/icons/discs/31000.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitWoodpeckerElectro.png"
+    },
+    "31100": {
+      "name": "河豚電音",
+      "path": "./assets/icons/discs/31100.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitPufferElectro.png"
+    },
+    "31200": {
+      "name": "震星迪斯可",
+      "path": "./assets/icons/discs/31200.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitShockstarDisco.png"
+    },
+    "31300": {
+      "name": "自由藍調",
+      "path": "./assets/icons/discs/31300.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitFreedomBlues.png"
+    },
+    "31400": {
+      "name": "激素龐克",
+      "path": "./assets/icons/discs/31400.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitHormonePunk.png"
+    },
+    "31500": {
+      "name": "靈魂搖滾",
+      "path": "./assets/icons/discs/31500.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitSoulRock.png"
+    },
+    "31600": {
+      "name": "搖擺爵士",
+      "path": "./assets/icons/discs/31600.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitSwingJazz.png"
+    },
+    "31800": {
+      "name": "混沌爵士",
+      "path": "./assets/icons/discs/31800.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitChaosJazz.png"
+    },
+    "31900": {
+      "name": "原始龐克",
+      "path": "./assets/icons/discs/31900.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitProtoPunk.png"
+    },
+    "32200": {
+      "name": "炎獄重金屬",
+      "path": "./assets/icons/discs/32200.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitInfernoMetal.png"
+    },
+    "32300": {
+      "name": "混沌重金屬",
+      "path": "./assets/icons/discs/32300.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitChaosMetal.png"
+    },
+    "32400": {
+      "name": "雷暴重金屬",
+      "path": "./assets/icons/discs/32400.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitThunderMetal.png"
+    },
+    "32500": {
+      "name": "極地重金屬",
+      "path": "./assets/icons/discs/32500.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitPolarMetal.png"
+    },
+    "32600": {
+      "name": "獠牙重金屬",
+      "path": "./assets/icons/discs/32600.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitFangedMetal.png"
+    },
+    "32700": {
+      "name": "折枝劍歌",
+      "path": "./assets/icons/discs/32700.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitBranch&BladeSong.png"
+    },
+    "32800": {
+      "name": "靜聽嘉音",
+      "path": "./assets/icons/discs/32800.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitAstralVoice.png"
+    },
+    "32900": {
+      "name": "如影相隨",
+      "path": "./assets/icons/discs/32900.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitShadow.png"
+    },
+    "33000": {
+      "name": "法厄同之歌",
+      "path": "./assets/icons/discs/33000.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitSavior.png"
+    },
+    "33100": {
+      "name": "雲巋如我",
+      "path": "./assets/icons/discs/33100.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitYunkuiTales.png"
+    },
+    "33200": {
+      "name": "山大王",
+      "path": "./assets/icons/discs/33200.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitKingoftheSummit.png"
+    },
+    "33300": {
+      "name": "拂曉生花",
+      "path": "./assets/icons/discs/33300.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitDawnsBloom.png"
+    },
+    "33400": {
+      "name": "月光騎士頌",
+      "path": "./assets/icons/discs/33400.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitMoonlightLullaby.png"
+    },
+    "33500": {
+      "name": "滄浪行歌",
+      "path": "./assets/icons/discs/33500.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitWhiteWaterBallad.png"
+    },
+    "33600": {
+      "name": "流光詠嘆",
+      "path": "./assets/icons/discs/33600.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitShiningAria.png"
+    },
+    "33700": {
+      "name": "雪兔夢遊仙境",
+      "path": "./assets/icons/discs/33700.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitBunnyinWonderland.png"
+    },
+    "33800": {
+      "name": "囚徒手記",
+      "path": "./assets/icons/discs/33800.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitNotesFromtheChained.png"
+    },
+    "33900": {
+      "name": "呼嘯沙龍",
+      "path": "./assets/icons/discs/33900.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitWutheringSalon.png"
+    },
+    "34000": {
+      "name": "拂曉行紀",
+      "path": "./assets/icons/discs/34000.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitTheSkyAblaze.png"
+    },
+    "34100": {
+      "name": "讖羽之誓",
+      "path": "./assets/icons/discs/34100.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitFeatheredFate.png"
+    },
+    "34200": {
+      "name": "荊棘玫瑰",
+      "path": "./assets/icons/discs/34200.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitThornedRose.png"
+    },
+    "34300": {
+      "name": "星之碑",
+      "path": "./assets/icons/discs/34300.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitMonumentoftheStar.png"
+    },
+    "34400": {
+      "name": "赤翼夜曲",
+      "path": "./assets/icons/discs/34400.png",
+      "sourceUrl": "https://enka.network/ui/zzz/SuitBloodwingNocturne.png"
+    }
+  },
+  "weapons": {
+    "13021": {
+      "name": "血髓秘匣",
+      "path": "./assets/icons/w_engines/13021.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_21.png"
+    },
+    "14160": {
+      "name": "蜃炎夢火",
+      "path": "./assets/icons/w_engines/14160.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1601.png"
+    },
+    "14161": {
+      "name": "猩紅渴望",
+      "path": "./assets/icons/w_engines/14161.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1611.png"
+    }
+  }
+}

@@ -4,15 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>挽晝驅動盤分析器</title>
+  <title>挽晝驅動盤分析器 — S 級鋒御 · Lv.60</title>
   <script>
     (function () {
       try {
         var saved = localStorage.getItem('zzz_sunbringer_theme_v1');
-        if (saved === 'light' || saved === 'dark') {
-          var meta = document.querySelector('meta[name="color-scheme"]');
-          if (meta) meta.setAttribute('content', saved);
-        }
+        if (saved !== 'light' && saved !== 'dark') saved = 'dark';
+        var meta = document.querySelector('meta[name="color-scheme"]');
+        if (meta) meta.setAttribute('content', saved);
       } catch (_) {}
     })();
   </script>
@@ -22,127 +21,168 @@
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 28 28" aria-hidden="true">
+          <circle cx="14" cy="14" r="12" fill="none" stroke="currentColor" stroke-width="1.5"></circle>
+          <path d="M14 4 L18.3 11.3 L25 14 L18.3 16.7 L14 24 L9.7 16.7 L3 14 L9.7 11.3 Z" fill="currentColor" opacity="0.8"></path>
+          <circle cx="14" cy="14" r="3" fill="var(--surface)"></circle>
+        </svg>
         <h1>挽晝驅動盤分析器</h1>
-        <div class="brand-sub">S 級鋒御／燎源單人穩定軸（Lv.60）｜截圖辨識 × 4+2 精確窮舉 × 換套反推</div>
+        <span class="agent-pill">S 級鋒御 · Lv.60</span>
       </div>
-      <div class="topbar-actions">
-        <button id="btn-export-json" class="btn btn-sm" type="button">匯出 JSON</button>
-        <button id="btn-import-json" class="btn btn-sm" type="button">匯入 JSON</button>
-        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
-        <button id="btn-clear-all" class="btn btn-sm btn-danger" type="button">清空盤庫</button>
-        <button id="btn-theme-toggle" class="btn btn-sm" type="button">切換明暗</button>
-      </div>
-    </header>
 
-    <!-- 頂部條件列（極簡 3 組控制項） -->
-    <section class="card" aria-label="配裝條件">
-      <div class="conditions-bar">
-        <div class="field-group">
-          <label for="sel-weapon">音擎（Lv.60）</label>
-          <div class="inline-row">
-            <select id="sel-weapon"></select>
-            <select id="sel-refinement" class="hidden" aria-label="大月卡精煉階級">
-              <option value="1">精 1</option>
-              <option value="2">精 2</option>
-              <option value="3">精 3</option>
-              <option value="4">精 4</option>
-              <option value="5">精 5</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="field-group">
-          <label for="sel-set4">4 件套</label>
+      <div class="topbar-conditions">
+        <label class="cond-field" for="sel-weapon">
+          <span>音擎</span>
+          <select id="sel-weapon"></select>
+          <select id="sel-refinement" class="hidden" aria-label="大月卡精煉階級">
+            <option value="1">精 1</option>
+            <option value="2">精 2</option>
+            <option value="3">精 3</option>
+            <option value="4">精 4</option>
+            <option value="5">精 5</option>
+          </select>
+        </label>
+        <label class="cond-field" for="sel-set4">
+          <span>4 件套</span>
           <select id="sel-set4"></select>
-        </div>
-
-        <div class="field-group">
-          <label for="sel-set2">2 件套</label>
+        </label>
+        <label class="cond-field" for="sel-set2">
+          <span>2 件套</span>
           <select id="sel-set2"></select>
-        </div>
-
+        </label>
         <div class="target-cr-pill" id="target-cr-box">
           <span>目標局外滿暴線（含初始暴傷轉化）</span>
           <strong id="target-cr-value">128.0%</strong>
           <span class="muted" id="target-cr-note">星之碑 4 + 專武</span>
         </div>
       </div>
+
+      <div class="topbar-actions">
+        <button id="btn-open-drawer" class="btn btn-sm btn-accent" type="button" aria-label="開啟盤庫管理與截圖匯入">
+          <span class="btn-icon" aria-hidden="true">▦</span>
+          <span>盤庫管理 / 匯入截圖</span>
+          <span id="drawer-disc-count" class="count-pill">0</span>
+        </button>
+        <button id="btn-export-json" class="btn btn-sm icon-btn" type="button" aria-label="匯出 JSON" title="匯出 JSON">
+          <span aria-hidden="true">⇩</span>
+        </button>
+        <button id="btn-import-json" class="btn btn-sm icon-btn" type="button" aria-label="匯入 JSON" title="匯入 JSON">
+          <span aria-hidden="true">⇧</span>
+        </button>
+        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden">
+        <button id="btn-theme-toggle" class="btn btn-sm icon-btn" type="button" aria-label="切換明暗主題" title="切換明暗主題">
+          <span aria-hidden="true">◐</span>
+        </button>
+      </div>
+
       <div id="duplicate-set-alert" class="dup-set-alert hidden" role="alert"></div>
+    </header>
+
+    <nav id="build-tabs" class="build-tabs" role="tablist" aria-label="配裝方案切換"></nav>
+    <div class="build-tabs-note">
+      <span>期望值分數為相對比較分數（越高越強），與遊戲內跳字無直接對應。</span>
+      <span>有效盤 <strong id="eligible-count">0</strong> 顆</span>
+    </div>
+
+    <main class="stage">
+      <div id="stage-diagnostic" class="stage-diagnostic hidden" role="status"></div>
+      <div class="stage-grid">
+        <div class="stage-left">
+          <section id="eff-substat-well" class="eff-well" aria-label="雙軌有效詞條"></section>
+          <section id="set-effects-well" class="set-effects-well" aria-label="套裝啟用效果"></section>
+          <section class="attr-section">
+            <h2 class="section-heading">屬性加成</h2>
+            <div id="stat-grid" class="stat-grid"></div>
+            <div id="mult-line" class="mult-line"></div>
+          </section>
+        </div>
+        <aside id="disc-wheel-panel" class="wheel-panel" aria-label="驅動盤裝配輪盤">
+          <div class="wheel-panel-head">
+            <span>DRIVER // 驅動盤裝配輪盤</span>
+            <span id="wheel-set-summary" class="wheel-set-summary"></span>
+          </div>
+          <div id="disc-wheel" class="disc-wheel"></div>
+          <p class="wheel-hint">點擊輪盤節點可同步高亮下方光碟詳情卡片</p>
+        </aside>
+      </div>
+    </main>
+
+    <section id="disc-detail-section" class="disc-detail-section" aria-label="驅動光碟詳情">
+      <div class="detail-head">
+        <h2>驅動光碟詳情</h2>
+        <span class="muted">共 6 枚 · 有效詞條統計</span>
+      </div>
+      <div id="disc-detail-grid" class="disc-detail-grid"></div>
     </section>
 
-    <div class="main-grid">
-      <!-- 左欄：截圖匯入與盤庫管理 -->
-      <div>
-        <section class="card">
-          <h2 class="card-title">
-            <span>1. 截圖匯入與快速建盤</span>
-            <button id="btn-toggle-manual" class="btn btn-sm btn-primary" type="button">＋ 手動新增</button>
-          </h2>
-
-          <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖曳或貼上驅動盤截圖">
-            <p><strong>拖曳多張驅動盤截圖至此</strong>，或點擊選檔</p>
-            <p class="hint">支援全頁 <code>Ctrl+V</code> 連貼｜瀏覽器本地 OCR（免 API Key、圖片不上傳）；首次辨識將自動下載約 15 MB 模型並快取於瀏覽器</p>
-            <p class="hint hint-warn">※ 建議首次匯入圖片時先傳 <strong>1 張</strong>待模型初始化並辨識完成，再批次匯入大量截圖，避免瀏覽器暫時無回應。</p>
-            <input id="input-ocr-files" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
-          </div>
-
-          <div id="ocr-model-progress" class="ocr-model-progress hidden" aria-live="polite">
-            <div class="ocr-progress-head">
-              <span id="ocr-model-progress-label">正在下載本地 OCR 模型...</span>
-              <span id="ocr-model-progress-pct">0%</span>
-            </div>
-            <div class="ocr-progress-track">
-              <div id="ocr-model-progress-bar" class="ocr-progress-bar" style="width: 0%;"></div>
-            </div>
-          </div>
-
-          <div id="ocr-status-list" class="ocr-status-list"></div>
-          <div id="dup-banner-container"></div>
-
-          <div id="manual-form-box" class="manual-modal hidden"></div>
-        </section>
-
-        <section class="card">
-          <h2 class="card-title">
-            <span>2. 驅動盤庫（<span id="inventory-count">0</span>）</span>
-            <span class="muted" id="equipped-summary">已裝備：0 / 6</span>
-          </h2>
-
-          <div id="slot-tabs" class="slot-tabs"></div>
-          <div id="disc-list" class="disc-list"></div>
-        </section>
+    <section class="diagnostics-section" aria-label="盤庫診斷">
+      <div class="diag-tabs" role="tablist" aria-label="診斷分頁">
+        <button type="button" class="diag-tab-btn active" data-diag-tab="upgrade" role="tab" aria-selected="true">重刷優先度診斷</button>
+        <button type="button" class="diag-tab-btn" data-diag-tab="swap" role="tab" aria-selected="false">換套刷盤門檻反推</button>
       </div>
-
-      <!-- 右欄：Top 3 最佳配裝與換套刷盤反推 -->
-      <div>
-        <section class="card">
-          <h2 class="card-title">
-            <span>3. Top 3 最佳 4+2 配裝</span>
-            <span class="muted" id="eval-meta"></span>
-          </h2>
-          <p class="muted" style="margin:0 0 10px;">※ 期望值為基於挽晝基礎傷害公式（以 100% 技能倍率歸一化）得出的相對分數，與遊戲內實際技能跳字無直接對應，僅用於比較不同配裝高低（分數越高越強）。</p>
-          <div id="results-container"></div>
-        </section>
-
-        <section id="upgrade-section" class="card upgrade-card hidden">
-          <h2 class="card-title">
-            <span>4. 驅動盤重刷與提升優先度診斷</span>
-            <span class="muted" id="upgrade-subtitle"></span>
-          </h2>
-          <div id="upgrade-container"></div>
-        </section>
-
-        <section id="swap-section" class="card swap-card hidden">
-          <h2 class="card-title">
-            <span>5. 換套刷盤門檻反推</span>
-            <span class="muted" id="swap-subtitle"></span>
-          </h2>
-          <div id="swap-container"></div>
-        </section>
-      </div>
-    </div>
+      <section id="upgrade-section" class="card upgrade-card hidden">
+        <h2 class="card-title">
+          <span>驅動盤重刷與提升優先度診斷</span>
+          <span class="muted" id="upgrade-subtitle"></span>
+        </h2>
+        <div id="upgrade-container"></div>
+      </section>
+      <section id="swap-section" class="card swap-card hidden">
+        <h2 class="card-title">
+          <span>換套刷盤門檻反推</span>
+          <span class="muted" id="swap-subtitle"></span>
+        </h2>
+        <div id="swap-container"></div>
+      </section>
+    </section>
   </div>
 
+  <dialog id="inventory-drawer" aria-label="驅動盤庫管理">
+    <div class="drawer-head">
+      <h2>盤庫管理與截圖匯入</h2>
+      <button id="btn-close-drawer" class="btn btn-sm icon-btn" type="button" autofocus aria-label="關閉盤庫抽屜" title="關閉">✕</button>
+    </div>
+    <div class="drawer-body">
+      <section class="card drawer-card">
+        <h2 class="card-title">
+          <span>截圖匯入與快速建盤</span>
+          <button id="btn-toggle-manual" class="btn btn-sm btn-primary" type="button">＋ 手動新增</button>
+        </h2>
+        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖曳或貼上驅動盤截圖">
+          <p><strong>拖曳多張驅動盤截圖至此</strong>，或點擊選檔</p>
+          <p class="hint">支援全頁 <code>Ctrl+V</code> 連貼｜瀏覽器本地 OCR（免 API Key、圖片不上傳）；首次辨識將自動下載約 15 MB 模型並快取於瀏覽器</p>
+          <p class="hint hint-warn">※ 建議首次匯入圖片時先傳 <strong>1 張</strong>待模型初始化並辨識完成，再批次匯入大量截圖，避免瀏覽器暫時無回應。</p>
+          <input id="input-ocr-files" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
+        </div>
+        <div id="ocr-model-progress" class="ocr-model-progress hidden" aria-live="polite">
+          <div class="ocr-progress-head">
+            <span id="ocr-model-progress-label">正在下載本地 OCR 模型...</span>
+            <span id="ocr-model-progress-pct">0%</span>
+          </div>
+          <div class="ocr-progress-track">
+            <div id="ocr-model-progress-bar" class="ocr-progress-bar" style="width: 0%;"></div>
+          </div>
+        </div>
+        <div id="ocr-status-list" class="ocr-status-list"></div>
+        <div id="dup-banner-container"></div>
+        <div id="manual-form-box" class="manual-modal hidden"></div>
+      </section>
+
+      <section class="card drawer-card">
+        <h2 class="card-title">
+          <span>驅動盤庫（<span id="inventory-count">0</span>）</span>
+          <span class="muted" id="equipped-summary">已裝備：0 / 6</span>
+        </h2>
+        <div id="slot-tabs" class="slot-tabs"></div>
+        <div id="disc-list" class="disc-list"></div>
+        <div class="drawer-footer">
+          <button id="btn-clear-all" class="btn btn-sm btn-danger" type="button">清空盤庫</button>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <div id="ocr-toast" class="ocr-toast hidden" aria-live="polite"></div>
   <script type="module" src="./js/app.js"></script>
 </body>
 </html>

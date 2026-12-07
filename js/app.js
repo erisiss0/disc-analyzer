@@ -1,5 +1,7 @@
 import {
   analyzeUpgradePriorities,
+  computeDiscSubstatMeta,
+  computeEffectiveSubstats,
   computeSwapSubstatTargets,
   computeTargetOutCritRate,
   evaluateBuild,
@@ -26,8 +28,15 @@ const state = {
   ocrTasks: [],
   duplicateQueue: [],
   showManualForm: false,
+  // Ephemeral UI state: never persisted to localStorage.
+  viewKey: 0,
+  selectedSlot: 1,
+  diagTab: 'upgrade',
 };
 
+let lastSearchRes = null;
+let lastOcrDoneAt = 0;
+let ocrToastTimer = null;
 const sessionFiles = new Map();
 let pendingRescanDiscId = null;
 let rescanFileInput = null;
@@ -64,6 +73,14 @@ function formatStatValue(type, value) {
 
 function getSetName(setId) {
   return CONFIG?.discSets?.find((s) => s.id === setId)?.name || setId || '未知套裝';
+}
+
+function discIconSrc(setId) {
+  return `./assets/icons/discs/${encodeURIComponent(setId || '')}.png`;
+}
+
+function weaponIconSrc(weaponId) {
+  return `./assets/icons/w_engines/${encodeURIComponent(weaponId || '')}.png`;
 }
 
 function revalidateAllDiscs() {
@@ -346,7 +363,6 @@ function renderDiscList() {
     state.activeSlotTab === 'all' ? true : String(d.slot) === state.activeSlotTab
   );
 
-  // 待確認與異常盤自動置頂
   const priority = { pending_review: 0, warning: 1, ok: 2 };
   const sorted = [...filtered].sort((a, b) => {
     const pa = priority[a.validation?.status] ?? 2;
@@ -552,6 +568,361 @@ function renderManualForm() {
   });
 }
 
+function computeAndCacheSearch() {
+  lastSearchRes = findTopBuilds(state.discs, state.options, CONFIG, 3);
+  const eligible = document.getElementById('eligible-count');
+  if (eligible) {
+    eligible.textContent = String(lastSearchRes?.diagnostics?.eligibleCount ?? state.discs.length);
+  }
+  return lastSearchRes;
+}
+
+function getViewEval() {
+  const searchRes = lastSearchRes;
+  if (!searchRes || !searchRes.ok) return null;
+  const topBuilds = searchRes.topBuilds || [];
+  let ev = state.viewKey === 'equipped' ? searchRes.equippedEval : topBuilds[state.viewKey];
+  if (!ev) {
+    if (searchRes.equippedEval) {
+      state.viewKey = 'equipped';
+      ev = searchRes.equippedEval;
+    } else if (topBuilds[0]) {
+      state.viewKey = 0;
+      ev = topBuilds[0];
+    }
+  }
+  return ev || null;
+}
+
+function critStatusHtml(ev) {
+  if (ev.critOverflow > 1e-6) {
+    return `<span class="badge badge-warn">溢出 +${fmtPct(ev.critOverflow, 1)}</span>`;
+  }
+  if (ev.isFullCrit) {
+    return `<span class="badge badge-ok">滿暴達標</span>`;
+  }
+  return `<span class="badge badge-danger">未滿暴（差 ${fmtPct(2.0 - ev.inCritRateRaw, 1)}）</span>`;
+}
+
+function renderBuildTabs() {
+  const container = document.getElementById('build-tabs');
+  const searchRes = lastSearchRes || {};
+  const topBuilds = searchRes.topBuilds || [];
+  const equippedEval = searchRes.equippedEval || null;
+  const views = [
+    { key: 0, title: '#1 最佳配裝' },
+    { key: 1, title: '#2 備選' },
+    { key: 2, title: '#3 備選' },
+    { key: 'equipped', title: '目前已裝備' },
+  ];
+
+  container.innerHTML = views
+    .map((view) => {
+      const ev = view.key === 'equipped' ? equippedEval : topBuilds[view.key];
+      const active = state.viewKey === view.key;
+      const disabled = !ev;
+      const score = ev ? fmtNum(ev.expectedDamage, 1) : '—';
+      const delta =
+        ev && typeof ev.deltaPct === 'number'
+          ? `<span class="build-tab-score" style="color:${ev.deltaPct >= 0 ? 'var(--ok)' : 'var(--danger)'}">${ev.deltaPct >= 0 ? '+' : ''}${ev.deltaPct.toFixed(2)}%</span>`
+          : '';
+      const setCombo = ev
+        ? `${getSetName(ev.activeSet4Id || state.options.set4Id)} 4 ＋ ${ev.secondarySet2Id ? getSetName(ev.secondarySet2Id) : '散件'} 2`
+        : '尚無可用配裝';
+      const status = ev ? critStatusHtml(ev) : '';
+      return `
+        <button type="button" class="build-tab ${active ? 'is-active' : ''}" data-view="${view.key}"
+          role="tab" aria-selected="${active}" ${disabled ? 'disabled' : ''}>
+          <span class="build-tab-body">
+            <span class="build-tab-title">${escapeHtml(view.title)} · ${score}</span>
+            <span class="build-tab-sub">${escapeHtml(setCombo)}</span>
+          </span>
+          <span class="inline-row">${delta}${status}</span>
+        </button>
+      `;
+    })
+    .join('');
+}
+
+function renderEffWell(ev) {
+  const well = document.getElementById('eff-substat-well');
+  const eff = computeEffectiveSubstats(ev, CONFIG);
+  const noWaste = !eff || eff.wastedCdRolls + eff.wastedCrRolls < 1e-9;
+  let wasteNote = '零溢出';
+  if (eff && !noWaste) {
+    wasteNote = `原 ${eff.rawActualRolls.toFixed(1)} 條 · 超出 200% 先扣暴傷 -${eff.wastedCdRolls.toFixed(1)} 條`;
+    if (eff.wastedCrRolls > 1e-9) {
+      wasteNote += `，再扣暴率 -${eff.wastedCrRolls.toFixed(1)} 條`;
+    }
+  }
+
+  const actual = eff ? eff.actualEffectiveRolls.toFixed(1) : '0.0';
+  const formula = eff ? eff.formulaEquivalentRolls.toFixed(1) : '0.0';
+  const smallDefWeight = eff ? (eff.defFlatRatio * 0.7).toFixed(2) : '0.00';
+
+  const chips = [];
+  if (eff && !noWaste) {
+    chips.push(`暴率 ${eff.effCrRolls.toFixed(1)}/${eff.rawCrRolls.toFixed(1)}`);
+    chips.push(`暴傷 ${eff.effCdRolls.toFixed(1)}/${eff.rawCdRolls.toFixed(1)}`);
+  } else if (eff) {
+    chips.push(`暴率 ${eff.rawCrRolls.toFixed(1)}`);
+    chips.push(`暴傷 ${eff.rawCdRolls.toFixed(1)}`);
+  }
+  if (eff) {
+    chips.push(`大防 ${eff.rawDefPctRolls.toFixed(1)}`);
+    chips.push(`小防 ${(eff.rawDefFlatRolls * eff.defFlatRatio).toFixed(1)}`);
+  }
+
+  const penText = eff
+    ? `穿透值加分項：+${Number(eff.penBonus.rolls.toFixed(1))} 條（+${eff.penBonus.flatPen} 穿透值）· 不計入主總分`
+    : '穿透值加分項：+0 條（+0 穿透值）· 不計入主總分';
+
+  well.innerHTML = `
+    <div class="eff-metrics">
+      <div>
+        <div class="eff-metric-label">實得有效副詞條（去溢出）</div>
+        <div class="eff-metric-value">${actual} 條</div>
+        <div class="eff-metric-note ${noWaste ? '' : 'coral'}">${escapeHtml(wasteNote)}</div>
+      </div>
+      <div>
+        <div class="eff-metric-label">公式換算等效詞條</div>
+        <div class="eff-metric-value secondary">${formula} 條</div>
+        <div class="eff-metric-note">等價暴率條｜暴率 1.0 / 暴傷 0.7 / 大防 0.7 / 小防 ${smallDefWeight}</div>
+      </div>
+    </div>
+    <div class="eff-foot">
+      <span>${escapeHtml(penText)}</span>
+      <span class="eff-chips">${chips.map((c) => `<span class="eff-chip">${escapeHtml(c)}</span>`).join('')}</span>
+    </div>
+  `;
+}
+
+function renderSetEffects(ev) {
+  const well = document.getElementById('set-effects-well');
+  const lines = [];
+  const set4 = CONFIG.discSets.find((s) => s.id === ev.activeSet4Id);
+  if (set4?.fourPiece) {
+    lines.push(
+      `<div class="set-effect-line"><span class="set-name">▸ ${escapeHtml(set4.name)} [4/4]：</span>${escapeHtml(set4.fourPiece.label || '')}</div>`
+    );
+  }
+  for (const setId of ev.activeTwoPieceIds || []) {
+    const s = CONFIG.discSets.find((x) => x.id === setId);
+    if (s?.twoPiece) {
+      lines.push(
+        `<div class="set-effect-line is-two"><span class="set-name">▸ ${escapeHtml(s.name)} [2/4]：</span>${escapeHtml(s.twoPiece.label || '')}</div>`
+      );
+    }
+  }
+  well.innerHTML = `<div class="set-effects-title">套裝啟用效果</div>${lines.join('') || '<div class="set-effect-line">無启用套裝效果</div>'}`;
+}
+
+function renderStatGrid(ev) {
+  const grid = document.getElementById('stat-grid');
+  const fireFromDiscs = (ev.discs || []).reduce(
+    (sum, d) => sum + (d.mainStat?.type === 'fire_dmg' ? Number(d.mainStat.value || 0) / 100 : 0),
+    0
+  );
+  const fireFromSets = (ev.activeTwoPieceIds || []).reduce((sum, id) => {
+    const set = CONFIG.discSets.find((s) => s.id === id);
+    return sum + (set?.twoPiece?.fireDmg || 0);
+  }, 0);
+  const outFireDmg = fireFromDiscs + fireFromSets;
+  const overflow = ev.critOverflow > 1e-6;
+
+  const cells = [
+    { k: '局外初始防禦', v: fmtNum(ev.outDef, 1), cls: 'is-gold' },
+    {
+      k: '局外等效暴率',
+      v: `${fmtPct(ev.outEffCritRate, 1)} / ${fmtPct(ev.targetOutCritRate, 1)}`,
+      cls: overflow ? 'is-coral' : '',
+    },
+    {
+      k: '局內暴率',
+      v: `${fmtPct(ev.inCritRateRaw, 1)} <small>(有效 ${fmtPct(ev.inCritRateCapped, 1)})</small>`,
+      cls: '',
+    },
+    { k: '局外暴傷', v: fmtPct(ev.outCritDmg, 1), cls: '' },
+    { k: '火屬性傷害加成', v: fmtPct(outFireDmg, 1), cls: '' },
+    {
+      k: '穿透值 / 穿透率',
+      v: ev.penRatio > 0 ? `${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `${fmtNum(ev.flatPen, 0)}`,
+      cls: '',
+    },
+  ];
+
+  grid.innerHTML = cells
+    .map((c) => `<div class="stat-cell"><span class="k">${c.k}</span><span class="v ${c.cls}">${c.v}</span></div>`)
+    .join('');
+
+  const m = ev.multipliers || {};
+  document.getElementById('mult-line').textContent =
+    `乘區：防禦 ${fmtNum(m.outDef, 1)} × 增傷 ${Number(m.dmgMult || 0).toFixed(3)} × 防禦區 ${Number(m.defMult || 0).toFixed(4)} × 銳暴區 ${Number(m.critMult || 0).toFixed(4)} × 銳化區 ${Number(m.ruiDmgMult || 0).toFixed(2)}`;
+}
+
+function renderWheel(ev) {
+  const wheel = document.getElementById('disc-wheel');
+  const bySlot = new Map((ev.discs || []).map((d) => [d.slot, d]));
+  const weapon = CONFIG.weapons.find((w) => w.id === ev.weaponId);
+  const hubText = weapon?.hasRefinement ? `Lv.60 · 精${ev.refinement || 1}` : 'Lv.60';
+
+  const nodes = [1, 2, 3, 4, 5, 6]
+    .map((slot) => {
+      const d = bySlot.get(slot);
+      const selected = state.selectedSlot === slot ? ' is-selected' : '';
+      const icon = d
+        ? `<img src="${discIconSrc(d.setId)}" data-fallback="disc" alt="">`
+        : '<span class="wheel-empty" aria-hidden="true">—</span>';
+      return `
+        <button type="button" class="wheel-node${selected}" data-slot="${slot}"
+          title="${escapeHtml(d ? `${getSetName(d.setId)} ${slot}號 +${d.level}` : `${slot} 號位無盤`)}"
+          aria-label="${slot} 號位">
+          <span class="slot-tag">[${slot}]</span>
+          ${icon}
+          <span class="node-name">${escapeHtml(d ? getSetName(d.setId) : '無盤')}</span>
+        </button>
+      `;
+    })
+    .join('');
+
+  wheel.innerHTML = `
+    <svg class="wheel-bg" viewBox="0 0 296 272" aria-hidden="true">
+      <polygon points="148,34 244,85 244,187 148,238 52,187 52,85" fill="none" style="stroke:var(--border-strong)" stroke-width="1.2" stroke-opacity="0.45"></polygon>
+      <circle cx="148" cy="136" r="106" fill="none" style="stroke:var(--border-strong)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.5"></circle>
+    </svg>
+    <div class="wheel-center">
+      <img src="${weaponIconSrc(ev.weaponId)}" data-fallback="weapon" alt="${escapeHtml(weapon?.name || '音擎')}">
+      <span class="hub-level">${escapeHtml(hubText)}</span>
+    </div>
+    ${nodes}
+  `;
+
+  const counts = new Map();
+  for (const d of ev.discs || []) {
+    if (d.setId) counts.set(d.setId, (counts.get(d.setId) || 0) + 1);
+  }
+  const summary = [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([id, n]) => `${getSetName(id)} ×${n}`)
+    .join(' · ');
+  document.getElementById('wheel-set-summary').textContent = summary;
+}
+
+function renderDiscDetails(ev) {
+  const grid = document.getElementById('disc-detail-grid');
+  const bySlot = new Map((ev.discs || []).map((d) => [d.slot, d]));
+  const highlightMains = new Set(['fire_dmg', 'crit_rate', 'def_pct', 'pen_ratio']);
+
+  grid.innerHTML = [1, 2, 3, 4, 5, 6]
+    .map((slot) => {
+      const d = bySlot.get(slot);
+      const selected = state.selectedSlot === slot ? ' is-selected' : '';
+      if (!d) {
+        return `<div class="detail-card${selected}" data-slot="${slot}"><div class="detail-title">${slot} 號位</div><div class="muted">尚無驅動盤</div></div>`;
+      }
+      const meta = computeDiscSubstatMeta(d, ev.baseDef, CONFIG);
+      const rows = [...meta.substats].slice(0, 4);
+      while (rows.length < 4) rows.push(null);
+      const mainIsCore = highlightMains.has(d.mainStat?.type);
+      return `
+        <div class="detail-card${selected}" data-slot="${slot}">
+          <div class="detail-card-head">
+            <div>
+              <div class="detail-title">${escapeHtml(getSetName(d.setId))}[${slot}]<span class="detail-rank">${escapeHtml(d.rank || 'S')} Lv.${d.level ?? 15}</span></div>
+              <span class="detail-rolls">有效 ${meta.actualRolls.toFixed(1)} 條</span>
+            </div>
+            <div class="detail-icon">
+              <img src="${discIconSrc(d.setId)}" data-fallback="disc" alt="">
+            </div>
+          </div>
+          <div class="detail-main ${mainIsCore ? 'is-core' : ''}">
+            <span class="k">${escapeHtml(statLabel(d.mainStat?.type))}</span>
+            <span class="v">${escapeHtml(formatStatValue(d.mainStat?.type, d.mainStat?.value))}</span>
+          </div>
+          <div class="detail-subs">
+            ${rows
+              .map((sub) => {
+                if (!sub) return '<div class="detail-sub-row tier-other"><span class="k">—</span><span class="v">—</span></div>';
+                const badge = sub.upgradeCount > 0 ? `<span class="upgrade-badge">+${sub.upgradeCount}</span>` : '';
+                return `<div class="detail-sub-row tier-${escapeHtml(sub.tier)}"><span class="k">${escapeHtml(statLabel(sub.type))}${badge}</span><span class="v">${escapeHtml(formatStatValue(sub.type, sub.value))}</span></div>`;
+              })
+              .join('')}
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderStage() {
+  const searchRes = lastSearchRes;
+  const diagnostic = document.getElementById('stage-diagnostic');
+  const stageGrid = document.querySelector('.stage-grid');
+  const detailSection = document.getElementById('disc-detail-section');
+  const tabsEl = document.getElementById('build-tabs');
+
+  if (searchRes?.reasonCode === 'DUPLICATE_SET') {
+    diagnostic.innerHTML = `
+      <strong>4+2 套裝條件重複</strong>
+      <p class="muted" style="margin:6px 0 0;">${escapeHtml(searchRes.reason)}</p>
+    `;
+    diagnostic.classList.remove('hidden');
+    stageGrid.classList.add('hidden');
+    detailSection.classList.add('hidden');
+    tabsEl.classList.add('hidden');
+    return;
+  }
+
+  if (!searchRes?.ok) {
+    const d = searchRes?.diagnostics || {};
+    const hints = [];
+    if (d.missingSlots?.length) {
+      hints.push(`盤庫缺少槽位：${d.missingSlots.map((s) => `${s} 號`).join('、')}`);
+    }
+    if ((d.set4SlotCount || 0) < 4) {
+      hints.push(
+        `《${getSetName(state.options.set4Id)}》僅有 ${d.set4SlotCount || 0} 個槽位（${(d.set4Slots || []).join(', ') || '無'}），無法湊齊 4 件套`
+      );
+    }
+    if (state.options.set2Id !== 'auto' && (d.set2SlotsCount || 0) < 2) {
+      hints.push(`《${getSetName(state.options.set2Id)}》僅有 ${d.set2SlotsCount || 0} 個槽位，無法湊齊 2 件套`);
+    } else if (state.options.set2Id === 'auto' && (d.candidateTwoPieces || []).length === 0) {
+      hints.push('盤庫尚無任何異於 4 件套且達 2 個以上槽位之 2 件套');
+    }
+    diagnostic.innerHTML = `
+      <strong>尚無法組成合法 4+2 配裝</strong>
+      <p class="muted" style="margin:6px 0 0;">${hints.map(escapeHtml).join('<br>') || '請確認各槽位皆有合法驅動盤且非處於待確認狀態。'}</p>
+    `;
+    diagnostic.classList.remove('hidden');
+    stageGrid.classList.add('hidden');
+    detailSection.classList.add('hidden');
+    tabsEl.classList.add('hidden');
+    return;
+  }
+
+  const ev = getViewEval();
+  if (!ev) {
+    diagnostic.innerHTML = '<strong>尚無可分析的配裝</strong>';
+    diagnostic.classList.remove('hidden');
+    stageGrid.classList.add('hidden');
+    detailSection.classList.add('hidden');
+    tabsEl.classList.add('hidden');
+    return;
+  }
+
+  diagnostic.classList.add('hidden');
+  stageGrid.classList.remove('hidden');
+  detailSection.classList.remove('hidden');
+  tabsEl.classList.remove('hidden');
+
+  renderBuildTabs();
+  renderEffWell(ev);
+  renderSetEffects(ev);
+  renderStatGrid(ev);
+  renderWheel(ev);
+  renderDiscDetails(ev);
+}
+
 function formatTargetRollsText(target) {
   if (!target) return '';
   const parts = [];
@@ -623,10 +994,7 @@ function renderUpgradeSection(searchRes) {
           ? `、改主詞條為「${escapeHtml(statLabel(t.mainStat.type))}」`
           : '';
         let pracExtra = '';
-        if (
-          s.practicalTarget &&
-          s.practicalTarget.gainPct > t.gainPct + 0.3
-        ) {
+        if (s.practicalTarget && s.practicalTarget.gainPct > t.gainPct + 0.3) {
           pracExtra = `｜實戰畢業參考（${s.practicalRollCap} 條內：${escapeHtml(formatTargetRollsText(s.practicalTarget))}）：可再提升 <strong>+${s.practicalTarget.gainPct.toFixed(2)}%</strong>`;
         }
         targetLineHtml = `
@@ -673,131 +1041,48 @@ function renderUpgradeSection(searchRes) {
   `;
 }
 
-function renderResultsAndSwap() {
-  const resContainer = document.getElementById('results-container');
-  const evalMeta = document.getElementById('eval-meta');
+function applyDiagnosticTabs() {
   const upgradeSection = document.getElementById('upgrade-section');
+  const swapSection = document.getElementById('swap-section');
+  for (const btn of document.querySelectorAll('[data-diag-tab]')) {
+    const active = btn.dataset.diagTab === state.diagTab;
+    btn.classList.toggle('active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
+  if (upgradeSection) {
+    upgradeSection.classList.toggle('is-tab-inactive', state.diagTab !== 'upgrade');
+  }
+  if (swapSection) {
+    swapSection.classList.toggle('is-tab-inactive', state.diagTab !== 'swap');
+  }
+}
+
+function renderSwapSection(searchRes) {
   const swapSection = document.getElementById('swap-section');
   const swapContainer = document.getElementById('swap-container');
   const swapSubtitle = document.getElementById('swap-subtitle');
+  const swapTabBtn = document.querySelector('[data-diag-tab="swap"]');
+  const topBuilds = searchRes?.topBuilds || [];
+  const equippedEval = searchRes?.equippedEval || null;
 
-  const searchRes = findTopBuilds(state.discs, state.options, CONFIG, 3);
-  const { diagnostics, topBuilds, equippedEval } = searchRes;
-
-  evalMeta.textContent = `有效盤 ${diagnostics.eligibleCount} 顆`;
-
-  if (searchRes.reasonCode === 'DUPLICATE_SET') {
-    resContainer.innerHTML = `
-      <div class="build-card">
-        <strong>4+2 套裝條件重複</strong>
-        <p class="muted" style="margin:6px 0 0;">${escapeHtml(searchRes.reason)}</p>
-      </div>
-    `;
-    if (upgradeSection) upgradeSection.classList.add('hidden');
-    swapSection.classList.add('hidden');
-    return;
-  }
-
-  if (!searchRes.ok) {
-    const hints = [];
-    if (diagnostics.missingSlots.length) {
-      hints.push(`盤庫缺少槽位：${diagnostics.missingSlots.map((s) => `${s} 號`).join('、')}`);
-    }
-    if (diagnostics.set4SlotCount < 4) {
-      hints.push(
-        `《${getSetName(state.options.set4Id)}》僅有 ${diagnostics.set4SlotCount} 個槽位（${diagnostics.set4Slots.join(', ') || '無'}），無法湊齊 4 件套`
-      );
-    }
-    if (state.options.set2Id !== 'auto' && diagnostics.set2SlotsCount < 2) {
-      hints.push(`《${getSetName(state.options.set2Id)}》僅有 ${diagnostics.set2SlotsCount} 個槽位，無法湊齊 2 件套`);
-    } else if (state.options.set2Id === 'auto' && diagnostics.candidateTwoPieces.length === 0) {
-      hints.push('盤庫尚無任何異於 4 件套且達 2 個以上槽位之 2 件套');
-    }
-    resContainer.innerHTML = `
-      <div class="build-card">
-        <strong>尚無法組成合法 4+2 配裝</strong>
-        <p class="muted" style="margin:6px 0 0;">${hints.map(escapeHtml).join('<br>') || '請確認各槽位皆有合法驅動盤且非處於待確認狀態。'}</p>
-      </div>
-    `;
-  } else {
-    resContainer.innerHTML = topBuilds
-      .map((b, idx) => {
-        const rank = idx + 1;
-        const set4Name = getSetName(b.activeSet4Id || state.options.set4Id);
-        const set2Name = b.secondarySet2Id ? getSetName(b.secondarySet2Id) : '散件';
-        const critStatus =
-          b.critOverflow > 1e-6
-            ? `<span class="badge badge-warn">溢出 +${fmtPct(b.critOverflow, 1)}</span>`
-            : b.isFullCrit
-              ? `<span class="badge badge-ok">滿暴達標</span>`
-              : `<span class="badge badge-danger">未滿暴（差 ${fmtPct(2.0 - b.inCritRateRaw, 1)}）</span>`;
-        const deltaHtml =
-          typeof b.deltaPct === 'number'
-            ? `<span class="badge ${b.deltaPct >= 0 ? 'badge-ok' : 'badge-danger'}">較已裝備 ${b.deltaPct >= 0 ? '+' : ''}${b.deltaPct.toFixed(2)}%</span>`
-            : '';
-
-        return `
-          <div class="build-card rank-${rank}">
-            <div class="build-head">
-              <div class="inline-row">
-                <span class="badge badge-accent">#${rank}</span>
-                <strong>${escapeHtml(set4Name)} 4 ＋ ${escapeHtml(set2Name)} 2</strong>
-                ${critStatus}
-                ${deltaHtml}
-              </div>
-              <div class="dmg-num">期望值分數 ${fmtNum(b.expectedDamage, 1)}</div>
-            </div>
-
-            <div class="stats-grid">
-              <div class="stat-box"><div class="k">局外初始防禦</div><div class="v">${fmtNum(b.outDef, 1)}</div></div>
-              <div class="stat-box"><div class="k">局外等效暴率 / 目標</div><div class="v">${fmtPct(b.outEffCritRate, 1)} / ${fmtPct(b.targetOutCritRate, 1)}</div></div>
-              <div class="stat-box"><div class="k">局內暴率（有效）</div><div class="v">${fmtPct(b.inCritRateRaw, 1)}（${fmtPct(b.inCritRateCapped, 1)}）</div></div>
-              <div class="stat-box"><div class="k">局外暴傷 / 穿透</div><div class="v">${fmtPct(b.outCritDmg, 1)} / ${fmtPct(b.penRatio, 1)} + ${fmtNum(b.flatPen, 0)}</div></div>
-            </div>
-
-            <div class="mult-line">
-              乘區：防禦 ${fmtNum(b.multipliers.outDef, 1)} × 增傷 ${b.multipliers.dmgMult.toFixed(3)} × 防禦區 ${b.multipliers.defMult.toFixed(4)} × 銳暴區 ${b.multipliers.critMult.toFixed(4)} × 銳化區 ${b.multipliers.ruiDmgMult.toFixed(2)}
-            </div>
-
-            <div class="build-discs-grid">
-              ${b.discs
-                .map((d) => {
-                  const keySubs = (d.substats || [])
-                    .filter((s) => ['crit_rate', 'crit_dmg', 'def_pct', 'def_flat', 'pen_flat'].includes(s.type))
-                    .map((s) => `${CONFIG.stats[s.type]?.short || s.type} ${formatStatValue(s.type, s.value)}`)
-                    .join('、');
-                  return `
-                    <div class="mini-disc">
-                      <strong>${d.slot}號｜${escapeHtml(d.setName)} +${d.level}</strong>
-                      <div>主：${escapeHtml(statLabel(d.mainStat.type))} ${escapeHtml(formatStatValue(d.mainStat.type, d.mainStat.value))}</div>
-                      <div class="muted">${escapeHtml(keySubs || '無有效副詞條')}</div>
-                    </div>
-                  `;
-                })
-                .join('')}
-            </div>
-          </div>
-        `;
-      })
-      .join('');
-  }
-
-  renderUpgradeSection(searchRes);
-
-  // 換套刷盤門檻反推顯示判斷（選荊棘玫瑰 4 或非啄木鳥電音 2）
   const top1Set2 = topBuilds[0]?.secondarySet2Id;
   const shouldShowSwap =
     state.options.set4Id === '34200' ||
-    (state.options.set2Id !== '31000' && (state.options.set2Id !== 'auto' || (top1Set2 && top1Set2 !== '31000')));
+    (state.options.set2Id !== '31000' &&
+      (state.options.set2Id !== 'auto' || (top1Set2 && top1Set2 !== '31000')));
 
   if (!shouldShowSwap) {
+    state.diagTab = 'upgrade';
+    if (swapTabBtn) swapTabBtn.classList.add('hidden');
     swapSection.classList.add('hidden');
+    swapContainer.innerHTML = '';
+    applyDiagnosticTabs();
     return;
   }
-
+  if (swapTabBtn) swapTabBtn.classList.remove('hidden');
   swapSection.classList.remove('hidden');
 
-  // 基準傷害：優先使用「目前已裝備」，否則以「星之碑 4 + 啄木鳥 2」盤庫最佳組為基準
+  // Baseline damage: prefer "currently equipped", otherwise a star-monument build from inventory.
   let baselineEval = equippedEval;
   let baselineLabel = '目前已裝備（6 盤）';
   if (!baselineEval) {
@@ -1016,31 +1301,79 @@ function renderResultsAndSwap() {
   `;
 }
 
+function renderDiagnostics() {
+  renderUpgradeSection(lastSearchRes);
+  renderSwapSection(lastSearchRes || {});
+  applyDiagnosticTabs();
+}
+
+function updateDrawerCount() {
+  const count = document.getElementById('drawer-disc-count');
+  if (count) count.textContent = String(state.discs.length);
+}
+
 function renderOcrTasks() {
   const container = document.getElementById('ocr-status-list');
   if (state.ocrTasks.length === 0) {
     container.innerHTML = '';
+  } else {
+    container.innerHTML = state.ocrTasks
+      .slice(-8)
+      .map((t) => {
+        const cls =
+          t.state === 'done'
+            ? 'is-ok'
+            : t.state === 'warning' || t.state === 'duplicate'
+              ? 'is-warn'
+              : t.state === 'error'
+                ? 'is-err'
+                : '';
+        return `
+          <div class="ocr-status-item ${cls}">
+            <span>${escapeHtml(t.label)}</span>
+            <span class="muted">${escapeHtml(t.message)}</span>
+          </div>
+        `;
+      })
+      .join('');
+  }
+  renderOcrToast();
+}
+
+function renderOcrToast() {
+  const toast = document.getElementById('ocr-toast');
+  if (!toast) return;
+  const drawer = document.getElementById('inventory-drawer');
+  const active = state.ocrTasks.some((t) => t.state === 'queued' || t.state === 'running');
+  const recent = Date.now() - lastOcrDoneAt < 5000;
+  const hasDup = state.duplicateQueue.length > 0;
+
+  if (drawer?.open || (!active && !recent && !hasDup)) {
+    toast.classList.add('hidden');
+    toast.innerHTML = '';
     return;
   }
-  container.innerHTML = state.ocrTasks
-    .slice(-8)
-    .map((t) => {
-      const cls =
-        t.state === 'done'
-          ? 'is-ok'
-          : t.state === 'warning' || t.state === 'duplicate'
-            ? 'is-warn'
-            : t.state === 'error'
-              ? 'is-err'
-              : '';
-      return `
-        <div class="ocr-status-item ${cls}">
-          <span>${escapeHtml(t.label)}</span>
-          <span class="muted">${escapeHtml(t.message)}</span>
-        </div>
-      `;
-    })
-    .join('');
+
+  const doneCount = state.ocrTasks.filter((t) => t.state === 'done').length;
+  const dupCount = state.duplicateQueue.length;
+  toast.innerHTML = `
+    <span>${active ? '本地 OCR 辨識中...' : `辨識完成 ${doneCount} 張`}${hasDup ? `｜<span style="color:var(--warn)">${dupCount} 筆重複盤待處理</span>` : ''}</span>
+    <button type="button" class="btn btn-sm btn-accent" id="btn-toast-open-drawer">開啟抽屜處理</button>
+  `;
+  toast.classList.remove('hidden');
+  const openBtn = document.getElementById('btn-toast-open-drawer');
+  if (openBtn) {
+    openBtn.addEventListener('click', () => {
+      drawer?.showModal();
+      renderOcrToast();
+    });
+  }
+
+  if (ocrToastTimer) clearTimeout(ocrToastTimer);
+  ocrToastTimer = setTimeout(() => {
+    ocrToastTimer = null;
+    renderOcrToast();
+  }, 5000);
 }
 
 function renderDuplicateBanner() {
@@ -1067,10 +1400,12 @@ function renderDuplicateBanner() {
       persistAndRender();
     }
     renderDuplicateBanner();
+    renderOcrToast();
   });
   document.getElementById('btn-dup-skip').addEventListener('click', () => {
     state.duplicateQueue.shift();
     renderDuplicateBanner();
+    renderOcrToast();
   });
 }
 
@@ -1079,9 +1414,13 @@ function renderAll() {
   renderSlotTabs();
   renderDiscList();
   renderManualForm();
-  renderResultsAndSwap();
+  computeAndCacheSearch();
+  renderBuildTabs();
+  renderStage();
+  renderDiagnostics();
   renderOcrTasks();
   renderDuplicateBanner();
+  updateDrawerCount();
 }
 
 function addDiscWithDedupe(normDisc, force = false, sourceFile = null) {
@@ -1155,12 +1494,14 @@ async function processOcrQueue() {
           job.task.state = 'done';
           job.task.message = `已匯入：${norm.setName} ${norm.slot}號 +${norm.level}${res.usedRoi ? '（ROI）' : ''}`;
         }
+        lastOcrDoneAt = Date.now();
         persistAndRender();
         await new Promise((r) => setTimeout(r, 20));
       } catch (err) {
         // 單張失敗不中斷其餘圖片
         job.task.state = 'error';
         job.task.message = `辨識失敗：${err?.message || String(err)}`;
+        lastOcrDoneAt = Date.now();
         renderOcrTasks();
       }
     }
@@ -1229,10 +1570,12 @@ async function rescanDiscWithFile(discId, file) {
       task.state = 'done';
       task.message = `重掃完成：${updated.setName} ${updated.slot}號 +${updated.level}`;
     }
+    lastOcrDoneAt = Date.now();
     persistAndRender();
   } catch (err) {
     task.state = 'error';
     task.message = `重掃失敗：${err?.message || String(err)}`;
+    lastOcrDoneAt = Date.now();
     renderOcrTasks();
   }
 }
@@ -1262,6 +1605,63 @@ function bindEvents() {
     state.options.set2Id = e.target.value;
     persistAndRender();
   });
+
+  const drawer = document.getElementById('inventory-drawer');
+  document.getElementById('btn-open-drawer').addEventListener('click', () => {
+    drawer.showModal();
+    renderOcrToast();
+  });
+  document.getElementById('btn-close-drawer').addEventListener('click', () => drawer.close());
+  drawer.addEventListener('click', (e) => {
+    if (e.target === drawer) drawer.close();
+  });
+  drawer.addEventListener('close', () => renderOcrToast());
+
+  // Ranking tabs and slot highlights only redraw the main stage; no findTopBuilds re-run.
+  document.getElementById('build-tabs').addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-view]');
+    if (!tab || tab.disabled) return;
+    const key = tab.dataset.view === 'equipped' ? 'equipped' : Number(tab.dataset.view);
+    if (state.viewKey === key) return;
+    state.viewKey = key;
+    renderBuildTabs();
+    renderStage();
+  });
+
+  const selectSlot = (slot) => {
+    if (!Number.isInteger(slot) || slot < 1 || slot > 6 || state.selectedSlot === slot) return;
+    state.selectedSlot = slot;
+    renderStage();
+  };
+  document.getElementById('disc-wheel').addEventListener('click', (e) => {
+    const node = e.target.closest('[data-slot]');
+    if (node) selectSlot(Number(node.dataset.slot));
+  });
+  document.getElementById('disc-detail-grid').addEventListener('click', (e) => {
+    const card = e.target.closest('[data-slot]');
+    if (card) selectSlot(Number(card.dataset.slot));
+  });
+
+  document.querySelector('.diag-tabs').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-diag-tab]');
+    if (!btn || btn.classList.contains('hidden')) return;
+    state.diagTab = btn.dataset.diagTab;
+    applyDiagnosticTabs();
+  });
+
+  // Local icons fail gracefully via a capture-phase listener (no inline onerror).
+  document.addEventListener(
+    'error',
+    (e) => {
+      const img = e.target;
+      if (!(img instanceof HTMLImageElement)) return;
+      const kind = img.dataset.fallback;
+      if (!kind) return;
+      const parent = img.parentElement;
+      if (parent) parent.classList.add('icon-fallback', `icon-fallback-${kind}`);
+    },
+    true
+  );
 
   document.getElementById('btn-toggle-manual').addEventListener('click', () => {
     state.showManualForm = !state.showManualForm;
@@ -1548,6 +1948,10 @@ async function init() {
   populateConditionSelects();
   bindEvents();
   renderAll();
+
+  if (state.discs.length === 0) {
+    document.getElementById('inventory-drawer').showModal();
+  }
 }
 
 init().catch((err) => {
