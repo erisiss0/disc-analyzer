@@ -50,6 +50,10 @@ const state = {
   ocrTasks: [],
   duplicateQueue: [],
   showManualForm: false,
+  manualDraft: null,
+  manualFeedback: '',
+  editDraft: null,
+  editDraftDiscId: null,
   // Ephemeral UI state: never persisted to localStorage.
   viewKey: 0,
   selectedSlot: 1,
@@ -66,8 +70,67 @@ let storageSaveFailed = false;
 let lastOcrDoneAt = 0;
 let ocrToastTimer = null;
 const sessionFiles = new Map();
+const sessionPreviewUrls = new Map();
 let pendingRescanDiscId = null;
 let rescanFileInput = null;
+
+function setSessionFile(discId, file) {
+  if (!discId || !file) return;
+  const oldUrl = sessionPreviewUrls.get(discId);
+  if (oldUrl) {
+    URL.revokeObjectURL(oldUrl);
+    sessionPreviewUrls.delete(discId);
+  }
+  sessionFiles.set(discId, file);
+}
+
+function deleteSessionFile(discId) {
+  sessionFiles.delete(discId);
+  const oldUrl = sessionPreviewUrls.get(discId);
+  if (oldUrl) {
+    URL.revokeObjectURL(oldUrl);
+    sessionPreviewUrls.delete(discId);
+  }
+}
+
+function clearSessionFiles() {
+  sessionFiles.clear();
+  for (const url of sessionPreviewUrls.values()) {
+    URL.revokeObjectURL(url);
+  }
+  sessionPreviewUrls.clear();
+}
+
+function getSessionPreviewUrl(discId) {
+  const file = sessionFiles.get(discId);
+  if (!file) return null;
+  let url = sessionPreviewUrls.get(discId);
+  if (!url) {
+    url = URL.createObjectURL(file);
+    sessionPreviewUrls.set(discId, url);
+  }
+  return url;
+}
+
+function openSourceImageLightbox(url) {
+  if (!url) return;
+  const dialog = document.getElementById('ocr-image-lightbox');
+  const img = document.getElementById('ocr-lightbox-img');
+  if (!dialog || !img) return;
+  img.src = url;
+  img.alt = t('ocr.sourceImageAlt');
+  if (!dialog.open) dialog.showModal();
+}
+
+function closeSourceImageLightbox() {
+  const dialog = document.getElementById('ocr-image-lightbox');
+  if (dialog?.open) dialog.close();
+}
+
+function isChineseUiLang() {
+  const lang = getLang();
+  return lang === 'zh-tw' || lang === 'zh-cn';
+}
 
 function escapeHtml(text) {
   return String(text ?? '')
@@ -418,79 +481,427 @@ function buildSetOptionsHtml(selectedSetId) {
   );
 }
 
-function renderDiscEditorHtml(disc) {
-  const v = disc.validation || {};
-  const issues = v.fieldIssues || {};
-  const subs = [...(disc.substats || [])];
-  while (subs.length < 4) subs.push({ type: '', value: '' });
+const EFFECTIVE_SUBSTATS = ['crit_rate', 'crit_dmg', 'def_pct', 'def_flat', 'pen_flat'];
+const EFFECTIVE_SUBSTAT_SET = new Set(EFFECTIVE_SUBSTATS);
+const OTHER_SUBSTATS = ['atk_pct', 'atk_flat', 'hp_pct', 'hp_flat', 'anomaly_prof'];
+const MAIN_STAT_PRIORITY = {
+  4: ['crit_rate', 'def_pct', 'crit_dmg', 'atk_pct', 'hp_pct', 'anomaly_prof'],
+  5: ['fire_dmg', 'def_pct', 'pen_ratio', 'atk_pct', 'hp_pct', 'other_elem_dmg'],
+  6: ['def_pct', 'atk_pct', 'hp_pct', 'impact', 'anomaly_mastery', 'energy_regen'],
+};
 
-  return `
-    <div class="disc-editor" data-editor-id="${escapeHtml(disc.id)}">
-      <div class="editor-grid">
-        <div class="field-group">
-          <label>${escapeHtml(t('drawer.set'))}</label>
-          <select data-field="setId" class="${issues.set ? 'field-error' : ''}">
-            ${buildSetOptionsHtml(disc.setId || '')}
-          </select>
-        </div>
-        <div class="field-group">
-          <label>${escapeHtml(t('drawer.slot'))}</label>
-          <select data-field="slot" class="${issues.slot ? 'field-error' : ''}">
-            ${[1, 2, 3, 4, 5, 6]
-              .map((s) => `<option value="${s}" ${disc.slot === s ? 'selected' : ''}>${escapeHtml(t('common.slot', { n: s }))}</option>`)
-              .join('')}
-          </select>
-        </div>
+function getQuickSetIds() {
+  const ordered = [...(CONFIG.fourPieceOptions || []), ...(CONFIG.twoPieceOptions || [])];
+  return [...new Set(ordered)].filter((id) => CONFIG.discSets.some((s) => s.id === id));
+}
+
+function getOrderedMainStats(slot) {
+  const allowed = CONFIG.slotMainStats[String(slot)]?.allowed || [];
+  const prio = MAIN_STAT_PRIORITY[slot];
+  if (!prio) return [...allowed];
+  return [...allowed].sort((a, b) => {
+    const ia = prio.indexOf(a);
+    const ib = prio.indexOf(b);
+    return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+  });
+}
+
+function getDefaultMainForSlot(slot) {
+  const ordered = getOrderedMainStats(slot);
+  const type = ordered[0] || '';
+  const val = CONFIG.slotMainStats[String(slot)]?.s15Values?.[type];
+  return { type, value: val ?? '' };
+}
+
+function inferSubstatRolls(type, value) {
+  const step = CONFIG?.substatRolls?.S?.[type];
+  const num = Number(value);
+  if (!Number.isFinite(step) || step <= 0 || !Number.isFinite(num) || num <= 0) return null;
+  const rolls = Math.round(num / step);
+  const tol = CONFIG?.validation?.substatStepTolerance ?? 0.05;
+  if (rolls >= 1 && rolls <= 6 && Math.abs(num - rolls * step) <= tol) return rolls;
+  return null;
+}
+
+function computeSubstatStepValue(type, rolls) {
+  const step = CONFIG?.substatRolls?.S?.[type];
+  if (!Number.isFinite(step) || step <= 0) return 0;
+  const raw = rolls * step;
+  return Number.isInteger(step) ? Math.round(raw) : Number(raw.toFixed(1));
+}
+
+function createDefaultManualDraft(overrides = {}) {
+  const slot = overrides.slot ?? (state.activeSlotTab === 'all' ? 1 : Number(state.activeSlotTab));
+  const defMain = getDefaultMainForSlot(slot);
+  return {
+    setId: overrides.setId ?? (state.options.set4Id || CONFIG.fourPieceOptions?.[0] || '34300'),
+    slot,
+    level: 15,
+    mainType: defMain.type,
+    mainValue: defMain.value,
+    substats: [],
+    showAdvanced: false,
+  };
+}
+
+function createEditDraftFromDisc(disc) {
+  const slot = disc.slot >= 1 && disc.slot <= 6 ? disc.slot : 1;
+  const level = Number.isInteger(disc.level) && disc.level >= 0 && disc.level <= 15 ? disc.level : 15;
+  const allowed = CONFIG.slotMainStats[String(slot)]?.allowed || [];
+  const rawMainType = disc.mainStat?.type || '';
+  const mainType = allowed.includes(rawMainType) ? rawMainType : getDefaultMainForSlot(slot).type;
+  const expectedMainVal = CONFIG.slotMainStats[String(slot)]?.s15Values?.[mainType];
+  const mainValue = Number.isFinite(disc.mainStat?.value) ? disc.mainStat.value : expectedMainVal ?? '';
+
+  let hasCustomVal =
+    level !== 15 ||
+    (Number.isFinite(expectedMainVal) && Number.isFinite(Number(mainValue)) && Math.abs(Number(mainValue) - expectedMainVal) > 0.1);
+
+  const substats = (disc.substats || [])
+    .slice(0, 4)
+    .filter((s) => s?.type && CONFIG.substatRolls.S[s.type])
+    .map((s) => {
+      const rolls = inferSubstatRolls(s.type, s.value);
+      if (rolls === null) hasCustomVal = true;
+      return { type: s.type, rolls, value: s.value ?? '' };
+    });
+
+  return {
+    setId: disc.setId || '',
+    slot,
+    level,
+    mainType,
+    mainValue,
+    substats,
+    showAdvanced: hasCustomVal,
+  };
+}
+
+function ensureEditDraft(disc) {
+  if (state.editDraftDiscId !== disc.id || !state.editDraft) {
+    state.editDraftDiscId = disc.id;
+    state.editDraft = createEditDraftFromDisc(disc);
+  }
+  return state.editDraft;
+}
+
+function applyKioskAction(draft, action, payload = {}) {
+  if (!draft) return;
+  if (action === 'setId') {
+    draft.setId = String(payload.value || '');
+    return;
+  }
+  if (action === 'slot') {
+    const slot = Number(payload.value);
+    if (!(slot >= 1 && slot <= 6)) return;
+    draft.slot = slot;
+    const allowed = CONFIG.slotMainStats[String(slot)]?.allowed || [];
+    if (!allowed.includes(draft.mainType)) {
+      const def = getDefaultMainForSlot(slot);
+      draft.mainType = def.type;
+      draft.mainValue = def.value;
+    } else {
+      const s15 = CONFIG.slotMainStats[String(slot)]?.s15Values?.[draft.mainType];
+      if (s15 !== undefined && draft.level === 15) draft.mainValue = s15;
+    }
+    draft.substats = draft.substats.filter((s) => s.type !== draft.mainType);
+    return;
+  }
+  if (action === 'mainType') {
+    const type = String(payload.value || '');
+    draft.mainType = type;
+    const s15 = CONFIG.slotMainStats[String(draft.slot)]?.s15Values?.[type];
+    if (s15 !== undefined) draft.mainValue = s15;
+    draft.substats = draft.substats.filter((s) => s.type !== type);
+    return;
+  }
+  if (action === 'toggleSub') {
+    const type = String(payload.value || '');
+    if (!type || type === draft.mainType) return;
+    const existIdx = draft.substats.findIndex((s) => s.type === type);
+    if (existIdx !== -1) {
+      draft.substats.splice(existIdx, 1);
+      return;
+    }
+    if (draft.substats.length >= 4) return;
+    draft.substats.push({
+      type,
+      rolls: 1,
+      value: computeSubstatStepValue(type, 1),
+    });
+    return;
+  }
+  if (action === 'setRoll') {
+    const idx = Number(payload.idx);
+    const rolls = Number(payload.rolls);
+    const item = draft.substats[idx];
+    if (!item || !(rolls >= 1 && rolls <= 6)) return;
+    item.rolls = rolls;
+    item.value = computeSubstatStepValue(item.type, rolls);
+    return;
+  }
+  if (action === 'removeSub') {
+    const idx = Number(payload.idx);
+    if (idx >= 0 && idx < draft.substats.length) {
+      draft.substats.splice(idx, 1);
+    }
+    return;
+  }
+  if (action === 'toggleAdvanced') {
+    draft.showAdvanced = !draft.showAdvanced;
+    return;
+  }
+  if (action === 'setLevel') {
+    const lv = Math.max(0, Math.min(15, Math.trunc(Number(payload.value) || 0)));
+    draft.level = lv;
+    if (lv === 15) {
+      const s15 = CONFIG.slotMainStats[String(draft.slot)]?.s15Values?.[draft.mainType];
+      if (s15 !== undefined) draft.mainValue = s15;
+    }
+    return;
+  }
+  if (action === 'setMainValue') {
+    const val = Number(payload.value);
+    draft.mainValue = Number.isFinite(val) ? val : '';
+    return;
+  }
+  if (action === 'setSubValue') {
+    const idx = Number(payload.idx);
+    const item = draft.substats[idx];
+    if (!item) return;
+    const val = Number(payload.value);
+    item.value = Number.isFinite(val) ? val : '';
+    item.rolls = inferSubstatRolls(item.type, val);
+  }
+}
+
+function buildDiscRawFromDraft(draft, origDisc = null) {
+  const substats = (draft.substats || [])
+    .filter((s) => s.type && Number.isFinite(Number(s.value)) && Number(s.value) > 0)
+    .map((s) => ({ type: s.type, value: Number(s.value) }));
+
+  const base = origDisc
+    ? {
+        ...origDisc,
+        isDisc: true,
+        source: 'manual',
+        note: '',
+      }
+    : {
+        isDisc: true,
+        rank: 'S',
+        source: 'manual',
+      };
+
+  return {
+    ...base,
+    setId: draft.setId || '',
+    slot: Number(draft.slot),
+    level: Number.isFinite(Number(draft.level)) ? Number(draft.level) : 15,
+    mainStat: {
+      type: draft.mainType,
+      value: Number(draft.mainValue),
+    },
+    substats,
+  };
+}
+
+function renderDiscKioskHtml(draft, { mode, disc = null, issues = {}, previewUrl = null, feedback = '' } = {}) {
+  const quickSets = getQuickSetIds();
+  const isFixedSlot = draft.slot >= 1 && draft.slot <= 3;
+  const orderedMains = getOrderedMainStats(draft.slot);
+  const pickedTypes = new Set(draft.substats.map((s) => s.type));
+  const atMaxSubs = draft.substats.length >= 4;
+  const maxUpgrades = Math.floor((Number(draft.level) || 0) / 3);
+  const usedUpgrades = draft.substats.reduce((sum, s) => sum + Math.max(0, (s.rolls ?? 1) - 1), 0);
+  const isOverUpgrades = usedUpgrades > maxUpgrades;
+  const subIssueSet = new Set(issues.substats || []);
+
+  const renderSubMenuChip = (statType, isEffective) => {
+    const isActive = pickedTypes.has(statType);
+    const isConflict = statType === draft.mainType;
+    const isDisabled = isConflict || (!isActive && atMaxSubs);
+    const step = CONFIG.substatRolls.S[statType];
+    const stepStr = formatStatValue(statType, step);
+    return `<button type="button" class="kiosk-chip ${isEffective ? 'is-effective' : 'is-other'} ${isActive ? 'is-active' : ''}" data-kiosk-action="toggleSub" data-kiosk-val="${escapeHtml(statType)}" ${isDisabled ? 'disabled' : ''} title="+${escapeHtml(stepStr)}">${escapeHtml(statLabel(statType))}</button>`;
+  };
+
+  const previewHtml =
+    mode === 'edit' && previewUrl
+      ? `<div class="ocr-source-preview">
+          <div class="ocr-source-preview-head">${escapeHtml(t('ocr.sourceImageTitle'))}</div>
+          <button type="button" class="ocr-source-thumb-btn" data-zoom-src="${escapeHtml(previewUrl)}" title="${escapeHtml(t('ocr.sourceImageTitle'))}">
+            <img src="${escapeHtml(previewUrl)}" alt="${escapeHtml(t('ocr.sourceImageAlt'))}">
+          </button>
+        </div>`
+      : '';
+
+  const mainSectionHtml = isFixedSlot
+    ? `<div class="kiosk-fixed-main">
+        <span>${escapeHtml(statLabel(draft.mainType))}</span>
+        <span class="kiosk-fixed-val">${escapeHtml(formatStatValue(draft.mainType, draft.mainValue))}</span>
+        <span class="muted">${escapeHtml(t('drawer.fixedMainNote'))}</span>
+      </div>`
+    : `<div class="kiosk-chips ${issues.mainStat ? 'field-error' : ''}">
+        ${orderedMains
+          .map((mType) => {
+            const isActive = draft.mainType === mType;
+            const s15 = CONFIG.slotMainStats[String(draft.slot)]?.s15Values?.[mType];
+            const valHint = s15 !== undefined ? ` ${formatStatValue(mType, s15)}` : '';
+            return `<button type="button" class="kiosk-chip ${isActive ? 'is-active' : ''}" data-kiosk-action="mainType" data-kiosk-val="${escapeHtml(mType)}">${escapeHtml(statLabel(mType))}${escapeHtml(valHint)}</button>`;
+          })
+          .join('')}
+      </div>`;
+
+  const advancedHtml = draft.showAdvanced
+    ? `<div class="kiosk-advanced-box editor-grid">
         <div class="field-group">
           <label>${escapeHtml(t('drawer.levelRange'))}</label>
-          <input type="number" min="0" max="15" step="1" data-field="level" class="${issues.level ? 'field-error' : ''}" value="${disc.level ?? 15}">
-        </div>
-      </div>
-
-      <div class="editor-grid">
-        <div class="field-group">
-          <label>${escapeHtml(t('drawer.mainStat'))}</label>
-          <select data-field="mainType" class="${issues.mainStat ? 'field-error' : ''}">
-            ${buildMainStatOptionsHtml(disc.slot || 1, disc.mainStat?.type || '')}
-          </select>
+          <input type="number" min="0" max="15" step="1" data-kiosk-input="level" class="${issues.level ? 'field-error' : ''}" value="${escapeHtml(draft.level)}">
         </div>
         <div class="field-group">
           <label>${escapeHtml(t('drawer.mainStatValue'))}</label>
-          <input type="number" step="0.1" data-field="mainValue" class="${issues.mainStat ? 'field-error' : ''}" value="${disc.mainStat?.value ?? ''}">
+          <input type="number" step="0.1" data-kiosk-input="mainValue" class="${issues.mainStat ? 'field-error' : ''}" value="${escapeHtml(draft.mainValue)}">
+        </div>
+      </div>`
+    : '';
+
+  const pickedRowsHtml =
+    draft.substats.length === 0
+      ? `<div class="kiosk-picked-empty">${escapeHtml(t('drawer.subPickedEmpty'))}</div>`
+      : draft.substats
+          .map((sub, idx) => {
+            const isEff = EFFECTIVE_SUBSTAT_SET.has(sub.type);
+            const bounds = getSubstatInputBounds(sub.type);
+            const hasErr = subIssueSet.has(idx);
+            return `<div class="kiosk-picked-row ${isEff ? 'is-effective' : ''} ${hasErr ? 'field-error' : ''}">
+              <div class="kiosk-picked-top">
+                <span class="kiosk-picked-name">${escapeHtml(statLabel(sub.type))}</span>
+                <div class="kiosk-picked-right">
+                  ${
+                    draft.showAdvanced
+                      ? `<input type="number" class="kiosk-picked-custom" data-kiosk-sub-val="${idx}" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} value="${escapeHtml(sub.value)}">`
+                      : `<span class="kiosk-picked-val">${escapeHtml(formatStatValue(sub.type, sub.value))}</span>`
+                  }
+                  <button type="button" class="kiosk-picked-remove" data-kiosk-action="removeSub" data-kiosk-idx="${idx}" title="${escapeHtml(t('drawer.clearSub'))}">✕</button>
+                </div>
+              </div>
+              <div class="kiosk-roll-group">
+                ${[0, 1, 2, 3, 4, 5]
+                  .map((up) => {
+                    const rolls = up + 1;
+                    const active = sub.rolls === rolls;
+                    const stepVal = formatStatValue(sub.type, computeSubstatStepValue(sub.type, rolls));
+                    return `<button type="button" class="kiosk-roll-btn ${active ? 'is-active' : ''}" data-kiosk-action="setRoll" data-kiosk-idx="${idx}" data-kiosk-rolls="${rolls}" title="${escapeHtml(stepVal)}">+${up}</button>`;
+                  })
+                  .join('')}
+              </div>
+            </div>`;
+          })
+          .join('');
+
+  const actionsHtml =
+    mode === 'manual'
+      ? `${feedback ? `<div class="kiosk-feedback">${escapeHtml(feedback)}</div>` : ''}
+        <div class="inline-row">
+          <button type="button" class="btn btn-sm btn-primary" data-manual-submit="next">${escapeHtml(t('drawer.addAndNext'))}</button>
+          <button type="button" class="btn btn-sm" data-manual-submit="close">${escapeHtml(t('common.add'))}</button>
+          <button type="button" class="btn btn-sm" data-manual-cancel="1">${escapeHtml(t('common.cancel'))}</button>
+        </div>`
+      : `<div class="inline-row">
+          <button type="button" class="btn btn-sm btn-primary" data-save-disc="${escapeHtml(disc.id)}">${escapeHtml(t('common.save'))}</button>
+          <button type="button" class="btn btn-sm" data-rescan-pick="${escapeHtml(disc.id)}">${escapeHtml(t('common.rescanChange'))}</button>
+          <button type="button" class="btn btn-sm" data-cancel-edit="${escapeHtml(disc.id)}">${escapeHtml(t('common.collapse'))}</button>
+        </div>
+        ${
+          Array.isArray(disc?.ocrRawRows) && disc.ocrRawRows.length > 0
+            ? `<details class="ocr-raw-details" style="margin-top:4px;">
+                <summary class="muted" style="cursor:pointer;">${escapeHtml(t('common.viewOcrRaw', { count: disc.ocrRawRows.length }))}</summary>
+                <pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);font-family:var(--mono);font-size:0.75rem;white-space:pre-wrap;word-break:break-word;">${escapeHtml(disc.ocrRawRows.join('\n'))}</pre>
+              </details>`
+            : ''
+        }`;
+
+  return `
+    <div class="kiosk-form" data-kiosk-mode="${escapeHtml(mode)}">
+      ${previewHtml}
+
+      <div class="kiosk-section">
+        <div class="kiosk-section-head">
+          <strong>${escapeHtml(t('drawer.set'))} · ${escapeHtml(t('drawer.quickSetLabel'))}</strong>
+          <button type="button" class="kiosk-adv-toggle ${draft.showAdvanced ? 'is-open' : ''}" data-kiosk-action="toggleAdvanced">Lv.${escapeHtml(draft.level)} · ${escapeHtml(t('drawer.advancedToggle'))}</button>
+        </div>
+        <div class="kiosk-chips">
+          ${quickSets
+            .map(
+              (setId) =>
+                `<button type="button" class="kiosk-chip ${draft.setId === setId ? 'is-active' : ''}" data-kiosk-action="setId" data-kiosk-val="${escapeHtml(setId)}">${escapeHtml(getSetName(setId))}</button>`
+            )
+            .join('')}
+        </div>
+        <select class="kiosk-set-select ${issues.set ? 'field-error' : ''}" data-kiosk-select="setId" aria-label="${escapeHtml(t('drawer.allSetsPlaceholder'))}">
+          ${buildSetOptionsHtml(draft.setId)}
+        </select>
+      </div>
+
+      <div class="kiosk-section">
+        <div class="kiosk-section-head">
+          <strong>${escapeHtml(t('drawer.slot'))}</strong>
+        </div>
+        <div class="kiosk-slot-bar ${issues.slot ? 'field-error' : ''}">
+          ${[1, 2, 3, 4, 5, 6]
+            .map(
+              (s) =>
+                `<button type="button" class="kiosk-chip kiosk-slot-btn ${draft.slot === s ? 'is-active' : ''}" data-kiosk-action="slot" data-kiosk-val="${s}">${escapeHtml(t('common.slotShort', { n: s }))}</button>`
+            )
+            .join('')}
         </div>
       </div>
 
-      <div class="field-group">
-        <label>${escapeHtml(t('drawer.substatsEditor'))}</label>
-        ${subs
-          .slice(0, 4)
-          .map((sub, idx) => {
-            const bounds = getSubstatInputBounds(sub.type);
-            return `
-          <div class="substat-row">
-            <select data-sub-type="${idx}" class="${(issues.substats || []).includes(idx) ? 'field-error' : ''}">
-              ${buildSubstatOptionsHtml(sub.type || '')}
-            </select>
-            <input type="number" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} data-sub-val="${idx}" class="${(issues.substats || []).includes(idx) ? 'field-error' : ''}" value="${sub.value ?? ''}" placeholder="${escapeHtml(t('drawer.valuePlaceholder'))}">
-            <button type="button" class="btn btn-sm" data-clear-sub="${idx}" title="${escapeHtml(t('drawer.clearSub'))}">✕</button>
-          </div>`;
-          })
-          .join('')}
+      <div class="kiosk-section">
+        <div class="kiosk-section-head">
+          <strong>${escapeHtml(t('drawer.mainStat'))}</strong>
+        </div>
+        ${mainSectionHtml}
       </div>
 
-      <div class="inline-row">
-        <button type="button" class="btn btn-sm btn-primary" data-save-disc="${escapeHtml(disc.id)}">${escapeHtml(t('common.save'))}</button>
-        <button type="button" class="btn btn-sm" data-rescan-pick="${escapeHtml(disc.id)}">${escapeHtml(t('common.rescanChange'))}</button>
-        <button type="button" class="btn btn-sm" data-cancel-edit="${escapeHtml(disc.id)}">${escapeHtml(t('common.collapse'))}</button>
+      ${advancedHtml}
+
+      <div class="kiosk-section">
+        <div class="kiosk-section-head">
+          <strong>${escapeHtml(t('drawer.subGroupEffective'))}</strong>
+          <span class="kiosk-rolls-counter ${isOverUpgrades ? 'is-over' : ''}">${escapeHtml(
+            isOverUpgrades
+              ? t('drawer.subRollsOver', { used: usedUpgrades, max: maxUpgrades })
+              : t('drawer.subRollsCounter', { used: usedUpgrades, max: maxUpgrades })
+          )}</span>
+        </div>
+        <div class="kiosk-chips">
+          ${EFFECTIVE_SUBSTATS.map((st) => renderSubMenuChip(st, true)).join('')}
+        </div>
+        <div class="kiosk-sub-group-label">${escapeHtml(t('drawer.subGroupOther'))}</div>
+        <div class="kiosk-chips">
+          ${OTHER_SUBSTATS.map((st) => renderSubMenuChip(st, false)).join('')}
+        </div>
+        <div class="kiosk-picked-list">
+          ${pickedRowsHtml}
+        </div>
       </div>
-      ${
-        Array.isArray(disc.ocrRawRows) && disc.ocrRawRows.length > 0
-          ? `<details class="ocr-raw-details" style="margin-top:6px;">
-              <summary class="muted" style="cursor:pointer;">${escapeHtml(t('common.viewOcrRaw', { count: disc.ocrRawRows.length }))}</summary>
-              <pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);font-family:var(--mono);font-size:0.75rem;white-space:pre-wrap;word-break:break-word;">${escapeHtml(disc.ocrRawRows.join('\n'))}</pre>
-            </details>`
-          : ''
-      }
+
+      ${actionsHtml}
+    </div>
+  `;
+}
+
+function renderDiscEditorHtml(disc) {
+  const v = disc.validation || {};
+  const issues = v.fieldIssues || {};
+  const draft = ensureEditDraft(disc);
+  const previewUrl = getSessionPreviewUrl(disc.id);
+
+  return `
+    <div class="disc-editor" data-editor-id="${escapeHtml(disc.id)}">
+      ${renderDiscKioskHtml(draft, { mode: 'edit', disc, issues, previewUrl })}
     </div>
   `;
 }
@@ -578,6 +989,14 @@ function renderDiscList() {
     .join('');
 }
 
+function renderOcrLangGuidance() {
+  const lead = document.getElementById('ocr-nonzh-lead');
+  const dropzone = document.getElementById('dropzone');
+  const isZh = isChineseUiLang();
+  if (lead) lead.classList.toggle('hidden', isZh);
+  if (dropzone) dropzone.classList.toggle('is-secondary', !isZh);
+}
+
 function renderManualForm() {
   const box = document.getElementById('manual-form-box');
   if (!state.showManualForm) {
@@ -585,124 +1004,13 @@ function renderManualForm() {
     box.innerHTML = '';
     return;
   }
-  box.classList.remove('hidden');
-  const defaultSlot = state.activeSlotTab === 'all' ? 4 : Number(state.activeSlotTab);
-  const defaultMain = CONFIG.slotMainStats[String(defaultSlot)].allowed[0];
-  const defaultVal = CONFIG.slotMainStats[String(defaultSlot)].s15Values[defaultMain];
-
-  box.innerHTML = `
-    <div class="editor-grid">
-      <div class="field-group">
-        <label>${escapeHtml(t('drawer.set'))}</label>
-        <select id="man-set">${buildSetOptionsHtml(state.options.set4Id)}</select>
-      </div>
-      <div class="field-group">
-        <label>${escapeHtml(t('drawer.slot'))}</label>
-        <select id="man-slot">
-          ${[1, 2, 3, 4, 5, 6]
-            .map((s) => `<option value="${s}" ${s === defaultSlot ? 'selected' : ''}>${escapeHtml(t('common.slot', { n: s }))}</option>`)
-            .join('')}
-        </select>
-      </div>
-      <div class="field-group">
-        <label>${escapeHtml(t('drawer.level'))}</label>
-        <input id="man-level" type="number" min="0" max="15" value="15">
-      </div>
-    </div>
-    <div class="editor-grid" style="margin-top:8px;">
-      <div class="field-group">
-        <label>${escapeHtml(t('drawer.mainStat'))}</label>
-        <select id="man-main-type">${buildMainStatOptionsHtml(defaultSlot, defaultMain)}</select>
-      </div>
-      <div class="field-group">
-        <label>${escapeHtml(t('drawer.mainStatValue'))}</label>
-        <input id="man-main-val" type="number" step="0.1" value="${defaultVal}">
-      </div>
-    </div>
-    <div class="field-group" style="margin-top:8px;">
-      <label>${escapeHtml(t('drawer.substats'))}</label>
-      ${[0, 1, 2, 3]
-        .map((i) => {
-          const defType = i === 0 ? 'crit_rate' : i === 1 ? 'def_pct' : '';
-          const defVal = i === 0 ? '4.8' : i === 1 ? '9.6' : '';
-          const bounds = getSubstatInputBounds(defType);
-          return `
-        <div class="substat-row">
-          <select id="man-sub-type-${i}">${buildSubstatOptionsHtml(defType)}</select>
-          <input id="man-sub-val-${i}" type="number" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} value="${defVal}" placeholder="${escapeHtml(t('drawer.valuePlaceholder'))}">
-          <span></span>
-        </div>`;
-        })
-        .join('')}
-    </div>
-    <div class="inline-row" style="margin-top:10px;">
-      <button id="btn-man-submit" type="button" class="btn btn-sm btn-primary">${escapeHtml(t('common.add'))}</button>
-      <button id="btn-man-cancel" type="button" class="btn btn-sm">${escapeHtml(t('common.cancel'))}</button>
-    </div>
-  `;
-
-  const manSlot = document.getElementById('man-slot');
-  const manMainType = document.getElementById('man-main-type');
-  const manMainVal = document.getElementById('man-main-val');
-
-  manSlot.addEventListener('change', () => {
-    const slot = Number(manSlot.value);
-    const allowed = CONFIG.slotMainStats[String(slot)].allowed;
-    manMainType.innerHTML = buildMainStatOptionsHtml(slot, allowed[0]);
-    const val = CONFIG.slotMainStats[String(slot)].s15Values[allowed[0]];
-    if (val !== undefined) manMainVal.value = String(val);
-  });
-
-  manMainType.addEventListener('change', () => {
-    const slot = Number(manSlot.value);
-    const val = CONFIG.slotMainStats[String(slot)].s15Values[manMainType.value];
-    if (val !== undefined) manMainVal.value = String(val);
-  });
-
-  for (let i = 0; i < 4; i += 1) {
-    const subTypeEl = document.getElementById(`man-sub-type-${i}`);
-    const subValEl = document.getElementById(`man-sub-val-${i}`);
-    subTypeEl.addEventListener('change', () => {
-      applySubstatInputBounds(subValEl, subTypeEl.value, { snapDefault: true });
-    });
-    subValEl.addEventListener('input', () => {
-      snapSubstatInputValue(subValEl, subTypeEl.value, { onlyFloatNoise: true });
-    });
-    subValEl.addEventListener('change', () => {
-      snapSubstatInputValue(subValEl, subTypeEl.value);
-    });
+  if (!state.manualDraft) {
+    state.manualDraft = createDefaultManualDraft();
   }
-
-  document.getElementById('btn-man-cancel').addEventListener('click', () => {
-    state.showManualForm = false;
-    renderManualForm();
-  });
-
-  document.getElementById('btn-man-submit').addEventListener('click', () => {
-    const substats = [];
-    for (let i = 0; i < 4; i += 1) {
-      const t = document.getElementById(`man-sub-type-${i}`).value;
-      const v = Number(document.getElementById(`man-sub-val-${i}`).value);
-      if (t && Number.isFinite(v) && v > 0) {
-        substats.push({ type: t, value: v });
-      }
-    }
-    const raw = {
-      setId: document.getElementById('man-set').value,
-      slot: Number(manSlot.value),
-      level: Number(document.getElementById('man-level').value),
-      rank: 'S',
-      mainStat: {
-        type: manMainType.value,
-        value: Number(manMainVal.value),
-      },
-      substats,
-      source: 'manual',
-    };
-    const norm = normalizeDisc(raw, CONFIG);
-    addDiscWithDedupe(norm, false);
-    state.showManualForm = false;
-    persistAndRender();
+  box.classList.remove('hidden');
+  box.innerHTML = renderDiscKioskHtml(state.manualDraft, {
+    mode: 'manual',
+    feedback: state.manualFeedback,
   });
 }
 
@@ -1717,7 +2025,7 @@ function renderDuplicateBanner() {
     const item = state.duplicateQueue.shift();
     if (item) {
       state.discs.push(item.disc);
-      if (item.file) sessionFiles.set(item.disc.id, item.file);
+      if (item.file) setSessionFile(item.disc.id, item.file);
       persistAndRender();
     }
     renderDuplicateBanner();
@@ -1732,6 +2040,7 @@ function renderDuplicateBanner() {
 
 function renderAll({ recompute = true } = {}) {
   renderTopConditions();
+  renderOcrLangGuidance();
   renderSlotTabs();
   renderDiscList();
   renderManualForm();
@@ -1759,7 +2068,7 @@ function addDiscWithDedupe(normDisc, force = false, sourceFile = null) {
     }
   }
   state.discs.push(normDisc);
-  if (sourceFile) sessionFiles.set(normDisc.id, sourceFile);
+  if (sourceFile) setSessionFile(normDisc.id, sourceFile);
   return validated.status;
 }
 
@@ -1911,7 +2220,7 @@ async function rescanDiscWithFile(discId, file) {
   const idx = state.discs.findIndex((d) => d.id === discId);
   if (idx === -1) return;
 
-  sessionFiles.set(discId, file);
+  setSessionFile(discId, file);
   const targetDisc = state.discs[idx];
   const task = {
     id: `rescan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -1972,6 +2281,10 @@ async function rescanDiscWithFile(discId, file) {
     );
     updated.validation = validateDisc(updated, CONFIG);
     state.discs[curIdx] = updated;
+    if (state.editDraftDiscId === updated.id) {
+      state.editDraft = null;
+      state.editDraftDiscId = null;
+    }
 
     if (updated.validation.status === 'pending_review') {
       task.state = 'warning';
@@ -2142,9 +2455,154 @@ function bindEvents() {
     true
   );
 
-  document.getElementById('btn-toggle-manual').addEventListener('click', () => {
-    state.showManualForm = !state.showManualForm;
+  const openManualKiosk = () => {
+    state.showManualForm = true;
+    state.manualFeedback = '';
+    if (!state.manualDraft) state.manualDraft = createDefaultManualDraft();
     renderManualForm();
+  };
+
+  document.getElementById('btn-toggle-manual').addEventListener('click', () => {
+    if (state.showManualForm) {
+      state.showManualForm = false;
+      state.manualFeedback = '';
+      renderManualForm();
+    } else {
+      openManualKiosk();
+    }
+  });
+
+  const nonZhOpenBtn = document.getElementById('btn-nonzh-open-manual');
+  if (nonZhOpenBtn) {
+    nonZhOpenBtn.addEventListener('click', openManualKiosk);
+  }
+
+  const lightbox = document.getElementById('ocr-image-lightbox');
+  const lightboxCloseBtn = document.getElementById('btn-close-lightbox');
+  if (lightboxCloseBtn) {
+    lightboxCloseBtn.addEventListener('click', closeSourceImageLightbox);
+  }
+  if (lightbox) {
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox) closeSourceImageLightbox();
+    });
+  }
+
+  const handleKioskClick = (draft, target, rerender) => {
+    const btn = target.closest('[data-kiosk-action]');
+    if (!btn || !draft) return false;
+    const action = btn.dataset.kioskAction;
+    applyKioskAction(draft, action, {
+      value: btn.dataset.kioskVal,
+      idx: btn.dataset.kioskIdx,
+      rolls: btn.dataset.kioskRolls,
+    });
+    rerender();
+    return true;
+  };
+
+  const handleKioskChange = (draft, target, rerender) => {
+    if (!draft) return false;
+    if (target.matches('[data-kiosk-select="setId"]')) {
+      applyKioskAction(draft, 'setId', { value: target.value });
+      rerender();
+      return true;
+    }
+    if (target.matches('[data-kiosk-input="level"]')) {
+      applyKioskAction(draft, 'setLevel', { value: target.value });
+      rerender();
+      return true;
+    }
+    if (target.matches('[data-kiosk-input="mainValue"]')) {
+      applyKioskAction(draft, 'setMainValue', { value: target.value });
+      return true;
+    }
+    if (target.matches('[data-kiosk-sub-val]')) {
+      const idx = Number(target.dataset.kioskSubVal);
+      const item = draft.substats[idx];
+      if (item) {
+        snapSubstatInputValue(target, item.type);
+        applyKioskAction(draft, 'setSubValue', { idx, value: target.value });
+        rerender();
+      }
+      return true;
+    }
+    return false;
+  };
+
+  const handleKioskInput = (draft, target) => {
+    if (!draft) return false;
+    if (target.matches('[data-kiosk-input="level"]')) {
+      const num = Number(target.value);
+      if (Number.isFinite(num)) draft.level = Math.max(0, Math.min(15, Math.trunc(num)));
+      return true;
+    }
+    if (target.matches('[data-kiosk-input="mainValue"]')) {
+      applyKioskAction(draft, 'setMainValue', { value: target.value });
+      return true;
+    }
+    if (target.matches('[data-kiosk-sub-val]')) {
+      const idx = Number(target.dataset.kioskSubVal);
+      const item = draft.substats[idx];
+      if (item) {
+        snapSubstatInputValue(target, item.type, { onlyFloatNoise: true });
+        applyKioskAction(draft, 'setSubValue', { idx, value: target.value });
+      }
+      return true;
+    }
+    return false;
+  };
+
+  // Manual quick kiosk delegation
+  const manualFormBox = document.getElementById('manual-form-box');
+  manualFormBox.addEventListener('click', (e) => {
+    if (e.target.closest('[data-manual-cancel]')) {
+      state.showManualForm = false;
+      state.manualFeedback = '';
+      renderManualForm();
+      return;
+    }
+
+    const submitBtn = e.target.closest('[data-manual-submit]');
+    if (submitBtn && state.manualDraft) {
+      const mode = submitBtn.dataset.manualSubmit;
+      const raw = buildDiscRawFromDraft(state.manualDraft);
+      const norm = normalizeDisc(raw, CONFIG);
+      addDiscWithDedupe(norm, false);
+      if (mode === 'next') {
+        const nextSlot = (state.manualDraft.slot % 6) + 1;
+        const setLabel = getSetName(norm.setId) || t('common.unknownSet');
+        state.manualFeedback = t('drawer.addedToast', {
+          set: setLabel,
+          slot: norm.slot,
+          level: norm.level,
+        });
+        state.manualDraft = createDefaultManualDraft({
+          setId: state.manualDraft.setId,
+          slot: nextSlot,
+        });
+      } else {
+        state.showManualForm = false;
+        state.manualFeedback = '';
+        state.manualDraft = null;
+      }
+      persistAndRender();
+      return;
+    }
+
+    handleKioskClick(state.manualDraft, e.target, () => {
+      state.manualFeedback = '';
+      renderManualForm();
+    });
+  });
+  manualFormBox.addEventListener('change', (e) => {
+    handleKioskChange(state.manualDraft, e.target, () => {
+      state.manualFeedback = '';
+      renderManualForm();
+    });
+  });
+  manualFormBox.addEventListener('input', (e) => {
+    handleKioskInput(state.manualDraft, e.target);
   });
 
   document.getElementById('slot-tabs').addEventListener('click', (e) => {
@@ -2155,8 +2613,29 @@ function bindEvents() {
     renderDiscList();
   });
 
-  // 盤庫操作委派（展開編輯、刪除、重新掃描、已裝備互斥切換、儲存編輯）
-  document.getElementById('disc-list').addEventListener('click', (e) => {
+  // 盤庫操作委派（展開編輯、刪除、重新掃描、已裝備互斥切換、點菜機編輯與原圖預覽）
+  const discListEl = document.getElementById('disc-list');
+  const rerenderExpandedEditor = (editorEl, discId) => {
+    const disc = state.discs.find((d) => d.id === discId);
+    if (!disc || !editorEl || !state.editDraft) return;
+    const issues = disc.validation?.fieldIssues || {};
+    const previewUrl = getSessionPreviewUrl(disc.id);
+    editorEl.innerHTML = renderDiscKioskHtml(state.editDraft, {
+      mode: 'edit',
+      disc,
+      issues,
+      previewUrl,
+    });
+  };
+
+  discListEl.addEventListener('click', (e) => {
+    const zoomBtn = e.target.closest('[data-zoom-src]');
+    if (zoomBtn) {
+      e.stopPropagation();
+      openSourceImageLightbox(zoomBtn.dataset.zoomSrc);
+      return;
+    }
+
     const rescanPickBtn = e.target.closest('[data-rescan-pick]');
     if (rescanPickBtn) {
       e.stopPropagation();
@@ -2181,9 +2660,13 @@ function bindEvents() {
     if (delBtn) {
       e.stopPropagation();
       const id = delBtn.dataset.deleteDisc;
-      sessionFiles.delete(id);
+      deleteSessionFile(id);
       state.discs = state.discs.filter((d) => d.id !== id);
-      if (state.expandedId === id) state.expandedId = null;
+      if (state.expandedId === id) {
+        state.expandedId = null;
+        state.editDraft = null;
+        state.editDraftDiscId = null;
+      }
       persistAndRender();
       return;
     }
@@ -2206,18 +2689,11 @@ function bindEvents() {
       return;
     }
 
-    const clearSubBtn = e.target.closest('[data-clear-sub]');
-    if (clearSubBtn) {
-      const editor = clearSubBtn.closest('.disc-editor');
-      const idx = clearSubBtn.dataset.clearSub;
-      editor.querySelector(`[data-sub-type="${idx}"]`).value = '';
-      applySubstatInputBounds(editor.querySelector(`[data-sub-val="${idx}"]`), '');
-      return;
-    }
-
     const cancelBtn = e.target.closest('[data-cancel-edit]');
     if (cancelBtn) {
       state.expandedId = null;
+      state.editDraft = null;
+      state.editDraftDiscId = null;
       renderDiscList();
       return;
     }
@@ -2225,79 +2701,59 @@ function bindEvents() {
     const saveBtn = e.target.closest('[data-save-disc]');
     if (saveBtn) {
       const id = saveBtn.dataset.saveDisc;
-      const editor = saveBtn.closest('.disc-editor');
       const idx = state.discs.findIndex((d) => d.id === id);
       if (idx === -1) return;
       const orig = state.discs[idx];
-
-      const substats = [];
-      for (let i = 0; i < 4; i += 1) {
-        const t = editor.querySelector(`[data-sub-type="${i}"]`).value;
-        const v = Number(editor.querySelector(`[data-sub-val="${i}"]`).value);
-        if (t && Number.isFinite(v) && v > 0) {
-          substats.push({ type: t, value: v });
-        }
-      }
-
-      const updatedRaw = {
-        ...orig,
-        isDisc: true,
-        setId: editor.querySelector('[data-field="setId"]').value,
-        slot: Number(editor.querySelector('[data-field="slot"]').value),
-        level: Number(editor.querySelector('[data-field="level"]').value),
-        mainStat: {
-          type: editor.querySelector('[data-field="mainType"]').value,
-          value: Number(editor.querySelector('[data-field="mainValue"]').value),
-        },
-        substats,
-        note: '',
-      };
+      const draft = state.editDraftDiscId === id && state.editDraft ? state.editDraft : createEditDraftFromDisc(orig);
+      const updatedRaw = buildDiscRawFromDraft(draft, orig);
 
       state.discs[idx] = normalizeDisc(updatedRaw, CONFIG);
       state.expandedId = null;
+      state.editDraft = null;
+      state.editDraftDiscId = null;
       persistAndRender();
       return;
+    }
+
+    const editorEl = e.target.closest('.disc-editor');
+    if (editorEl) {
+      const id = editorEl.dataset.editorId;
+      const disc = state.discs.find((d) => d.id === id);
+      if (disc) {
+        const draft = ensureEditDraft(disc);
+        if (handleKioskClick(draft, e.target, () => rerenderExpandedEditor(editorEl, id))) {
+          return;
+        }
+      }
     }
 
     const header = e.target.closest('[data-toggle-disc]');
     if (header) {
       const id = header.dataset.toggleDisc;
-      state.expandedId = state.expandedId === id ? null : id;
+      const nextExpanded = state.expandedId === id ? null : id;
+      state.expandedId = nextExpanded;
+      state.editDraft = null;
+      state.editDraftDiscId = null;
       renderDiscList();
     }
   });
 
-  // 槽位切換時更新編輯器主詞條清單；副詞條類型/數值單跳步進連動
-  const discListEl = document.getElementById('disc-list');
   discListEl.addEventListener('input', (e) => {
-    if (e.target.matches('[data-sub-val]')) {
-      const editor = e.target.closest('.disc-editor');
-      const idx = e.target.dataset.subVal;
-      const typeSel = editor?.querySelector(`[data-sub-type="${idx}"]`);
-      snapSubstatInputValue(e.target, typeSel?.value, { onlyFloatNoise: true });
-    }
+    const editorEl = e.target.closest('.disc-editor');
+    if (!editorEl) return;
+    const id = editorEl.dataset.editorId;
+    const disc = state.discs.find((d) => d.id === id);
+    if (!disc) return;
+    handleKioskInput(ensureEditDraft(disc), e.target);
   });
+
   discListEl.addEventListener('change', (e) => {
-    if (e.target.matches('[data-field="slot"]')) {
-      const editor = e.target.closest('.disc-editor');
-      const slot = Number(e.target.value);
-      const mainSel = editor.querySelector('[data-field="mainType"]');
-      const mainVal = editor.querySelector('[data-field="mainValue"]');
-      const allowed = CONFIG.slotMainStats[String(slot)].allowed;
-      mainSel.innerHTML = buildMainStatOptionsHtml(slot, allowed[0]);
-      const defVal = CONFIG.slotMainStats[String(slot)].s15Values[allowed[0]];
-      if (defVal !== undefined) mainVal.value = String(defVal);
-    } else if (e.target.matches('[data-sub-type]')) {
-      const editor = e.target.closest('.disc-editor');
-      const idx = e.target.dataset.subType;
-      const valInput = editor?.querySelector(`[data-sub-val="${idx}"]`);
-      applySubstatInputBounds(valInput, e.target.value, { snapDefault: true });
-    } else if (e.target.matches('[data-sub-val]')) {
-      const editor = e.target.closest('.disc-editor');
-      const idx = e.target.dataset.subVal;
-      const typeSel = editor?.querySelector(`[data-sub-type="${idx}"]`);
-      snapSubstatInputValue(e.target, typeSel?.value);
-    }
+    const editorEl = e.target.closest('.disc-editor');
+    if (!editorEl) return;
+    const id = editorEl.dataset.editorId;
+    const disc = state.discs.find((d) => d.id === id);
+    if (!disc) return;
+    handleKioskChange(ensureEditDraft(disc), e.target, () => rerenderExpandedEditor(editorEl, id));
   });
 
   rescanFileInput = document.createElement('input');
@@ -2401,10 +2857,12 @@ function bindEvents() {
 
   document.getElementById('btn-clear-all').addEventListener('click', () => {
     if (!window.confirm(t('dialog.clearConfirm'))) return;
-    sessionFiles.clear();
+    clearSessionFiles();
     state.discs = [];
     state.duplicateQueue = [];
     state.expandedId = null;
+    state.editDraft = null;
+    state.editDraftDiscId = null;
     persistAndRender();
   });
 

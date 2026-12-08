@@ -408,3 +408,53 @@ test('缺少等級文字：預設 +15 並記錄 OCR_PARSE_LEVEL_DEFAULTED 雙軌
     'parseNoteItems 應含 OCR_PARSE_LEVEL_DEFAULTED'
   );
 });
+
+test('HoYoLAB 網頁版卡片（繁／簡中）：基礎屬性/隨機屬性標題與橫向多詞條膠囊拆解', () => {
+  const ocrItems = [
+    { text: '啄木鳥電音[2]', mean: 0.96, box: box(80, 18, 220, 42) },
+    { text: 'Lv.15', mean: 0.96, box: box(80, 46, 130, 68) },
+    { text: '基礎屬性', mean: 0.96, box: box(16, 94, 96, 116) },
+    { text: '攻擊力 316', mean: 0.97, box: box(24, 128, 130, 152) },
+    { text: '隨機屬性', mean: 0.96, box: box(16, 174, 96, 196) },
+    { text: '生命值 112', mean: 0.96, box: box(24, 208, 120, 232) },
+    { text: '防禦力 14.4%', mean: 0.96, box: box(142, 208, 258, 232) },
+    { text: '暴擊率 4.8%', mean: 0.96, box: box(280, 208, 390, 232) },
+    { text: '防禦力 30', mean: 0.96, box: box(24, 246, 110, 270) },
+  ];
+
+  const res = parseOcrBoxesToDisc(ocrItems, CONFIG);
+  assert.equal(res.validation.status, 'ok');
+  assert.equal(res.disc.setId, '31000');
+  assert.equal(res.disc.slot, 2);
+  assert.equal(res.disc.level, 15);
+  assert.deepEqual(res.disc.mainStat, { type: 'atk_flat', value: 316 });
+  assert.equal(res.disc.substats.length, 4);
+  assert.deepEqual(
+    res.disc.substats.map((s) => [s.type, s.value]),
+    [
+      ['hp_flat', 112],
+      ['def_pct', 14.4],
+      ['crit_rate', 4.8],
+      ['def_flat', 30],
+    ]
+  );
+
+  // Simplified Chinese HoYoLAB headers ("基础属性" / "随机属性") also parse cleanly.
+  const scItems = [
+    { text: '荆棘玫瑰[4]', mean: 0.95, box: box(80, 18, 220, 42) },
+    { text: 'Lv.15', mean: 0.96, box: box(80, 46, 130, 68) },
+    { text: '基础属性', mean: 0.95, box: box(16, 94, 96, 116) },
+    { text: '暴击率 24%', mean: 0.96, box: box(24, 128, 130, 152) },
+    { text: '随机属性', mean: 0.95, box: box(16, 174, 96, 196) },
+    { text: '防御力 9.6%', mean: 0.96, box: box(24, 208, 120, 232) },
+    { text: '暴击伤害 14.4%', mean: 0.96, box: box(142, 208, 268, 232) },
+    { text: '防御力 15', mean: 0.96, box: box(280, 208, 370, 232) },
+    { text: '穿透值 18', mean: 0.96, box: box(24, 246, 110, 270) },
+  ];
+  const scRes = parseOcrBoxesToDisc(scItems, CONFIG);
+  assert.equal(scRes.validation.status, 'ok');
+  assert.equal(scRes.disc.setId, '34200');
+  assert.equal(scRes.disc.slot, 4);
+  assert.equal(scRes.disc.mainStat.type, 'crit_rate');
+  assert.equal(scRes.disc.substats.length, 4);
+});

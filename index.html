@@ -201,9 +201,15 @@
           <span data-i18n="drawer.importTitle">截圖匯入與快速建盤</span>
           <button id="btn-toggle-manual" class="btn btn-sm btn-primary" type="button" data-i18n="drawer.manualAdd">＋ 手動新增</button>
         </h2>
+        <div id="ocr-nonzh-lead" class="ocr-nonzh-lead hidden" role="note">
+          <span data-i18n="ocr.nonZhLead">目前介面非中文語系：本地 OCR 僅支援繁／簡體中文截圖，建議直接使用「手動新增」點菜機快速建盤。</span>
+          <button id="btn-nonzh-open-manual" class="btn btn-sm btn-primary" type="button" data-i18n="drawer.manualAdd">＋ 手動新增</button>
+        </div>
+        <div id="manual-form-box" class="manual-modal hidden"></div>
         <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="拖曳或貼上驅動盤截圖" data-i18n-aria="ocr.dropzoneAria">
           <p data-i18n-html="ocr.dropzoneMain"><strong>拖曳多張驅動盤截圖至此</strong>，或點擊選檔</p>
           <p class="hint" data-i18n-html="ocr.dropzoneHint">支援全頁 <code>Ctrl+V</code> 連貼｜瀏覽器本地 OCR（免 API Key、圖片不上傳）；首次辨識將自動下載約 15 MB 模型並快取於瀏覽器</p>
+          <p class="hint hint-scope" data-i18n="ocr.scopeNote">本地 OCR 僅支援繁／簡體中文之遊戲內單盤截圖（及繁／簡中 HoYoLAB 網頁單盤卡片）；不支援其他語系截圖或多盤總覽圖。</p>
           <p class="hint hint-warn" data-i18n-html="ocr.dropzoneWarn">※ 建議首次匯入圖片時先傳 <strong>1 張</strong>待模型初始化並辨識完成，再批次匯入大量截圖，避免瀏覽器暫時無回應。</p>
           <input id="input-ocr-files" type="file" accept="image/png,image/jpeg,image/webp" multiple class="hidden">
         </div>
@@ -218,7 +224,6 @@
         </div>
         <div id="ocr-status-list" class="ocr-status-list"></div>
         <div id="dup-banner-container"></div>
-        <div id="manual-form-box" class="manual-modal hidden"></div>
       </section>
 
       <section class="card drawer-card">
@@ -232,6 +237,13 @@
           <button id="btn-clear-all" class="btn btn-sm btn-danger" type="button" data-i18n="drawer.clearAll">清空盤庫</button>
         </div>
       </section>
+    </div>
+  </dialog>
+
+  <dialog id="ocr-image-lightbox" class="image-lightbox" aria-label="原截圖對照（點擊放大）" data-i18n-aria="ocr.sourceImageTitle">
+    <div class="image-lightbox-inner">
+      <button id="btn-close-lightbox" class="btn btn-sm image-lightbox-close" type="button" data-i18n="ocr.sourceImageZoomClose">關閉預覽</button>
+      <img id="ocr-lightbox-img" src="" alt="">
     </div>
   </dialog>
 

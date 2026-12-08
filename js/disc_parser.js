@@ -23,6 +23,7 @@ const S2T_CHAR_MAP = {
   静: '靜',
   听: '聽',
   随: '隨',
+  机: '機',
   云: '雲',
   岿: '巋',
   晓: '曉',
@@ -426,7 +427,7 @@ function matchDiscSetFromRows(topRows, config) {
       // CJK 候選維持 2 字門檻；非 CJK（多語別名）需 4 字元以上避免短雜訊誤配。
       const minLen = /[\u4e00-\u9fff]/.test(cand) ? 2 : 4;
       if (cand.length < minLen) continue;
-      if (/^(?:主屬性|副屬性|驅動盤|已裝備|待確認)/.test(cand)) continue;
+      if (/^(?:主屬性|副屬性|基礎屬性|隨機屬性|驅動盤|已裝備|待確認)/.test(cand)) continue;
 
       for (const s of config.discSets) {
         const names = [s.name, ...(s.aliases || [])]
@@ -657,6 +658,50 @@ function parseStatRow(row, context = {}) {
     hasDot: rowNum.hasDot,
     rawRowText: rowNum.rawRowText,
   };
+}
+
+/**
+ * Isolated fallback for horizontal multi-stat rows (e.g. HoYoLAB web pill cards
+ * where 2-3 substats share one visual line). Triggers only when >= 2 high-confidence
+ * Chinese stat+value pairs are extracted cleanly from the same row.
+ */
+function parseMultiStatRow(row, context = {}) {
+  const text = (row?.text || '').trim();
+  if (!text || /Lv\.?|件套/i.test(text)) return null;
+
+  const pairRe = /([^\d%]+?)\s*(?:([+十]\s*[1-5])\s*)?([0-9][0-9,]*(?:\.[0-9]+)?)\s*(%)?/g;
+  const results = [];
+  let match;
+
+  while ((match = pairRe.exec(text)) !== null) {
+    const rawName = match[1].trim();
+    const plusRaw = match[2] || '';
+    const rawNumStr = match[3].replace(/,/g, '');
+    const numValue = Number(rawNumStr);
+    if (!rawName || !Number.isFinite(numValue) || numValue <= 0) continue;
+
+    const plusCount = plusRaw ? Number(plusRaw.replace(/[+十\s]/g, '')) : null;
+    const hasPct = Boolean(match[4]);
+    const hasDot = rawNumStr.includes('.');
+    const matched = matchStatName(rawName, {
+      ...context,
+      plusCount,
+      numValue,
+      hasPct,
+    });
+    if (!matched || matched.score < 0.85) continue;
+
+    results.push({
+      ...matched,
+      plusCount,
+      numValue,
+      hasPct,
+      hasDot,
+      rawRowText: match[0].trim(),
+    });
+  }
+
+  return results.length >= 2 ? results : null;
 }
 
 const UNAMBIGUOUS_SUBSTAT_TYPES = new Set(['pen_flat', 'anomaly_prof', 'crit_rate', 'crit_dmg']);
@@ -928,9 +973,9 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
 
   for (let i = 0; i < rows.length; i += 1) {
     const t = rows[i].text.replace(/\s+/g, '');
-    if (mainHeaderIdx === -1 && /^主屬性/.test(t)) {
+    if (mainHeaderIdx === -1 && /^(?:主屬性|基礎屬性)/.test(t)) {
       mainHeaderIdx = i;
-    } else if (subHeaderIdx === -1 && /^副屬性/.test(t)) {
+    } else if (subHeaderIdx === -1 && /^(?:副屬性|隨機屬性)/.test(t)) {
       subHeaderIdx = i;
     } else if (/^(?:[24二四]件套|套裝效果)/.test(t)) {
       setEffectIdx = i;
@@ -971,11 +1016,11 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
 
   for (let i = 0; i < statStopIdx; i += 1) {
     const compact = rows[i].text.replace(/\s+/g, '');
-    if (/^主屬性/.test(compact)) {
+    if (/^(?:主屬性|基礎屬性)/.test(compact)) {
       section = 'main';
       continue;
     }
-    if (/^副屬性/.test(compact)) {
+    if (/^(?:副屬性|隨機屬性)/.test(compact)) {
       section = 'sub';
       continue;
     }
@@ -984,9 +1029,31 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
       continue;
     }
 
+    const rowNum = parseRowNumber(rows[i]);
     let parsed = parseStatRow(rows[i], { section, existingTypes: existingSubTypes });
+    const shouldTryMulti = !parsed || (rowNum && /\d/.test(rowNum.leftPart));
+    if (shouldTryMulti) {
+      const multiParsed = parseMultiStatRow(rows[i], { section, existingTypes: existingSubTypes });
+      if (multiParsed) {
+        for (const item of multiParsed) {
+          if (section === 'sub') {
+            if (subParsedList.length < 4) {
+              subParsedList.push(item);
+              if (item.fixedType) existingSubTypes.add(item.fixedType);
+            }
+          } else if (!mainParsed && !isLikelySubstatNotMain(item, slot, level, config)) {
+            mainParsed = item;
+          } else if (subParsedList.length < 4) {
+            subParsedList.push(item);
+            if (item.fixedType) existingSubTypes.add(item.fixedType);
+          }
+        }
+        continue;
+      }
+    }
+
     if (!parsed && !mainParsed && (section === 'main' || (mainHeaderIdx === -1 && section === 'top'))) {
-      parsed = rescueMainStatByValue(parseRowNumber(rows[i]), slot);
+      parsed = rescueMainStatByValue(rowNum, slot);
       if (parsed) {
         pushParseNote(
           parseNotes,
