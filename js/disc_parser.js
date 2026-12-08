@@ -422,14 +422,17 @@ function matchDiscSetFromRows(topRows, config) {
     const row = topRows[rowIdx];
     const candidates = [stripSetDecorations(row.text), ...row.items.map((it) => stripSetDecorations(it.normText))];
     for (const rawCand of candidates) {
-      const cand = toTraditionalNormalized(rawCand);
-      if (!cand || cand.length < 2) continue;
+      const cand = toTraditionalNormalized(rawCand).toLowerCase();
+      if (!cand) continue;
+      // CJK 候選維持 2 字門檻；非 CJK（多語別名）需 4 字元以上避免短雜訊誤配。
+      const minLen = /[\u4e00-\u9fff]/.test(cand) ? 2 : 4;
+      if (cand.length < minLen) continue;
       if (/^(?:主屬性|副屬性|驅動盤|已裝備|待確認)/.test(cand)) continue;
 
       for (const s of config.discSets) {
         const names = [s.name, ...(s.aliases || [])]
-          .map((n) => toTraditionalNormalized(String(n)).replace(/[《》「」\[\]()（）\s·．.]/g, ''))
-          .filter((n) => n.length >= 2 && /[\u4e00-\u9fff]/.test(n));
+          .map((n) => toTraditionalNormalized(String(n)).toLowerCase().replace(/[《》「」\[\]()（）\s·．.]/g, ''))
+          .filter((n) => n.length >= (/[\u4e00-\u9fff]/.test(n) ? 2 : 4));
 
         for (const target of names) {
           let score = 0;
@@ -659,7 +662,13 @@ function parseStatRow(row, context = {}) {
 
 const UNAMBIGUOUS_SUBSTAT_TYPES = new Set(['pen_flat', 'anomaly_prof', 'crit_rate', 'crit_dmg']);
 
-function rescueMissingNumberSubstatRow(row, config, parseNotes, existingTypes) {
+/** 向後相容雙軌：保留 parseNotes 中文字串，同時平行記錄結構化訊息。 */
+function pushParseNote(parseNotes, parseNoteItems, text, code, params = {}) {
+  parseNotes.push(text);
+  parseNoteItems.push({ code, params });
+}
+
+function rescueMissingNumberSubstatRow(row, config, parseNotes, parseNoteItems, existingTypes) {
   const raw = (row?.text || '').replace(/[\s·•/|>,;。`'"~\\]+$/, '').trim();
   if (!raw) return null;
   if (parseRowNumber({ text: raw })) return null;
@@ -688,9 +697,21 @@ function rescueMissingNumberSubstatRow(row, config, parseNotes, existingTypes) {
   const label = config?.stats?.[matched.fixedType]?.label || matched.label || matched.fixedType;
 
   if (plusCount !== null) {
-    parseNotes.push(`「${label} +${plusCount}」右側數值漏檢，自動補值 ${value}${suffix}`);
+    pushParseNote(
+      parseNotes,
+      parseNoteItems,
+      `「${label} +${plusCount}」右側數值漏檢，自動補值 ${value}${suffix}`,
+      'OCR_PARSE_VALUE_MISSING',
+      { statType: matched.fixedType, count: plusCount, value, suffix }
+    );
   } else {
-    parseNotes.push(`「${label}」右側單字漏檢，依未強化自動補 1 跳（${value}${suffix}）`);
+    pushParseNote(
+      parseNotes,
+      parseNoteItems,
+      `「${label}」右側單字漏檢，依未強化自動補 1 跳（${value}${suffix}）`,
+      'OCR_PARSE_SINGLE_MISSING',
+      { statType: matched.fixedType, value, suffix }
+    );
   }
 
   return {
@@ -824,7 +845,7 @@ function minRollDistance(value, step) {
   return best;
 }
 
-function resolveSubstatTypeAndValue(parsed, config, parseNotes) {
+function resolveSubstatTypeAndValue(parsed, config, parseNotes, parseNoteItems) {
   let statType = parsed.fixedType;
   let value = parsed.numValue;
   const sRolls = config?.substatRolls?.S || {};
@@ -860,7 +881,13 @@ function resolveSubstatTypeAndValue(parsed, config, parseNotes) {
       if (Math.abs(value - expected) > Math.max(stepTol, 0.1)) {
         const label = config?.stats?.[statType]?.label || parsed.label || statType;
         const suffix = config?.stats?.[statType]?.isPct ? '%' : '';
-        parseNotes.push(`依 +${parsed.plusCount} 校正「${label}」：${value}${suffix} → ${expected}${suffix}`);
+        pushParseNote(
+          parseNotes,
+          parseNoteItems,
+          `依 +${parsed.plusCount} 校正「${label}」：${value}${suffix} → ${expected}${suffix}`,
+          'OCR_PARSE_CORRECTED',
+          { statType, count: parsed.plusCount, value, expected, suffix }
+        );
         value = expected;
       }
     }
@@ -878,6 +905,7 @@ function resolveSubstatTypeAndValue(parsed, config, parseNotes) {
 export function parseOcrBoxesToDisc(ocrItems, config) {
   const rows = clusterIntoRows(ocrItems);
   const parseNotes = [];
+  const parseNoteItems = [];
 
   if (rows.length === 0) {
     const emptyDisc = normalizeDisc({ isDisc: false, source: 'ocr', ocrRawRows: [] }, config);
@@ -888,6 +916,7 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
       validation,
       isDriveDisc: false,
       parseNotes: ['未偵測到任何文字'],
+      parseNoteItems: [{ code: 'OCR_PARSE_NO_TEXT', params: {} }],
       rawLineCount: 0,
       ocrRawRows: [],
     };
@@ -950,11 +979,17 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
     if (!parsed && !mainParsed && (section === 'main' || (mainHeaderIdx === -1 && section === 'top'))) {
       parsed = rescueMainStatByValue(parseRowNumber(rows[i]), slot);
       if (parsed) {
-        parseNotes.push(`主詞條左欄缺字，依 ${slot ? `${slot}號位` : ''}數值 ${parsed.numValue}${parsed.hasPct ? '%' : ''} 救回`);
+        pushParseNote(
+          parseNotes,
+          parseNoteItems,
+          `主詞條左欄缺字，依 ${slot ? `${slot}號位` : ''}數值 ${parsed.numValue}${parsed.hasPct ? '%' : ''} 救回`,
+          'OCR_PARSE_MAIN_RESCUE',
+          { slotText: slot ?? null, value: parsed.numValue, pct: parsed.hasPct ? '%' : '' }
+        );
       }
     }
     if (!parsed && section === 'sub') {
-      parsed = rescueMissingNumberSubstatRow(rows[i], config, parseNotes, existingSubTypes);
+      parsed = rescueMissingNumberSubstatRow(rows[i], config, parseNotes, parseNoteItems, existingSubTypes);
     }
     if (!parsed) continue;
 
@@ -996,17 +1031,17 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
   if (!slot && mainStat) {
     if (mainStat.type === 'hp_flat') {
       slot = 1;
-      parseNotes.push('依主詞條「固定生命值」自動推斷為 1 號位');
+      pushParseNote(parseNotes, parseNoteItems, '依主詞條「固定生命值」自動推斷為 1 號位', 'OCR_PARSE_SLOT_INFERRED', { statType: 'hp_flat', slotText: 1 });
     } else if (mainStat.type === 'atk_flat') {
       slot = 2;
-      parseNotes.push('依主詞條「固定攻擊力」自動推斷為 2 號位');
+      pushParseNote(parseNotes, parseNoteItems, '依主詞條「固定攻擊力」自動推斷為 2 號位', 'OCR_PARSE_SLOT_INFERRED', { statType: 'atk_flat', slotText: 2 });
     } else if (mainStat.type === 'def_flat') {
       slot = 3;
-      parseNotes.push('依主詞條「固定防禦力」自動推斷為 3 號位');
+      pushParseNote(parseNotes, parseNoteItems, '依主詞條「固定防禦力」自動推斷為 3 號位', 'OCR_PARSE_SLOT_INFERRED', { statType: 'def_flat', slotText: 3 });
     }
   }
 
-  const substats = subParsedList.map((sp) => resolveSubstatTypeAndValue(sp, config, parseNotes)).filter((s) => s.type);
+  const substats = subParsedList.map((sp) => resolveSubstatTypeAndValue(sp, config, parseNotes, parseNoteItems)).filter((s) => s.type);
 
   const hasAnyStructure = Boolean(setObj || slot || mainStat);
   const isDriveDisc = hasAnyStructure && substats.length > 0;
@@ -1034,6 +1069,7 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
     validation,
     isDriveDisc,
     parseNotes,
+    parseNoteItems,
     rawLineCount: rows.length,
     ocrRawRows,
   };

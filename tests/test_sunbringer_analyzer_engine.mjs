@@ -1220,3 +1220,45 @@ test('純函式不變量：計算前後 buildEval 完全一致', () => {
   computeEffectiveSubstats(ev, CONFIG);
   assert.equal(JSON.stringify(ev), before);
 });
+
+test('雙軌結構化訊息：findTopBuilds 的 reasonMsg 與既有中文 reason 共存', () => {
+  const discs = makeStandardSet({ set4Id: '34300', set2Id: '31000' });
+  const dup = findTopBuilds(discs, { weaponId: '14160', set4Id: '34300', set2Id: '34300' }, CONFIG, 3);
+  assert.equal(dup.ok, false);
+  assert.equal(dup.reasonCode, 'DUPLICATE_SET');
+  assert.ok(dup.reason, '中文 reason 保留');
+  assert.deepEqual(dup.reasonMsg, { code: 'ENGINE_DUPLICATE_SET', params: { setId: '34300' } });
+});
+
+test('雙軌結構化訊息：computeSwapSubstatTargets 缺基準時回 MISSING_BASELINE', () => {
+  const discs = makeStandardSet({ set4Id: '34300', set2Id: '31000' });
+  const res = computeSwapSubstatTargets(
+    discs,
+    { weaponId: '14160', set4Id: '34200', set2Id: 'auto' },
+    null,
+    CONFIG
+  );
+  assert.equal(res.ok, false);
+  assert.ok(res.reason, '中文 reason 保留');
+  assert.deepEqual(res.reasonMsg, { code: 'ENGINE_MISSING_BASELINE', params: {} });
+});
+
+test('雙軌結構化訊息：analyzeUpgradePriorities 的 summaryMsg/reasonMsg/currentSubstatItems', () => {
+  const discs = makeStandardSet({ set4Id: '34300', set2Id: '31000' });
+  const ev = evaluateBuild(discs, OPTIONS_14160, CONFIG);
+  const diag = analyzeUpgradePriorities(ev, OPTIONS_14160, CONFIG);
+  assert.equal(diag.ok, true);
+  assert.ok(diag.summaryText, '中文 summaryText 保留');
+  assert.ok(diag.summaryMsg && diag.summaryMsg.code.startsWith('ENGINE_UPGRADE_SUMMARY_'));
+  assert.ok(Array.isArray(diag.slots) && diag.slots.length === 6);
+  for (const s of diag.slots) {
+    assert.ok(s.reasonText, '中文 reasonText 保留');
+    assert.ok(s.reasonMsg && s.reasonMsg.code.startsWith('ENGINE_UPGRADE_'), `slot ${s.slot} 缺 reasonMsg`);
+    assert.ok(Array.isArray(s.currentSubstatItems), `slot ${s.slot} 缺 currentSubstatItems`);
+    assert.ok(s.currentSubstatSummary !== undefined);
+    for (const item of s.currentSubstatItems) {
+      assert.ok(typeof item.type === 'string' && item.type);
+      assert.ok(Number.isFinite(item.rolls));
+    }
+  }
+});

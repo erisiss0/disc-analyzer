@@ -89,6 +89,17 @@ const AMBIGUOUS_BASE_STATS = {
   'def': ['def_flat', 'def_pct'],
 };
 
+/** 向後相容雙軌：保留中文字串，同時平行記錄結構化訊息供 i18n 轉譯。 */
+function pushWarning(warnings, warningItems, text, code, params = {}) {
+  warnings.push(text);
+  warningItems.push({ code, params });
+}
+
+function pushNotice(notices, noticeItems, text, code, params = {}) {
+  notices.push(text);
+  noticeItems.push({ code, params });
+}
+
 /**
  * 將原始詞條名稱與百分比旗標正規化為標準 key。
  * @param {string} rawType
@@ -256,6 +267,8 @@ export function normalizeDisc(raw, config) {
 export function validateDisc(disc, config) {
   const warnings = [];
   const notices = [];
+  const warningItems = [];
+  const noticeItems = [];
   const fieldIssues = {
     set: false,
     slot: false,
@@ -270,6 +283,8 @@ export function validateDisc(disc, config) {
       isMaxLevel: false,
       warnings: ['非驅動盤截圖或無法辨識為驅動盤'],
       notices: [],
+      warningItems: [{ code: 'VALIDATOR_NOT_DISC', params: {} }],
+      noticeItems: [],
       fieldIssues,
       totalRolls: null,
       substatRolls: [],
@@ -283,29 +298,29 @@ export function validateDisc(disc, config) {
   if (!setObj) {
     missingCritical = true;
     fieldIssues.set = true;
-    warnings.push('缺少或無法對應驅動盤套裝（須為 32 套白名單之一）');
+    pushWarning(warnings, warningItems, '缺少或無法對應驅動盤套裝（須為 32 套白名單之一）', 'VALIDATOR_MISSING_SET');
   }
   if (!Number.isInteger(disc.slot) || disc.slot < 1 || disc.slot > 6) {
     missingCritical = true;
     fieldIssues.slot = true;
-    warnings.push('缺少或無效的槽位（須為 1～6 號位）');
+    pushWarning(warnings, warningItems, '缺少或無效的槽位（須為 1～6 號位）', 'VALIDATOR_MISSING_SLOT');
   }
   if (!Number.isInteger(disc.level) || disc.level < 0 || disc.level > maxLevel) {
     missingCritical = true;
     fieldIssues.level = true;
-    warnings.push(`缺少或無效的強化等級（須為 0～${maxLevel}）`);
+    pushWarning(warnings, warningItems, `缺少或無效的強化等級（須為 0～${maxLevel}）`, 'VALIDATOR_MISSING_LEVEL', { max: maxLevel });
   }
   if (!disc.mainStat?.type || !config?.stats?.[disc.mainStat.type] || !Number.isFinite(disc.mainStat.value) || disc.mainStat.value <= 0) {
     missingCritical = true;
     fieldIssues.mainStat = true;
-    warnings.push('缺少主詞條類型或數值');
+    pushWarning(warnings, warningItems, '缺少主詞條類型或數值', 'VALIDATOR_MISSING_MAIN');
   }
   if (!Array.isArray(disc.substats) || disc.substats.length === 0) {
     if (disc.source === 'ocr') {
       missingCritical = true;
-      warnings.push('缺少副詞條資料');
+      pushWarning(warnings, warningItems, '缺少副詞條資料', 'VALIDATOR_MISSING_SUBS');
     } else {
-      notices.push('未填寫副詞條（以 0 副詞條參與計算）');
+      pushNotice(notices, noticeItems, '未填寫副詞條（以 0 副詞條參與計算）', 'VALIDATOR_EMPTY_SUBS');
     }
   }
 
@@ -315,6 +330,8 @@ export function validateDisc(disc, config) {
       isMaxLevel: false,
       warnings,
       notices,
+      warningItems,
+      noticeItems,
       fieldIssues,
       totalRolls: null,
       substatRolls: [],
@@ -323,30 +340,48 @@ export function validateDisc(disc, config) {
 
   const isMaxLevel = disc.level === maxLevel;
   if (!isMaxLevel) {
-    notices.push(`未滿級（+${disc.level}）`);
+    pushNotice(notices, noticeItems, `未滿級（+${disc.level}）`, 'VALIDATOR_NOT_MAX_LEVEL', { level: disc.level });
   }
 
   // 主詞條槽位合法性與 S+15 白名單檢查
   const slotRule = config.slotMainStats?.[String(disc.slot)];
   if (!slotRule || !slotRule.allowed.includes(disc.mainStat.type)) {
     fieldIssues.mainStat = true;
-    warnings.push(`${disc.slot} 號位不支援主詞條「${config.stats[disc.mainStat.type]?.label || disc.mainStat.type}」`);
+    pushWarning(
+      warnings,
+      warningItems,
+      `${disc.slot} 號位不支援主詞條「${config.stats[disc.mainStat.type]?.label || disc.mainStat.type}」`,
+      'VALIDATOR_SLOT_NOT_ALLOWED',
+      { slot: disc.slot, statType: disc.mainStat.type }
+    );
   } else if (disc.rank === 'S' && disc.level === 15) {
     const expectedMain = slotRule.s15Values?.[disc.mainStat.type];
     const mainTol = config.validation?.mainStatTolerance ?? 0.1;
     if (Number.isFinite(expectedMain) && Math.abs(disc.mainStat.value - expectedMain) > mainTol) {
       fieldIssues.mainStat = true;
       const suffix = config.stats[disc.mainStat.type]?.isPct ? '%' : '';
-      warnings.push(`S+15 ${disc.slot} 號位主詞條數值異常（應為 ${expectedMain}${suffix}，實為 ${disc.mainStat.value}${suffix}）`);
+      pushWarning(
+        warnings,
+        warningItems,
+        `S+15 ${disc.slot} 號位主詞條數值異常（應為 ${expectedMain}${suffix}，實為 ${disc.mainStat.value}${suffix}）`,
+        'VALIDATOR_S15_MAIN_ABNORMAL',
+        { slot: disc.slot, expected: expectedMain, suffix, actual: disc.mainStat.value }
+      );
     }
   }
 
   // 副詞條檢查
   const maxSubstats = config.validation?.maxSubstatsCount ?? 4;
   if (disc.substats.length > maxSubstats) {
-    warnings.push(`副詞條數量超過 ${maxSubstats} 條`);
+    pushWarning(warnings, warningItems, `副詞條數量超過 ${maxSubstats} 條`, 'VALIDATOR_TOO_MANY_SUBS', { max: maxSubstats });
   } else if (disc.rank === 'S' && disc.level === 15 && disc.source === 'ocr' && disc.substats.length < maxSubstats) {
-    warnings.push(`S+15 驅動盤應有 ${maxSubstats} 條副詞條，目前僅辨識到 ${disc.substats.length} 條，請檢查是否漏讀`);
+    pushWarning(
+      warnings,
+      warningItems,
+      `S+15 驅動盤應有 ${maxSubstats} 條副詞條，目前僅辨識到 ${disc.substats.length} 條，請檢查是否漏讀`,
+      'VALIDATOR_S15_MISSING_SUBS',
+      { max: maxSubstats, count: disc.substats.length }
+    );
   }
 
   const rollTable = config.substatRolls?.[disc.rank] || config.substatRolls?.S || {};
@@ -365,17 +400,29 @@ export function validateDisc(disc, config) {
       allSubStepsValid = false;
       fieldIssues.substats.push(idx);
       substatRolls.push(null);
-      warnings.push(`第 ${idx + 1} 條副詞條無法辨識或數值無效`);
+      pushWarning(warnings, warningItems, `第 ${idx + 1} 條副詞條無法辨識或數值無效`, 'VALIDATOR_INVALID_SUB', { idx: idx + 1 });
       return;
     }
 
     if (sub.type === disc.mainStat.type) {
       fieldIssues.substats.push(idx);
-      warnings.push(`副詞條「${statMeta.label}」不可與主詞條完全相同`);
+      pushWarning(
+        warnings,
+        warningItems,
+        `副詞條「${statMeta.label}」不可與主詞條完全相同`,
+        'VALIDATOR_SUB_SAME_AS_MAIN',
+        { statType: sub.type }
+      );
     }
     if (seenSubTypes.has(sub.type)) {
       fieldIssues.substats.push(idx);
-      warnings.push(`副詞條「${statMeta.label}」重複出現`);
+      pushWarning(
+        warnings,
+        warningItems,
+        `副詞條「${statMeta.label}」重複出現`,
+        'VALIDATOR_SUB_DUPLICATE',
+        { statType: sub.type }
+      );
     }
     seenSubTypes.add(sub.type);
 
@@ -386,8 +433,12 @@ export function validateDisc(disc, config) {
       fieldIssues.substats.push(idx);
       substatRolls.push(null);
       const suffix = statMeta.isPct ? '%' : '';
-      warnings.push(
-        `副詞條「${statMeta.label} ${sub.value}${suffix}」非標準檔位（單跳 ${step}${suffix}，1～${maxRollsPerSub} 跳）`
+      pushWarning(
+        warnings,
+        warningItems,
+        `副詞條「${statMeta.label} ${sub.value}${suffix}」非標準檔位（單跳 ${step}${suffix}，1～${maxRollsPerSub} 跳）`,
+        'VALIDATOR_SUB_NON_STANDARD',
+        { statType: sub.type, value: sub.value, suffix, step, max: maxRollsPerSub }
       );
       return;
     }
@@ -402,16 +453,34 @@ export function validateDisc(disc, config) {
     if (disc.rank === 'S' && disc.level === 15) {
       if (disc.source === 'ocr') {
         if (totalRolls < 8 || totalRolls > 9) {
-          warnings.push(`S+15 副詞條總跳數為 ${totalRolls} 跳，不在合法區間 8～9 跳內`);
+          pushWarning(
+            warnings,
+            warningItems,
+            `S+15 副詞條總跳數為 ${totalRolls} 跳，不在合法區間 8～9 跳內`,
+            'VALIDATOR_S15_TOTAL_ROLLS',
+            { total: totalRolls }
+          );
         }
       } else {
         const maxS15 = config.validation?.s15TotalRollsRange?.[1] ?? 9;
         if (totalRolls > maxS15) {
-          warnings.push(`S+15 副詞條總跳數為 ${totalRolls} 跳，超過上限 ${maxS15} 跳`);
+          pushWarning(
+            warnings,
+            warningItems,
+            `S+15 副詞條總跳數為 ${totalRolls} 跳，超過上限 ${maxS15} 跳`,
+            'VALIDATOR_S15_TOTAL_ROLLS_OVER',
+            { total: totalRolls, max: maxS15 }
+          );
         }
       }
     } else if (totalRolls > maxTotal) {
-      warnings.push(`+${disc.level} 副詞條總跳數為 ${totalRolls} 跳，超過上限 ${maxTotal} 跳`);
+      pushWarning(
+        warnings,
+        warningItems,
+        `+${disc.level} 副詞條總跳數為 ${totalRolls} 跳，超過上限 ${maxTotal} 跳`,
+        'VALIDATOR_TOTAL_ROLLS_OVER',
+        { level: disc.level, total: totalRolls, max: maxTotal }
+      );
     }
   }
 
@@ -420,6 +489,8 @@ export function validateDisc(disc, config) {
     isMaxLevel,
     warnings,
     notices,
+    warningItems,
+    noticeItems,
     fieldIssues,
     totalRolls: allSubStepsValid ? totalRolls : null,
     substatRolls,

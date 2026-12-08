@@ -16,7 +16,7 @@ async function fetchWithCacheAndProgress(url, cacheName, label, onPartProgress) 
       const cached = await cache.match(url);
       if (cached) {
         const buf = await cached.arrayBuffer();
-        onPartProgress?.(1, 1, `${label}（快取命中）`);
+        onPartProgress?.(1, 1, `${label}（快取命中）`, { cacheHit: true });
         return buf;
       }
     } catch {
@@ -75,7 +75,7 @@ async function fetchWithCacheAndProgress(url, cacheName, label, onPartProgress) 
 /**
  * 單例懶載入 ONNX Runtime Web + esearch-ocr + PP-OCRv4 模型（約 15.1 MB，首次下載後快取於瀏覽器）。
  * @param {object} config
- * @param {(info: {phase: string, progress: number, message: string}) => void} [onProgress]
+ * @param {(info: {phase: string, progress: number, message: string, code?: string, params?: object}) => void} [onProgress]
  * @returns {Promise<object>}
  */
 export async function initLocalOcr(config, onProgress) {
@@ -83,9 +83,20 @@ export async function initLocalOcr(config, onProgress) {
 
   ocrEnginePromise = (async () => {
     const cdn = config?.ocrCdn;
-    if (!cdn) throw new Error('設定檔缺少 ocrCdn 區段');
+    if (!cdn) {
+      const err = new Error('設定檔缺少 ocrCdn 區段');
+      err.code = 'OCR_CONFIG_MISSING_CDN';
+      err.params = {};
+      throw err;
+    }
 
-    onProgress?.({ phase: 'downloading', progress: 0.02, message: '載入 ONNX Runtime Web 與 OCR 引擎...' });
+    onProgress?.({
+      phase: 'downloading',
+      progress: 0.02,
+      message: '載入 ONNX Runtime Web 與 OCR 引擎...',
+      code: 'OCR_ENGINE_LOADING',
+      params: {},
+    });
 
     const [ortMod, esearchMod] = await Promise.all([
       import(/* @vite-ignore */ cdn.ortModuleUrl),
@@ -93,7 +104,10 @@ export async function initLocalOcr(config, onProgress) {
     ]);
     const ort = ortMod.default && ortMod.InferenceSession ? ortMod : ortMod;
     if (!ort?.env?.wasm) {
-      throw new Error('ONNX Runtime Web 模組格式異常');
+      const err = new Error('ONNX Runtime Web 模組格式異常');
+      err.code = 'OCR_ENGINE_BAD_MODULE';
+      err.params = {};
+      throw err;
     }
 
     // 強制單執行緒與停用 worker proxy，確保無 COOP/COEP header 之靜態頁面不觸發 SharedArrayBuffer 錯誤
@@ -103,6 +117,8 @@ export async function initLocalOcr(config, onProgress) {
 
     const weights = { det: 0.3, rec: 0.68, dict: 0.02 };
     const partProgress = { det: 0, rec: 0, dict: 0 };
+    let lastPartKey = 'det';
+    let lastCacheHit = false;
     const emitTotal = (msg) => {
       const total =
         partProgress.det * weights.det + partProgress.rec * weights.rec + partProgress.dict * weights.dict;
@@ -110,19 +126,28 @@ export async function initLocalOcr(config, onProgress) {
         phase: 'downloading',
         progress: Math.min(0.95, total),
         message: msg,
+        code: 'OCR_MODEL_DOWNLOADING',
+        params: { partKey: lastPartKey },
+        cacheHit: lastCacheHit,
       });
     };
 
     const [detBytes, recBytes, dictBytes] = await Promise.all([
-      fetchWithCacheAndProgress(cdn.detModelUrl, cdn.cacheName, '文字偵測模型 (4.6 MB)', (loaded, total, msg) => {
+      fetchWithCacheAndProgress(cdn.detModelUrl, cdn.cacheName, '文字偵測模型 (4.6 MB)', (loaded, total, msg, meta) => {
+        lastPartKey = 'det';
+        lastCacheHit = Boolean(meta?.cacheHit);
         partProgress.det = total > 0 ? loaded / total : 0;
         emitTotal(msg);
       }),
-      fetchWithCacheAndProgress(cdn.recModelUrl, cdn.cacheName, '文字辨識模型 (10.5 MB)', (loaded, total, msg) => {
+      fetchWithCacheAndProgress(cdn.recModelUrl, cdn.cacheName, '文字辨識模型 (10.5 MB)', (loaded, total, msg, meta) => {
+        lastPartKey = 'rec';
+        lastCacheHit = Boolean(meta?.cacheHit);
         partProgress.rec = total > 0 ? loaded / total : 0;
         emitTotal(msg);
       }),
-      fetchWithCacheAndProgress(cdn.dictUrl, cdn.cacheName, '簡繁字典', (loaded, total, msg) => {
+      fetchWithCacheAndProgress(cdn.dictUrl, cdn.cacheName, '簡繁字典', (loaded, total, msg, meta) => {
+        lastPartKey = 'dict';
+        lastCacheHit = Boolean(meta?.cacheHit);
         partProgress.dict = total > 0 ? loaded / total : 0;
         emitTotal(msg);
       }),
@@ -130,7 +155,13 @@ export async function initLocalOcr(config, onProgress) {
 
     const dictText = new TextDecoder('utf-8').decode(dictBytes);
 
-    onProgress?.({ phase: 'initializing', progress: 0.97, message: '正在初始化本地 WASM 推理引擎...' });
+    onProgress?.({
+      phase: 'initializing',
+      progress: 0.97,
+      message: '正在初始化本地 WASM 推理引擎...',
+      code: 'OCR_WASM_INITIALIZING',
+      params: {},
+    });
 
     const engine = await esearchMod.init({
       ort,
@@ -139,7 +170,13 @@ export async function initLocalOcr(config, onProgress) {
       rec: { input: recBytes, decodeDic: dictText, imgh: 48 },
     });
 
-    onProgress?.({ phase: 'ready', progress: 1, message: '本地 OCR 引擎就緒' });
+    onProgress?.({
+      phase: 'ready',
+      progress: 1,
+      message: '本地 OCR 引擎就緒',
+      code: 'OCR_ENGINE_READY',
+      params: {},
+    });
     return engine;
   })().catch((err) => {
     ocrEnginePromise = null;
@@ -163,7 +200,12 @@ async function decodeImageSource(file) {
   const img = await new Promise((resolve, reject) => {
     const el = new Image();
     el.onload = () => resolve(el);
-    el.onerror = () => reject(new Error('無法讀取圖片內容'));
+    el.onerror = () => {
+      const err = new Error('無法讀取圖片內容');
+      err.code = 'OCR_IMAGE_DECODE_FAILED';
+      err.params = {};
+      reject(err);
+    };
     el.src = objUrl;
   });
   return {
@@ -369,6 +411,8 @@ export async function recognizeDiscFromFile(file, config, onProgress) {
       ocrRawRows: [],
       usedRoi: false,
       error: err?.message || String(err),
+      errorCode: err?.code || 'OCR_RECOGNIZE_FAILED',
+      errorParams: err?.params || {},
     };
   } finally {
     cleanup();

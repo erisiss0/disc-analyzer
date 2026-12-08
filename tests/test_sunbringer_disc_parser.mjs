@@ -313,3 +313,72 @@ test('實機回歸 5（實機 OCR 原始文字）：近形誤字＋漏檢單字 
   ]);
   assert.ok(res.parseNotes.some((n) => n.includes('自動補 1 跳')));
 });
+
+test('matchDiscSetFromRows 解除中文硬限制：英文套裝名可辨識、短英文噪音不誤判', () => {
+  const ocrItems = [
+    { text: 'Woodpecker Electro [6]', mean: 0.95, box: box(20, 20, 240, 56) },
+    { text: 'Lv.15/15', mean: 0.95, box: box(20, 66, 120, 88) },
+    { text: 'Main Stat', mean: 0.94, box: box(20, 102, 120, 124) },
+    { text: 'DEF%', mean: 0.97, box: box(20, 134, 110, 158) },
+    { text: '48%', mean: 0.97, box: box(260, 134, 320, 158) },
+  ];
+
+  const res = parseOcrBoxesToDisc(ocrItems, CONFIG);
+  assert.equal(res.disc.setId, '31000');
+  assert.equal(res.disc.slot, 6);
+});
+
+test('雙軌結構化訊息：validation.warningItems 與 parseNoteItems 結構正確', () => {
+  const ocrItems = [
+    { text: '荊棘玫瑰 [4]', mean: 0.96, box: box(20, 20, 220, 50) },
+    { text: 'Lv.15/15', mean: 0.95, box: box(20, 60, 120, 84) },
+    { text: '主屬性', mean: 0.94, box: box(20, 100, 100, 124) },
+    { text: '衝擊傷害', mean: 0.91, box: box(20, 134, 110, 158) },
+    { text: '48%', mean: 0.97, box: box(260, 134, 320, 158) },
+    { text: '副屬性', mean: 0.95, box: box(20, 174, 100, 198) },
+    { text: '穿透值', mean: 0.95, box: box(20, 210, 110, 234) },
+    { text: '19', mean: 0.95, box: box(280, 210, 320, 234) },
+    { text: '暴擊傷害', mean: 0.9, box: box(20, 246, 120, 270) },
+    { text: '19.2%', mean: 0.96, box: box(260, 246, 320, 270) },
+    { text: '異常精通', mean: 0.89, box: box(20, 282, 120, 306) },
+    { text: '9', mean: 0.96, box: box(280, 282, 320, 306) },
+  ];
+
+  const res = parseOcrBoxesToDisc(ocrItems, CONFIG);
+  const v = res.validation;
+  assert.ok(Array.isArray(v.warningItems), '缺 warningItems');
+  for (const item of v.warningItems) {
+    assert.ok(typeof item.code === 'string' && item.code.startsWith('VALIDATOR_'));
+    assert.ok(item.params && typeof item.params === 'object');
+  }
+  assert.ok(Array.isArray(v.warnings), '中文 warnings 保留');
+  assert.equal(v.warnings.length, v.warningItems.length);
+
+  assert.ok(Array.isArray(res.parseNotes), '中文 parseNotes 保留');
+  assert.ok(Array.isArray(res.parseNoteItems), '缺 parseNoteItems');
+  if (res.parseNotes.length > 0) {
+    assert.equal(res.parseNotes.length, res.parseNoteItems.length);
+    for (const item of res.parseNoteItems) {
+      assert.ok(typeof item.code === 'string' && item.code.startsWith('OCR_PARSE_'));
+      assert.ok(item.params && typeof item.params === 'object');
+    }
+  }
+
+  // 手動驗證路徑：validateDisc 對無效盤回結構化 warningItems
+  const invalid = normalizeDisc(
+    {
+      setId: '99999',
+      slot: 9,
+      level: 99,
+      rank: 'S',
+      mainStat: { type: 'def_pct', value: 48 },
+      substats: [],
+      source: 'ocr',
+    },
+    CONFIG
+  );
+  const iv = validateDisc(invalid, CONFIG);
+  assert.ok(Array.isArray(iv.warningItems) && iv.warningItems.length > 0);
+  assert.ok(iv.warningItems.every((item) => typeof item.code === 'string'));
+  assert.equal(iv.warnings.length, iv.warningItems.length);
+});

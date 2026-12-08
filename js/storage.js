@@ -4,6 +4,7 @@
 
 export const STORAGE_KEY = 'zzz_sunbringer_analyzer_v1';
 export const THEME_KEY = 'zzz_sunbringer_theme_v1';
+export { LANG_KEY } from './i18n.js';
 
 export const DEFAULT_OPTIONS = {
   weaponId: '14160',
@@ -76,7 +77,9 @@ export function parseBackupJson(jsonText) {
     return { options: null, discs: parsed };
   }
   if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.discs)) {
-    throw new Error('備份檔格式無效（缺少 discs 陣列）');
+    const err = new Error('備份檔格式無效（缺少 discs 陣列）');
+    err.code = 'STORAGE_INVALID_BACKUP';
+    throw err;
   }
   return {
     options: parsed.options && typeof parsed.options === 'object' ? parsed.options : null,

@@ -378,6 +378,7 @@ export function findTopBuilds(inventory, options, config, topK = 3) {
       ok: false,
       reasonCode: 'DUPLICATE_SET',
       reason: `2 件套與 4 件套不可同為《${dupSetName}》，無法觸發 4+2 雙套裝效果，請改選其他 2 件套或「自動挑選最優 2 件套」。`,
+      reasonMsg: { code: 'ENGINE_DUPLICATE_SET', params: { setId: options.set4Id } },
       topBuilds: [],
       equippedEval: null,
       diagnostics: {
@@ -1103,6 +1104,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
       ok: false,
       reasonCode: 'DUPLICATE_SET',
       reason: `2 件套與 4 件套不可同為《${dupSetName}》，無法觸發 4+2 雙套裝效果，請改選其他 2 件套或「自動挑選最優 2 件套」。`,
+      reasonMsg: { code: 'ENGINE_DUPLICATE_SET', params: { setId: options.set4Id } },
     };
   }
 
@@ -1110,6 +1112,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
     return {
       ok: false,
       reason: '缺少有效基準配裝傷害（需先有已裝備 6 盤或有效星碑＋啄木鳥基準組）',
+      reasonMsg: { code: 'ENGINE_MISSING_BASELINE', params: {} },
     };
   }
 
@@ -1256,6 +1259,10 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
       unreachable: false,
       swapKind,
       reason: needDesc,
+      reasonMsg: {
+        code: swapKind === 'swap4' ? 'ENGINE_MISSING_BASE_2PC' : 'ENGINE_MISSING_BASE_4PC',
+        params: { setId: targetSet4Id },
+      },
     };
   }
 
@@ -1311,6 +1318,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
       crit_rate: {
         mainType: 'crit_rate',
         mainLabel: '暴擊率（+24%）',
+        mainMsg: { code: 'ENGINE_SLOT4_CRIT_RATE', params: {} },
         ok: Boolean(critRateRoute.planA || critRateRoute.planB),
         unreachable: !critRateRoute.planA && !critRateRoute.planB,
         ...critRateRoute,
@@ -1318,6 +1326,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
       def_pct: {
         mainType: 'def_pct',
         mainLabel: '防禦力%（+48%）',
+        mainMsg: { code: 'ENGINE_SLOT4_DEF_PCT', params: {} },
         ok: Boolean(defPctRoute.planA || defPctRoute.planB),
         unreachable: !defPctRoute.planA && !defPctRoute.planB,
         ...defPctRoute,
@@ -1355,13 +1364,25 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
   const hasPlan = Boolean(bestPlanA || bestPlanB);
   const unreachable = !hasPlan;
   let reason = '';
+  let reasonMsg = null;
   if (unreachable) {
     if (bestDamageCand) {
       const gapPct = (((bestDamageCand.verified.expectedDamage - baselineEval.expectedDamage) / baselineEval.expectedDamage) * 100).toFixed(2);
       const cdText = bestDamageCand.cdRolls > 0 ? `＋暴傷 ${bestDamageCand.cdRolls} 條` : '';
       reason = `即使新刷部位拉滿有效詞條（暴率 ${bestDamageCand.crRolls} 條＋大防禦 ${bestDamageCand.defPctRolls} 條${cdText}），期望值分數最高僅達 ${bestDamageCand.verified.expectedDamage.toFixed(1)}（仍較基準落後 ${gapPct}%），無法僅靠換此套裝反超目前盤庫最優。`;
+      reasonMsg = {
+        code: 'ENGINE_UNREACHABLE_MAX',
+        params: {
+          cr: bestDamageCand.crRolls,
+          def: bestDamageCand.defPctRolls,
+          cd: bestDamageCand.cdRolls,
+          score: bestDamageCand.verified.expectedDamage.toFixed(1),
+          gap: gapPct,
+        },
+      };
     } else {
       reason = '無法找到合法換套組合';
+      reasonMsg = { code: 'ENGINE_NO_PLAN', params: {} };
     }
   }
 
@@ -1382,6 +1403,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, conf
       defFlatRollsPerDefPctRoll: defPctToDefFlat,
     },
     reason,
+    reasonMsg,
   };
 }
 
@@ -1394,6 +1416,7 @@ function summarizeDiscSubstats(disc, config) {
   let currentSecondaryRolls = 0;
   let currentCritRateRolls = 0;
   const parts = [];
+  const items = [];
 
   for (const sub of disc.substats || []) {
     if (!sub || !sub.type) continue;
@@ -1404,10 +1427,12 @@ function summarizeDiscSubstats(disc, config) {
       if (sub.type === 'crit_rate') currentCritRateRolls += rolls;
       const shortName = config.stats?.[sub.type]?.short || sub.type;
       parts.push(`${shortName} ${rolls}`);
+      items.push({ type: sub.type, rolls });
     } else if (SECONDARY_SUBSTAT_TYPES.has(sub.type)) {
       currentSecondaryRolls += rolls;
       const shortName = config.stats?.[sub.type]?.short || sub.type;
       parts.push(`${shortName} ${rolls}`);
+      items.push({ type: sub.type, rolls });
     }
   }
 
@@ -1416,6 +1441,7 @@ function summarizeDiscSubstats(disc, config) {
     currentSecondaryRolls,
     currentCritRateRolls,
     currentSubstatSummary: parts.length > 0 ? parts.join('、') : '無有效副詞條',
+    currentSubstatItems: items,
   };
 }
 
@@ -1504,7 +1530,7 @@ export function analyzeUpgradePriorities(buildEval, options, config) {
     const practicalRollCap = isFixedMain ? 5 : 4;
     const isWrongMainStat = !mainCandidates.some((m) => m.type === disc.mainStat?.type);
     const currentLevel = Number.isInteger(disc.level) ? disc.level : 15;
-    const { currentCoreRolls, currentSecondaryRolls, currentCritRateRolls, currentSubstatSummary } =
+    const { currentCoreRolls, currentSecondaryRolls, currentCritRateRolls, currentSubstatSummary, currentSubstatItems } =
       summarizeDiscSubstats(disc, config);
 
     let maxGainPct = 0;
@@ -1611,25 +1637,40 @@ export function analyzeUpgradePriorities(buildEval, options, config) {
       minUpgradeTarget.crRolls < currentCritRateRolls;
 
     let reasonText = '';
+    let reasonMsg = null;
     if (isWrongMainStat && minUpgradeTarget) {
       const targetMainLabel = config.stats?.[minUpgradeTarget.mainStat.type]?.label || minUpgradeTarget.mainStat.type;
       reasonText = `目前主詞條非推薦屬性，建議優先重刷換成「${targetMainLabel}」（僅需命中 ${needed} 條即可提升 +${minGain.toFixed(2)}%）。`;
+      reasonMsg = {
+        code: 'ENGINE_UPGRADE_WRONG_MAIN',
+        params: { statType: minUpgradeTarget.mainStat.type, needed, gain: minGain.toFixed(2) },
+      };
     } else if (currentLevel < 15 && minUpgradeTarget) {
       reasonText = `目前僅強化至 +${currentLevel}，建議先強化滿級或換 S+15 盤（僅需 ${needed} 條即提升 +${minGain.toFixed(2)}%）。`;
+      reasonMsg = { code: 'ENGINE_UPGRADE_NOT_MAX_LEVEL', params: { level: currentLevel, needed, gain: minGain.toFixed(2) } };
     } else if (verdict === 'must_farm') {
       reasonText = isOverflowHint
         ? `目前局內暴率已溢出，改刷 ${needed} 條大防禦／暴傷詞條即可明顯提分（+${minGain.toFixed(2)}%），投資報酬率極高。`
         : `${isFixedMain ? '固定主詞條' : '隨機主詞條'}部位僅需命中 ${needed} 條即可明顯提分（+${minGain.toFixed(2)}%），刷取性價比極高。`;
+      reasonMsg = isOverflowHint
+        ? { code: 'ENGINE_UPGRADE_MUST_FARM_OVERFLOW', params: { needed, gain: minGain.toFixed(2) } }
+        : { code: 'ENGINE_UPGRADE_MUST_FARM', params: { mainKind: isFixedMain ? 'fixed' : 'random', needed, gain: minGain.toFixed(2) } };
     } else if (verdict === 'recommended') {
       reasonText = isOverflowHint
         ? `目前局內暴率已溢出，改刷大防禦／暴傷僅需 ${needed} 條即可有效提分（+${minGain.toFixed(2)}%），建議列入改良目標。`
         : `${isFixedMain ? '固定主詞條' : '隨機主詞條'}僅需命中 ${needed} 條即可再提升 +${minGain.toFixed(2)}%，出貨難度可控，建議繼續改良。`;
+      reasonMsg = isOverflowHint
+        ? { code: 'ENGINE_UPGRADE_RECOMMENDED_OVERFLOW', params: { needed, gain: minGain.toFixed(2) } }
+        : { code: 'ENGINE_UPGRADE_RECOMMENDED', params: { mainKind: isFixedMain ? 'fixed' : 'random', needed, gain: minGain.toFixed(2) } };
     } else if (verdict === 'optional') {
       reasonText = `需命中 ${needed} 條才能拉開約 +${minGain.toFixed(2)}% 差距，目前練度已屬可用，待高優部位畢業後再補即可。`;
+      reasonMsg = { code: 'ENGINE_UPGRADE_OPTIONAL', params: { needed, gain: minGain.toFixed(2) } };
     } else if (!minUpgradeTarget) {
       reasonText = `目前有效詞條已接近理論上限（即使單盤拉滿 6 跳，最多僅再提升 +${Math.max(0, maxGainPct).toFixed(2)}%），強烈建議停手。`;
+      reasonMsg = { code: 'ENGINE_UPGRADE_AT_CAP', params: { gain: Math.max(0, maxGainPct).toFixed(2) } };
     } else {
       reasonText = `須在${isFixedMain ? '固定主詞條' : '隨機主詞條'}槽位命中 ${needed} 條（且單盤難度高）才多出 +${minGain.toFixed(2)}%，體力性價比過低，建議停手。`;
+      reasonMsg = { code: 'ENGINE_UPGRADE_STOP_LOW_ROI', params: { mainKind: isFixedMain ? 'fixed' : 'random', needed, gain: minGain.toFixed(2) } };
     }
 
     let roiScore = 0;
@@ -1651,12 +1692,14 @@ export function analyzeUpgradePriorities(buildEval, options, config) {
       currentCoreRolls,
       currentSecondaryRolls,
       currentSubstatSummary,
+      currentSubstatItems,
       minUpgradeTarget,
       practicalTarget,
       maxGainPct: Number(Math.max(0, maxGainPct).toFixed(2)),
       verdict,
       verdictLabel,
       reasonText,
+      reasonMsg,
       roiScore,
     });
   }
@@ -1680,13 +1723,17 @@ export function analyzeUpgradePriorities(buildEval, options, config) {
     .map((s) => s.slot);
 
   let summaryText = '';
+  let summaryMsg = null;
   if (topRecommendedSlots.length > 0) {
     const slotListStr = topRecommendedSlots.map((s) => `${s} 號`).join('、');
     summaryText = `建議優先重刷 ${slotListStr}位，目前所需命中詞條數較低、體力投資報酬率最高。`;
+    summaryMsg = { code: 'ENGINE_UPGRADE_SUMMARY_FARM', params: { slotList: topRecommendedSlots } };
   } else if (overallVerdict === 'optional') {
     summaryText = `目前配裝已有中上練度，可優先微調 ${slots[0].slot} 號位，其餘部位可暫緩。`;
+    summaryMsg = { code: 'ENGINE_UPGRADE_SUMMARY_FIT', params: { slotText: slots[0].slot } };
   } else {
     summaryText = '目前 6 部位練度皆已接近畢業，往下提升需單盤高命中詞條、體力性價比低，建議停手。';
+    summaryMsg = { code: 'ENGINE_UPGRADE_SUMMARY_CAP', params: {} };
   }
 
   return {
@@ -1695,6 +1742,7 @@ export function analyzeUpgradePriorities(buildEval, options, config) {
     overallVerdict,
     topRecommendedSlots,
     summaryText,
+    summaryMsg,
     slots,
   };
 }

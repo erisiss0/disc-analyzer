@@ -17,6 +17,28 @@ import {
 } from './storage.js';
 import { recognizeDiscFromFile } from './ocr_browser.js';
 import { discFingerprint, normalizeDisc, validateDisc } from './validator.js';
+import {
+  LANG_KEY,
+  SUPPORTED_LANGS,
+  NATIVE_NAMES,
+  applyStaticI18n,
+  detectInitialLang,
+  getBundle,
+  getIntlLocale,
+  getLang,
+  getSetFourPieceSummary,
+  getSetTwoPieceSummary,
+  getTermDiscSet,
+  getTermStat,
+  getTermStatShort,
+  getTermWeapon,
+  hasUi,
+  initI18n,
+  listJoin,
+  resolveMsg,
+  switchLanguage,
+  t,
+} from './i18n.js';
 
 let CONFIG = null;
 
@@ -55,14 +77,23 @@ function fmtPct(decimalVal, digits = 1) {
 }
 
 function fmtNum(val, digits = 0) {
-  return Number(val || 0).toLocaleString('zh-TW', {
+  return Number(val || 0).toLocaleString(getIntlLocale(), {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
 }
 
 function statLabel(type) {
-  return CONFIG?.stats?.[type]?.label || type || '未知';
+  if (!type) return t('common.unknown');
+  const term = getTermStat(type);
+  if (term && term !== String(type)) return term;
+  return CONFIG?.stats?.[type]?.label || String(type);
+}
+
+function statShortLabel(type) {
+  const short = getTermStatShort(type);
+  if (short && short !== String(type)) return short;
+  return CONFIG?.stats?.[type]?.short || statLabel(type);
 }
 
 function formatStatValue(type, value) {
@@ -72,7 +103,39 @@ function formatStatValue(type, value) {
 }
 
 function getSetName(setId) {
-  return CONFIG?.discSets?.find((s) => s.id === setId)?.name || setId || '未知套裝';
+  if (!setId) return t('common.unknownSet');
+  const term = getTermDiscSet(setId);
+  if (term && term !== String(setId)) return term;
+  return CONFIG?.discSets?.find((s) => s.id === setId)?.name || String(setId);
+}
+
+function getWeaponName(weapon) {
+  if (!weapon) return '';
+  const term = getTermWeapon(weapon.id);
+  if (term && term !== String(weapon.id)) return term;
+  return weapon.shortName || weapon.name || '';
+}
+
+/** 依當前語系讀取雙軌 warnings（warningItems 結構化優先，無 code 時回退中文字串）。 */
+function warningTexts(validation) {
+  if (Array.isArray(validation?.warningItems) && validation.warningItems.length > 0) {
+    return validation.warningItems.map((item, i) => resolveMsg(item, (validation.warnings || [])[i] || ''));
+  }
+  return validation?.warnings || [];
+}
+
+function noticeTexts(validation) {
+  if (Array.isArray(validation?.noticeItems) && validation.noticeItems.length > 0) {
+    return validation.noticeItems.map((item, i) => resolveMsg(item, (validation.notices || [])[i] || ''));
+  }
+  return validation?.notices || [];
+}
+
+function renderEligibleLine() {
+  const line = document.getElementById('eligible-line');
+  if (!line) return;
+  const count = Number(lastSearchRes?.diagnostics?.eligibleCount ?? state.discs.length);
+  line.innerHTML = t('meta.eligible', { count: `<strong>${count}</strong>` });
 }
 
 function discIconSrc(setId) {
@@ -107,7 +170,14 @@ function renderTopConditions() {
   const weapon = CONFIG.weapons.find((w) => w.id === state.options.weaponId);
   if (weapon?.hasRefinement) {
     selRef.classList.remove('hidden');
-    selRef.value = String(state.options.refinement || 1);
+    const currentRefinement = String(state.options.refinement || 1);
+    selRef.innerHTML = [1, 2, 3, 4, 5]
+      .map(
+        (n) =>
+          `<option value="${n}" ${String(n) === currentRefinement ? 'selected' : ''}>${escapeHtml(t('topbar.refinement', { n }))}</option>`
+      )
+      .join('');
+    selRef.value = currentRefinement;
   } else {
     selRef.classList.add('hidden');
   }
@@ -116,14 +186,18 @@ function renderTopConditions() {
   selSet2.value = state.options.set2Id;
 
   const targetOutCr = computeTargetOutCritRate(state.options, CONFIG);
-  document.getElementById('target-cr-value').textContent = fmtPct(targetOutCr, 1);
+  const targetOutCrText = fmtPct(targetOutCr, 1);
+  document.getElementById('target-cr-value').textContent = targetOutCrText;
+  const tooltipVal = document.getElementById('target-cr-tooltip-val');
+  if (tooltipVal) tooltipVal.textContent = targetOutCrText;
 
   const set4Name = getSetName(state.options.set4Id);
-  const noteParts = [`${set4Name} 4`, weapon?.shortName || weapon?.name || ''];
+  const weaponName = getWeaponName(weapon);
+  let noteText = t('topbar.targetNote', { set: set4Name, weapon: weaponName });
   if (state.options.set4Id === '34200') {
-    noteParts.push('需初始防 ≥1800 吃滿 +16% 暴率');
+    noteText += `｜${t('topbar.needInitialDef')}`;
   }
-  document.getElementById('target-cr-note').textContent = noteParts.join('｜');
+  document.getElementById('target-cr-note').textContent = noteText;
 
   const dupAlert = document.getElementById('duplicate-set-alert');
   if (dupAlert) {
@@ -132,7 +206,7 @@ function renderTopConditions() {
       state.options.set2Id !== 'auto' &&
       state.options.set2Id === state.options.set4Id;
     if (isDuplicateSet) {
-      dupAlert.textContent = `⚠ 2 件套與 4 件套不可同為《${set4Name}》，無法觸發 4+2 雙套裝效果，請改選其他 2 件套或「自動挑選最優 2 件套」。`;
+      dupAlert.textContent = t('topbar.dupSet', { set: set4Name });
       dupAlert.classList.remove('hidden');
     } else {
       dupAlert.textContent = '';
@@ -144,7 +218,7 @@ function renderTopConditions() {
 function populateConditionSelects() {
   const selWeapon = document.getElementById('sel-weapon');
   selWeapon.innerHTML = CONFIG.weapons
-    .map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(w.shortName || w.name)}</option>`)
+    .map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(getWeaponName(w))}</option>`)
     .join('');
 
   const selSet4 = document.getElementById('sel-set4');
@@ -158,13 +232,23 @@ function populateConditionSelects() {
     .map((id) => CONFIG.discSets.find((s) => s.id === id))
     .filter(Boolean);
   selSet2.innerHTML =
-    `<option value="auto">自動挑選最優 2 件套</option>` +
+    `<option value="auto">${escapeHtml(t('topbar.autoSet2'))}</option>` +
     twoPieceSets
       .map((s) => {
-        const desc = s.twoPiece?.label ? `（${s.twoPiece.label}）` : '';
-        return `<option value="${escapeHtml(s.id)}">${escapeHtml(s.name)}${escapeHtml(desc)}</option>`;
+        const desc = s.twoPiece?.label ? `（${setTwoPieceSummary(s.id, s.twoPiece.label)}）` : '';
+        return `<option value="${escapeHtml(s.id)}">${escapeHtml(getSetName(s.id))}${escapeHtml(desc)}</option>`;
       })
       .join('');
+}
+
+function setTwoPieceSummary(setId, fallbackLabel) {
+  if (hasUi(`setSummary.2_${setId}`)) return getSetTwoPieceSummary(setId);
+  return fallbackLabel;
+}
+
+function setFourPieceSummary(setId, fallbackLabel) {
+  if (hasUi(`setSummary.4_${setId}`)) return getSetFourPieceSummary(setId);
+  return fallbackLabel;
 }
 
 function renderSlotTabs() {
@@ -175,21 +259,22 @@ function renderSlotTabs() {
 
   const tabsEl = document.getElementById('slot-tabs');
   const tabs = [
-    { key: 'all', label: `全部 (${counts.all})` },
-    ...[1, 2, 3, 4, 5, 6].map((s) => ({ key: String(s), label: `${s} 號 (${counts[s]})` })),
+    { key: 'all', label: t('common.all', { count: counts.all }) },
+    ...[1, 2, 3, 4, 5, 6].map((s) => ({ key: String(s), label: t('common.slotTab', { n: s, count: counts[s] }) })),
   ];
   tabsEl.innerHTML = tabs
     .map(
-      (t) =>
-        `<button type="button" class="tab-btn ${state.activeSlotTab === t.key ? 'active' : ''}" data-slot-tab="${t.key}">${escapeHtml(t.label)}</button>`
+      (tab) =>
+        `<button type="button" class="tab-btn ${state.activeSlotTab === tab.key ? 'active' : ''}" data-slot-tab="${tab.key}">${escapeHtml(tab.label)}</button>`
     )
     .join('');
 
-  document.getElementById('inventory-count').textContent = String(state.discs.length);
+  const invTitle = document.getElementById('inventory-title');
+  if (invTitle) invTitle.textContent = t('drawer.inventoryTitle', { count: state.discs.length });
   const equippedSlots = new Set(
     state.discs.filter((d) => d.equipped && d.validation?.status !== 'pending_review').map((d) => d.slot)
   );
-  document.getElementById('equipped-summary').textContent = `已裝備：${equippedSlots.size} / 6`;
+  document.getElementById('equipped-summary').textContent = t('common.equippedSummary', { count: equippedSlots.size });
 }
 
 function buildMainStatOptionsHtml(slot, selectedType) {
@@ -205,7 +290,7 @@ function buildMainStatOptionsHtml(slot, selectedType) {
 function buildSubstatOptionsHtml(selectedType) {
   const keys = Object.keys(CONFIG.substatRolls.S);
   return (
-    `<option value="">-- 無 --</option>` +
+    `<option value="">${escapeHtml(t('common.none'))}</option>` +
     keys
       .map(
         (k) =>
@@ -270,11 +355,11 @@ function snapSubstatInputValue(inputEl, type, { onlyFloatNoise = false } = {}) {
 
 function buildSetOptionsHtml(selectedSetId) {
   return (
-    `<option value="">-- 選擇套裝 --</option>` +
+    `<option value="">${escapeHtml(t('common.selectSet'))}</option>` +
     CONFIG.discSets
       .map(
         (s) =>
-          `<option value="${escapeHtml(s.id)}" ${s.id === selectedSetId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
+          `<option value="${escapeHtml(s.id)}" ${s.id === selectedSetId ? 'selected' : ''}>${escapeHtml(getSetName(s.id))}</option>`
       )
       .join('')
   );
@@ -290,40 +375,40 @@ function renderDiscEditorHtml(disc) {
     <div class="disc-editor" data-editor-id="${escapeHtml(disc.id)}">
       <div class="editor-grid">
         <div class="field-group">
-          <label>套裝</label>
+          <label>${escapeHtml(t('drawer.set'))}</label>
           <select data-field="setId" class="${issues.set ? 'field-error' : ''}">
             ${buildSetOptionsHtml(disc.setId || '')}
           </select>
         </div>
         <div class="field-group">
-          <label>槽位</label>
+          <label>${escapeHtml(t('drawer.slot'))}</label>
           <select data-field="slot" class="${issues.slot ? 'field-error' : ''}">
             ${[1, 2, 3, 4, 5, 6]
-              .map((s) => `<option value="${s}" ${disc.slot === s ? 'selected' : ''}>${s} 號位</option>`)
+              .map((s) => `<option value="${s}" ${disc.slot === s ? 'selected' : ''}>${escapeHtml(t('common.slot', { n: s }))}</option>`)
               .join('')}
           </select>
         </div>
         <div class="field-group">
-          <label>等級 (+0~+15)</label>
+          <label>${escapeHtml(t('drawer.levelRange'))}</label>
           <input type="number" min="0" max="15" step="1" data-field="level" class="${issues.level ? 'field-error' : ''}" value="${disc.level ?? 15}">
         </div>
       </div>
 
       <div class="editor-grid">
         <div class="field-group">
-          <label>主詞條</label>
+          <label>${escapeHtml(t('drawer.mainStat'))}</label>
           <select data-field="mainType" class="${issues.mainStat ? 'field-error' : ''}">
             ${buildMainStatOptionsHtml(disc.slot || 1, disc.mainStat?.type || '')}
           </select>
         </div>
         <div class="field-group">
-          <label>主詞條數值</label>
+          <label>${escapeHtml(t('drawer.mainStatValue'))}</label>
           <input type="number" step="0.1" data-field="mainValue" class="${issues.mainStat ? 'field-error' : ''}" value="${disc.mainStat?.value ?? ''}">
         </div>
       </div>
 
       <div class="field-group">
-        <label>副詞條（按單跳步進調整；百分比填如 9.6，固定值填如 15）</label>
+        <label>${escapeHtml(t('drawer.substatsEditor'))}</label>
         ${subs
           .slice(0, 4)
           .map((sub, idx) => {
@@ -333,22 +418,22 @@ function renderDiscEditorHtml(disc) {
             <select data-sub-type="${idx}" class="${(issues.substats || []).includes(idx) ? 'field-error' : ''}">
               ${buildSubstatOptionsHtml(sub.type || '')}
             </select>
-            <input type="number" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} data-sub-val="${idx}" class="${(issues.substats || []).includes(idx) ? 'field-error' : ''}" value="${sub.value ?? ''}" placeholder="數值">
-            <button type="button" class="btn btn-sm" data-clear-sub="${idx}" title="清除此副詞條">✕</button>
+            <input type="number" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} data-sub-val="${idx}" class="${(issues.substats || []).includes(idx) ? 'field-error' : ''}" value="${sub.value ?? ''}" placeholder="${escapeHtml(t('drawer.valuePlaceholder'))}">
+            <button type="button" class="btn btn-sm" data-clear-sub="${idx}" title="${escapeHtml(t('drawer.clearSub'))}">✕</button>
           </div>`;
           })
           .join('')}
       </div>
 
       <div class="inline-row">
-        <button type="button" class="btn btn-sm btn-primary" data-save-disc="${escapeHtml(disc.id)}">儲存並重算</button>
-        <button type="button" class="btn btn-sm" data-rescan-pick="${escapeHtml(disc.id)}">更換截圖重掃</button>
-        <button type="button" class="btn btn-sm" data-cancel-edit="${escapeHtml(disc.id)}">收合</button>
+        <button type="button" class="btn btn-sm btn-primary" data-save-disc="${escapeHtml(disc.id)}">${escapeHtml(t('common.save'))}</button>
+        <button type="button" class="btn btn-sm" data-rescan-pick="${escapeHtml(disc.id)}">${escapeHtml(t('common.rescanChange'))}</button>
+        <button type="button" class="btn btn-sm" data-cancel-edit="${escapeHtml(disc.id)}">${escapeHtml(t('common.collapse'))}</button>
       </div>
       ${
         Array.isArray(disc.ocrRawRows) && disc.ocrRawRows.length > 0
           ? `<details class="ocr-raw-details" style="margin-top:6px;">
-              <summary class="muted" style="cursor:pointer;">查看 OCR 原始辨識文字（${disc.ocrRawRows.length} 行）</summary>
+              <summary class="muted" style="cursor:pointer;">${escapeHtml(t('common.viewOcrRaw', { count: disc.ocrRawRows.length }))}</summary>
               <pre style="margin:6px 0 0;padding:8px;border-radius:6px;background:var(--surface);border:1px solid var(--border);font-family:var(--mono);font-size:0.75rem;white-space:pre-wrap;word-break:break-word;">${escapeHtml(disc.ocrRawRows.join('\n'))}</pre>
             </details>`
           : ''
@@ -372,7 +457,7 @@ function renderDiscList() {
   });
 
   if (sorted.length === 0) {
-    listEl.innerHTML = `<p class="muted">目前此槽位尚無驅動盤。可拖曳截圖、<code>Ctrl+V</code> 貼上或點擊「＋ 手動新增」。</p>`;
+    listEl.innerHTML = `<p class="muted">${t('common.noDiscInSlot')}</p>`;
     return;
   }
 
@@ -381,18 +466,18 @@ function renderDiscList() {
       const v = disc.validation || { status: 'ok', warnings: [], notices: [] };
       const statusBadge =
         v.status === 'pending_review'
-          ? '<span class="badge badge-danger">待確認（不計入）</span>'
+          ? `<span class="badge badge-danger">${escapeHtml(t('drawer.pendingBadge'))}</span>`
           : v.status === 'warning'
-            ? '<span class="badge badge-warn">異常待修</span>'
-            : '<span class="badge badge-ok">正常</span>';
-      const eqBadge = disc.equipped ? '<span class="badge badge-accent">已裝備</span>' : '';
-      const slotLabel = disc.slot ? `${disc.slot} 號` : '? 號';
+            ? `<span class="badge badge-warn">${escapeHtml(t('drawer.warningBadge'))}</span>`
+            : `<span class="badge badge-ok">${escapeHtml(t('drawer.okBadge'))}</span>`;
+      const eqBadge = disc.equipped ? `<span class="badge badge-accent">${escapeHtml(t('drawer.equippedBadge'))}</span>` : '';
+      const slotLabel = disc.slot ? t('common.slotShort', { n: disc.slot }) : t('common.slotShort', { n: '?' });
       const lvlLabel = Number.isInteger(disc.level) ? `+${disc.level}` : '+?';
       const mainStr = disc.mainStat?.type
         ? `${statLabel(disc.mainStat.type)} ${formatStatValue(disc.mainStat.type, disc.mainStat.value)}`
-        : '主詞條缺失';
+        : t('common.mainMissing');
       const subStr = (disc.substats || [])
-        .map((s) => `${CONFIG.stats[s.type]?.short || statLabel(s.type)} ${formatStatValue(s.type, s.value)}`)
+        .map((s) => `${statShortLabel(s.type)} ${formatStatValue(s.type, s.value)}`)
         .join(' / ');
 
       return `
@@ -400,38 +485,38 @@ function renderDiscList() {
           <div class="disc-header" data-toggle-disc="${escapeHtml(disc.id)}">
             <div class="disc-title">
               <span class="badge badge-slot">${escapeHtml(slotLabel)}</span>
-              <span>${escapeHtml(disc.setName || '未辨識套裝')} ${escapeHtml(lvlLabel)}</span>
+              <span>${escapeHtml(getSetName(disc.setId) || disc.setName || t('common.unidentifiedSet'))} ${escapeHtml(lvlLabel)}</span>
               ${statusBadge}
               ${eqBadge}
             </div>
             <div class="inline-row">
-              <button type="button" class="btn btn-sm" data-rescan-disc="${escapeHtml(disc.id)}" title="${sessionFiles.has(disc.id) ? '使用原截圖重新辨識' : '選擇截圖重新掃描'}">重新掃描</button>
+              <button type="button" class="btn btn-sm" data-rescan-disc="${escapeHtml(disc.id)}" title="${escapeHtml(sessionFiles.has(disc.id) ? t('drawer.rescanWithOriginal') : t('drawer.rescanPickFile'))}">${escapeHtml(t('common.rescan'))}</button>
               ${
                 v.status !== 'pending_review'
-                  ? `<button type="button" class="btn btn-sm" data-toggle-equipped="${escapeHtml(disc.id)}">${disc.equipped ? '卸下' : '設為已裝備'}</button>`
+                  ? `<button type="button" class="btn btn-sm" data-toggle-equipped="${escapeHtml(disc.id)}">${escapeHtml(disc.equipped ? t('common.unequip') : t('common.equip'))}</button>`
                   : ''
               }
-              <button type="button" class="btn btn-sm btn-danger" data-delete-disc="${escapeHtml(disc.id)}">刪除</button>
+              <button type="button" class="btn btn-sm btn-danger" data-delete-disc="${escapeHtml(disc.id)}">${escapeHtml(t('common.delete'))}</button>
             </div>
           </div>
 
           <div class="disc-subline">
-            <span><strong>主：</strong>${escapeHtml(mainStr)}</span>
-            <span><strong>副：</strong>${escapeHtml(subStr || '無')}</span>
-            ${v.totalRolls !== null && v.totalRolls !== undefined ? `<span>(${v.totalRolls} 跳)</span>` : ''}
+            <span><strong>${escapeHtml(t('common.mainPrefix'))}</strong>${escapeHtml(mainStr)}</span>
+            <span><strong>${escapeHtml(t('common.subPrefix'))}</strong>${escapeHtml(subStr || t('common.noData'))}</span>
+            ${v.totalRolls !== null && v.totalRolls !== undefined ? `<span>${escapeHtml(t('common.countRolls', { n: v.totalRolls }))}</span>` : ''}
           </div>
 
           ${
             v.warnings?.length
-              ? `<div class="disc-warnings">${v.warnings.map((w) => `⚠ ${escapeHtml(w)}`).join('<br>')}</div>`
+              ? `<div class="disc-warnings">${warningTexts(v).map((w) => `⚠ ${escapeHtml(w)}`).join('<br>')}</div>`
               : ''
           }
           ${
             v.notices?.length
-              ? `<div class="disc-notices">${v.notices.map((n) => `ℹ ${escapeHtml(n)}`).join('｜')}</div>`
+              ? `<div class="disc-notices">${noticeTexts(v).map((n) => `ℹ ${escapeHtml(n)}`).join('｜')}</div>`
               : ''
           }
-          ${disc.note ? `<div class="muted">備註：${escapeHtml(disc.note)}</div>` : ''}
+          ${disc.note ? `<div class="muted">${escapeHtml(t('common.notePrefix'))}${escapeHtml(disc.note)}</div>` : ''}
 
           ${state.expandedId === disc.id ? renderDiscEditorHtml(disc) : ''}
         </div>
@@ -455,34 +540,34 @@ function renderManualForm() {
   box.innerHTML = `
     <div class="editor-grid">
       <div class="field-group">
-        <label>套裝</label>
+        <label>${escapeHtml(t('drawer.set'))}</label>
         <select id="man-set">${buildSetOptionsHtml(state.options.set4Id)}</select>
       </div>
       <div class="field-group">
-        <label>槽位</label>
+        <label>${escapeHtml(t('drawer.slot'))}</label>
         <select id="man-slot">
           ${[1, 2, 3, 4, 5, 6]
-            .map((s) => `<option value="${s}" ${s === defaultSlot ? 'selected' : ''}>${s} 號位</option>`)
+            .map((s) => `<option value="${s}" ${s === defaultSlot ? 'selected' : ''}>${escapeHtml(t('common.slot', { n: s }))}</option>`)
             .join('')}
         </select>
       </div>
       <div class="field-group">
-        <label>等級</label>
+        <label>${escapeHtml(t('drawer.level'))}</label>
         <input id="man-level" type="number" min="0" max="15" value="15">
       </div>
     </div>
     <div class="editor-grid" style="margin-top:8px;">
       <div class="field-group">
-        <label>主詞條</label>
+        <label>${escapeHtml(t('drawer.mainStat'))}</label>
         <select id="man-main-type">${buildMainStatOptionsHtml(defaultSlot, defaultMain)}</select>
       </div>
       <div class="field-group">
-        <label>主詞條數值</label>
+        <label>${escapeHtml(t('drawer.mainStatValue'))}</label>
         <input id="man-main-val" type="number" step="0.1" value="${defaultVal}">
       </div>
     </div>
     <div class="field-group" style="margin-top:8px;">
-      <label>副詞條（按單跳步進調整）</label>
+      <label>${escapeHtml(t('drawer.substats'))}</label>
       ${[0, 1, 2, 3]
         .map((i) => {
           const defType = i === 0 ? 'crit_rate' : i === 1 ? 'def_pct' : '';
@@ -491,15 +576,15 @@ function renderManualForm() {
           return `
         <div class="substat-row">
           <select id="man-sub-type-${i}">${buildSubstatOptionsHtml(defType)}</select>
-          <input id="man-sub-val-${i}" type="number" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} value="${defVal}" placeholder="數值">
+          <input id="man-sub-val-${i}" type="number" step="${bounds.step}" ${bounds.min ? `min="${bounds.min}"` : ''} ${bounds.max ? `max="${bounds.max}"` : ''} value="${defVal}" placeholder="${escapeHtml(t('drawer.valuePlaceholder'))}">
           <span></span>
         </div>`;
         })
         .join('')}
     </div>
     <div class="inline-row" style="margin-top:10px;">
-      <button id="btn-man-submit" type="button" class="btn btn-sm btn-primary">加入盤庫</button>
-      <button id="btn-man-cancel" type="button" class="btn btn-sm">取消</button>
+      <button id="btn-man-submit" type="button" class="btn btn-sm btn-primary">${escapeHtml(t('common.add'))}</button>
+      <button id="btn-man-cancel" type="button" class="btn btn-sm">${escapeHtml(t('common.cancel'))}</button>
     </div>
   `;
 
@@ -570,10 +655,7 @@ function renderManualForm() {
 
 function computeAndCacheSearch() {
   lastSearchRes = findTopBuilds(state.discs, state.options, CONFIG, 3);
-  const eligible = document.getElementById('eligible-count');
-  if (eligible) {
-    eligible.textContent = String(lastSearchRes?.diagnostics?.eligibleCount ?? state.discs.length);
-  }
+  renderEligibleLine();
   return lastSearchRes;
 }
 
@@ -596,12 +678,12 @@ function getViewEval() {
 
 function critStatusHtml(ev) {
   if (ev.critOverflow > 1e-6) {
-    return `<span class="badge badge-warn">溢出 +${fmtPct(ev.critOverflow, 1)}</span>`;
+    return `<span class="badge badge-warn">${escapeHtml(t('stage.critOverflow', { value: fmtPct(ev.critOverflow, 1) }))}</span>`;
   }
   if (ev.isFullCrit) {
-    return `<span class="badge badge-ok">滿暴達標</span>`;
+    return `<span class="badge badge-ok">${escapeHtml(t('stage.critOk'))}</span>`;
   }
-  return `<span class="badge badge-danger">未滿暴（差 ${fmtPct(2.0 - ev.inCritRateRaw, 1)}）</span>`;
+  return `<span class="badge badge-danger">${escapeHtml(t('stage.critShort', { value: fmtPct(2.0 - ev.inCritRateRaw, 1) }))}</span>`;
 }
 
 function renderBuildTabs() {
@@ -610,10 +692,10 @@ function renderBuildTabs() {
   const topBuilds = searchRes.topBuilds || [];
   const equippedEval = searchRes.equippedEval || null;
   const views = [
-    { key: 0, title: '#1 最佳配裝' },
-    { key: 1, title: '#2 備選' },
-    { key: 2, title: '#3 備選' },
-    { key: 'equipped', title: '目前已裝備' },
+    { key: 0, title: t('buildTabs.best') },
+    { key: 1, title: t('buildTabs.alt2') },
+    { key: 2, title: t('buildTabs.alt3') },
+    { key: 'equipped', title: t('buildTabs.equipped') },
   ];
 
   container.innerHTML = views
@@ -627,8 +709,11 @@ function renderBuildTabs() {
           ? `<span class="build-tab-score" style="color:${ev.deltaPct >= 0 ? 'var(--ok)' : 'var(--danger)'}">${ev.deltaPct >= 0 ? '+' : ''}${ev.deltaPct.toFixed(2)}%</span>`
           : '';
       const setCombo = ev
-        ? `${getSetName(ev.activeSet4Id || state.options.set4Id)} 4 ＋ ${ev.secondarySet2Id ? getSetName(ev.secondarySet2Id) : '散件'} 2`
-        : '尚無可用配裝';
+        ? t('buildTabs.combo', {
+            set4: getSetName(ev.activeSet4Id || state.options.set4Id),
+            set2: ev.secondarySet2Id ? getSetName(ev.secondarySet2Id) : t('buildTabs.loose'),
+          })
+        : t('buildTabs.noBuild');
       const status = ev ? critStatusHtml(ev) : '';
       return `
         <button type="button" class="build-tab ${active ? 'is-active' : ''}" data-view="${view.key}"
@@ -648,11 +733,11 @@ function renderEffWell(ev) {
   const well = document.getElementById('eff-substat-well');
   const eff = computeEffectiveSubstats(ev, CONFIG);
   const noWaste = !eff || eff.wastedCdRolls + eff.wastedCrRolls < 1e-9;
-  let wasteNote = '零溢出';
+  let wasteNote = t('stage.wasteZero');
   if (eff && !noWaste) {
-    wasteNote = `原 ${eff.rawActualRolls.toFixed(1)} 條 · 超出 200% 先扣暴傷 -${eff.wastedCdRolls.toFixed(1)} 條`;
+    wasteNote = t('stage.wasteBase', { raw: eff.rawActualRolls.toFixed(1), cd: eff.wastedCdRolls.toFixed(1) });
     if (eff.wastedCrRolls > 1e-9) {
-      wasteNote += `，再扣暴率 -${eff.wastedCrRolls.toFixed(1)} 條`;
+      wasteNote += t('stage.wasteCr', { cr: eff.wastedCrRolls.toFixed(1) });
     }
   }
 
@@ -662,32 +747,32 @@ function renderEffWell(ev) {
 
   const chips = [];
   if (eff && !noWaste) {
-    chips.push(`暴率 ${eff.effCrRolls.toFixed(1)}/${eff.rawCrRolls.toFixed(1)}`);
-    chips.push(`暴傷 ${eff.effCdRolls.toFixed(1)}/${eff.rawCdRolls.toFixed(1)}`);
+    chips.push(t('stage.chipCr', { a: eff.effCrRolls.toFixed(1), b: eff.rawCrRolls.toFixed(1) }));
+    chips.push(t('stage.chipCd', { a: eff.effCdRolls.toFixed(1), b: eff.rawCdRolls.toFixed(1) }));
   } else if (eff) {
-    chips.push(`暴率 ${eff.rawCrRolls.toFixed(1)}`);
-    chips.push(`暴傷 ${eff.rawCdRolls.toFixed(1)}`);
+    chips.push(t('stage.chipCrSingle', { a: eff.rawCrRolls.toFixed(1) }));
+    chips.push(t('stage.chipCdSingle', { a: eff.rawCdRolls.toFixed(1) }));
   }
   if (eff) {
-    chips.push(`大防 ${eff.rawDefPctRolls.toFixed(1)}`);
-    chips.push(`小防 ${(eff.rawDefFlatRolls * eff.defFlatRatio).toFixed(1)}`);
+    chips.push(t('stage.chipDefPct', { a: eff.rawDefPctRolls.toFixed(1) }));
+    chips.push(t('stage.chipDefFlat', { a: (eff.rawDefFlatRolls * eff.defFlatRatio).toFixed(1) }));
   }
 
   const penText = eff
-    ? `穿透值加分項：+${Number(eff.penBonus.rolls.toFixed(1))} 條（+${eff.penBonus.flatPen} 穿透值）· 不計入主總分`
-    : '穿透值加分項：+0 條（+0 穿透值）· 不計入主總分';
+    ? t('stage.penText', { rolls: Number(eff.penBonus.rolls.toFixed(1)), flat: eff.penBonus.flatPen })
+    : t('stage.penText', { rolls: 0, flat: 0 });
 
   well.innerHTML = `
     <div class="eff-metrics">
       <div>
-        <div class="eff-metric-label">實得有效副詞條（去溢出）</div>
-        <div class="eff-metric-value">${actual} 條</div>
+        <div class="eff-metric-label">${escapeHtml(t('stage.effActualLabel'))}</div>
+        <div class="eff-metric-value">${escapeHtml(t('stage.effCount', { n: actual }))}</div>
         <div class="eff-metric-note ${noWaste ? '' : 'coral'}">${escapeHtml(wasteNote)}</div>
       </div>
       <div>
-        <div class="eff-metric-label">公式換算等效詞條</div>
-        <div class="eff-metric-value secondary">${formula} 條</div>
-        <div class="eff-metric-note">等價暴率條｜暴率 1.0 / 暴傷 0.7 / 大防 0.7 / 小防 ${smallDefWeight}</div>
+        <div class="eff-metric-label">${escapeHtml(t('stage.effFormulaLabel'))}</div>
+        <div class="eff-metric-value secondary">${escapeHtml(t('stage.effCount', { n: formula }))}</div>
+        <div class="eff-metric-note">${escapeHtml(t('stage.effNote', { w: smallDefWeight }))}</div>
       </div>
     </div>
     <div class="eff-foot">
@@ -703,18 +788,18 @@ function renderSetEffects(ev) {
   const set4 = CONFIG.discSets.find((s) => s.id === ev.activeSet4Id);
   if (set4?.fourPiece) {
     lines.push(
-      `<div class="set-effect-line"><span class="set-name">▸ ${escapeHtml(set4.name)} [4/4]：</span>${escapeHtml(set4.fourPiece.label || '')}</div>`
+      `<div class="set-effect-line"><span class="set-name">▸ ${escapeHtml(getSetName(set4.id))} [4/4]：</span>${escapeHtml(setFourPieceSummary(set4.id, set4.fourPiece.label || ''))}</div>`
     );
   }
   for (const setId of ev.activeTwoPieceIds || []) {
     const s = CONFIG.discSets.find((x) => x.id === setId);
     if (s?.twoPiece) {
       lines.push(
-        `<div class="set-effect-line is-two"><span class="set-name">▸ ${escapeHtml(s.name)} [2/4]：</span>${escapeHtml(s.twoPiece.label || '')}</div>`
+        `<div class="set-effect-line is-two"><span class="set-name">▸ ${escapeHtml(getSetName(s.id))} [2/4]：</span>${escapeHtml(setTwoPieceSummary(s.id, s.twoPiece.label || ''))}</div>`
       );
     }
   }
-  well.innerHTML = `<div class="set-effects-title">套裝啟用效果</div>${lines.join('') || '<div class="set-effect-line">無啟用套裝效果</div>'}`;
+  well.innerHTML = `<div class="set-effects-title">${escapeHtml(t('stage.setEffectsTitle'))}</div>${lines.join('') || `<div class="set-effect-line">${escapeHtml(t('stage.noSetEffects'))}</div>`}`;
 }
 
 function renderStatGrid(ev) {
@@ -731,40 +816,45 @@ function renderStatGrid(ev) {
   const overflow = ev.critOverflow > 1e-6;
 
   const cells = [
-    { k: '局外初始防禦', v: fmtNum(ev.outDef, 1), cls: 'is-gold' },
+    { k: t('stage.statOutDef'), v: fmtNum(ev.outDef, 1), cls: 'is-gold' },
     {
-      k: '局外等效暴率',
+      k: t('stage.statOutEffCrit'),
       v: `${fmtPct(ev.outEffCritRate, 1)} / ${fmtPct(ev.targetOutCritRate, 1)}`,
       cls: overflow ? 'is-coral' : '',
     },
     {
-      k: '局內暴率',
-      v: `${fmtPct(ev.inCritRateRaw, 1)} <small>(有效 ${fmtPct(ev.inCritRateCapped, 1)})</small>`,
+      k: t('stage.statInCrit'),
+      v: `${fmtPct(ev.inCritRateRaw, 1)} <small>(${escapeHtml(t('stage.effective', { value: fmtPct(ev.inCritRateCapped, 1) }))})</small>`,
       cls: '',
     },
-    { k: '局外暴傷', v: fmtPct(ev.outCritDmg, 1), cls: '' },
-    { k: '火屬性傷害加成', v: fmtPct(outFireDmg, 1), cls: '' },
+    { k: t('stage.statOutCritDmg'), v: fmtPct(ev.outCritDmg, 1), cls: '' },
+    { k: t('stage.statFireDmg'), v: fmtPct(outFireDmg, 1), cls: '' },
     {
-      k: '穿透值 / 穿透率',
+      k: t('stage.statPen'),
       v: ev.penRatio > 0 ? `${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `${fmtNum(ev.flatPen, 0)}`,
       cls: '',
     },
   ];
 
   grid.innerHTML = cells
-    .map((c) => `<div class="stat-cell"><span class="k">${c.k}</span><span class="v ${c.cls}">${c.v}</span></div>`)
+    .map((c) => `<div class="stat-cell"><span class="k">${escapeHtml(c.k)}</span><span class="v ${c.cls}">${c.v}</span></div>`)
     .join('');
 
   const m = ev.multipliers || {};
-  document.getElementById('mult-line').textContent =
-    `乘區：防禦 ${fmtNum(m.outDef, 1)} × 增傷 ${Number(m.dmgMult || 0).toFixed(3)} × 防禦區 ${Number(m.defMult || 0).toFixed(4)} × 銳暴區 ${Number(m.critMult || 0).toFixed(4)} × 銳化區 ${Number(m.ruiDmgMult || 0).toFixed(2)}`;
+  document.getElementById('mult-line').textContent = t('stage.multLine', {
+    outDef: fmtNum(m.outDef, 1),
+    dmg: Number(m.dmgMult || 0).toFixed(3),
+    def: Number(m.defMult || 0).toFixed(4),
+    crit: Number(m.critMult || 0).toFixed(4),
+    rui: Number(m.ruiDmgMult || 0).toFixed(2),
+  });
 }
 
 function renderWheel(ev) {
   const wheel = document.getElementById('disc-wheel');
   const bySlot = new Map((ev.discs || []).map((d) => [d.slot, d]));
   const weapon = CONFIG.weapons.find((w) => w.id === ev.weaponId);
-  const hubText = weapon?.hasRefinement ? `Lv.60 · 精${ev.refinement || 1}` : 'Lv.60';
+  const hubText = weapon?.hasRefinement ? t('stage.hubRefine', { n: ev.refinement || 1 }) : t('stage.hubLevel');
 
   const nodes = [1, 2, 3, 4, 5, 6]
     .map((slot) => {
@@ -775,11 +865,11 @@ function renderWheel(ev) {
         : '<span class="wheel-empty" aria-hidden="true">—</span>';
       return `
         <button type="button" class="wheel-node${selected}" data-slot="${slot}"
-          title="${escapeHtml(d ? `${getSetName(d.setId)} ${slot}號 +${d.level}` : `${slot} 號位無盤`)}"
-          aria-label="${slot} 號位">
+          title="${escapeHtml(d ? `${getSetName(d.setId)} ${t('common.slotShort', { n: slot })} +${d.level}` : `${t('common.slot', { n: slot })} ${t('stage.noDisc')}`)}"
+          aria-label="${escapeHtml(t('common.slot', { n: slot }))}">
           <span class="slot-tag">[${slot}]</span>
           ${icon}
-          <span class="node-name">${escapeHtml(d ? getSetName(d.setId) : '無盤')}</span>
+          <span class="node-name">${escapeHtml(d ? getSetName(d.setId) : t('stage.noDisc'))}</span>
         </button>
       `;
     })
@@ -791,7 +881,7 @@ function renderWheel(ev) {
       <circle cx="178" cy="136" r="106" fill="none" style="stroke:var(--border-strong)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.5"></circle>
     </svg>
     <div class="wheel-center">
-      <img src="${weaponIconSrc(ev.weaponId)}" data-fallback="weapon" alt="${escapeHtml(weapon?.name || '音擎')}">
+      <img src="${weaponIconSrc(ev.weaponId)}" data-fallback="weapon" alt="${escapeHtml(weapon?.name || t('stage.weaponFallback'))}">
       <span class="hub-level">${escapeHtml(hubText)}</span>
     </div>
     ${nodes}
@@ -818,7 +908,7 @@ function renderDiscDetails(ev) {
       const d = bySlot.get(slot);
       const selected = state.selectedSlot === slot ? ' is-selected' : '';
       if (!d) {
-        return `<div class="detail-card${selected}" data-slot="${slot}"><div class="detail-title">${slot} 號位</div><div class="muted">尚無驅動盤</div></div>`;
+        return `<div class="detail-card${selected}" data-slot="${slot}"><div class="detail-title">${escapeHtml(t('common.slot', { n: slot }))}</div><div class="muted">${escapeHtml(t('stage.noDiscCard'))}</div></div>`;
       }
       const meta = computeDiscSubstatMeta(d, ev.baseDef, CONFIG);
       const rows = [...meta.substats].slice(0, 4);
@@ -829,7 +919,7 @@ function renderDiscDetails(ev) {
           <div class="detail-card-head">
             <div>
               <div class="detail-title">${escapeHtml(getSetName(d.setId))}[${slot}]<span class="detail-rank">${escapeHtml(d.rank || 'S')} Lv.${d.level ?? 15}</span></div>
-              <span class="detail-rolls">有效 ${meta.actualRolls.toFixed(1)} 條</span>
+              <span class="detail-rolls">${escapeHtml(t('stage.detailRolls', { n: meta.actualRolls.toFixed(1) }))}</span>
             </div>
             <div class="detail-icon">
               <img src="${discIconSrc(d.setId)}" data-fallback="disc" alt="">
@@ -863,8 +953,8 @@ function renderStage() {
 
   if (searchRes?.reasonCode === 'DUPLICATE_SET') {
     diagnostic.innerHTML = `
-      <strong>4+2 套裝條件重複</strong>
-      <p class="muted" style="margin:6px 0 0;">${escapeHtml(searchRes.reason)}</p>
+      <strong>${escapeHtml(t('stage.modeSetDuplicate'))}</strong>
+      <p class="muted" style="margin:6px 0 0;">${escapeHtml(resolveMsg(searchRes.reasonMsg, searchRes.reason))}</p>
     `;
     diagnostic.classList.remove('hidden');
     stageGrid.classList.add('hidden');
@@ -877,21 +967,25 @@ function renderStage() {
     const d = searchRes?.diagnostics || {};
     const hints = [];
     if (d.missingSlots?.length) {
-      hints.push(`盤庫缺少槽位：${d.missingSlots.map((s) => `${s} 號`).join('、')}`);
+      hints.push(t('stage.missingSlots', { slots: listJoin(d.missingSlots.map((s) => t('common.slotShort', { n: s }))) }));
     }
     if ((d.set4SlotCount || 0) < 4) {
       hints.push(
-        `《${getSetName(state.options.set4Id)}》僅有 ${d.set4SlotCount || 0} 個槽位（${(d.set4Slots || []).join(', ') || '無'}），無法湊齊 4 件套`
+        t('stage.set4Slots', {
+          set: getSetName(state.options.set4Id),
+          count: d.set4SlotCount || 0,
+          slots: (d.set4Slots || []).join(', ') || t('common.noData'),
+        })
       );
     }
     if (state.options.set2Id !== 'auto' && (d.set2SlotsCount || 0) < 2) {
-      hints.push(`《${getSetName(state.options.set2Id)}》僅有 ${d.set2SlotsCount || 0} 個槽位，無法湊齊 2 件套`);
+      hints.push(t('stage.set2Slots', { set: getSetName(state.options.set2Id), count: d.set2SlotsCount || 0 }));
     } else if (state.options.set2Id === 'auto' && (d.candidateTwoPieces || []).length === 0) {
-      hints.push('盤庫尚無任何異於 4 件套且達 2 個以上槽位之 2 件套');
+      hints.push(t('stage.noTwoPiece'));
     }
     diagnostic.innerHTML = `
-      <strong>尚無法組成合法 4+2 配裝</strong>
-      <p class="muted" style="margin:6px 0 0;">${hints.map(escapeHtml).join('<br>') || '請確認各槽位皆有合法驅動盤且非處於待確認狀態。'}</p>
+      <strong>${escapeHtml(t('stage.noLegalBuild'))}</strong>
+      <p class="muted" style="margin:6px 0 0;">${hints.map(escapeHtml).join('<br>') || escapeHtml(t('stage.checkSlots'))}</p>
     `;
     diagnostic.classList.remove('hidden');
     stageGrid.classList.add('hidden');
@@ -902,7 +996,7 @@ function renderStage() {
 
   const ev = getViewEval();
   if (!ev) {
-    diagnostic.innerHTML = '<strong>尚無可分析的配裝</strong>';
+    diagnostic.innerHTML = `<strong>${escapeHtml(t('buildTabs.noAnalyze'))}</strong>`;
     diagnostic.classList.remove('hidden');
     stageGrid.classList.add('hidden');
     detailSection.classList.add('hidden');
@@ -926,10 +1020,10 @@ function renderStage() {
 function formatTargetRollsText(target) {
   if (!target) return '';
   const parts = [];
-  if (target.crRolls > 0) parts.push(`暴率 ${target.crRolls}`);
-  if (target.defPctRolls > 0) parts.push(`大防 ${target.defPctRolls}`);
-  if (target.cdRolls > 0) parts.push(`暴傷 ${target.cdRolls}`);
-  return parts.length > 0 ? parts.join('、') : '0 副詞條';
+  if (target.crRolls > 0) parts.push(t('upgrade.targetCr', { n: target.crRolls }));
+  if (target.defPctRolls > 0) parts.push(t('upgrade.targetDef', { n: target.defPctRolls }));
+  if (target.cdRolls > 0) parts.push(t('upgrade.targetCd', { n: target.cdRolls }));
+  return parts.length > 0 ? listJoin(parts) : t('upgrade.zeroSubs');
 }
 
 function renderUpgradeSection(searchRes) {
@@ -954,7 +1048,17 @@ function renderUpgradeSection(searchRes) {
   }
 
   section.classList.remove('hidden');
-  subtitle.textContent = `基準：${isTop1 ? '#1 最優配裝' : '目前已裝備 6 盤'}（期望值分數 ${fmtNum(targetEval.expectedDamage, 1)}）`;
+  subtitle.textContent = t('upgrade.subtitle', {
+    base: isTop1 ? t('upgrade.baseTop1') : t('upgrade.baseEquipped'),
+    score: fmtNum(targetEval.expectedDamage, 1),
+  });
+
+  const verdictKeyByVerdict = {
+    must_farm: 'upgrade.verdictMustFarm',
+    recommended: 'upgrade.verdictRecommended',
+    optional: 'upgrade.verdictOptional',
+    stop: 'upgrade.verdictStop',
+  };
 
   const verdictBadgeClass = (verdict) => {
     switch (verdict) {
@@ -974,60 +1078,84 @@ function renderUpgradeSection(searchRes) {
       const pracGain = s.practicalTarget?.gainPct ?? 0;
       const rightGainHtml =
         pracGain >= 0.5
-          ? `<span class="upgrade-gain">實戰潛力 +${pracGain.toFixed(2)}%</span>`
-          : `<span class="upgrade-gain is-capped">已近上限</span>`;
+          ? `<span class="upgrade-gain">${escapeHtml(t('upgrade.practical', { n: pracGain.toFixed(2) }))}</span>`
+          : `<span class="upgrade-gain is-capped">${escapeHtml(t('upgrade.capped'))}</span>`;
 
       const mainText = s.currentMainStat?.type
         ? `${statLabel(s.currentMainStat.type)} ${formatStatValue(s.currentMainStat.type, s.currentMainStat.value)}`
-        : '未知';
+        : t('common.unknown');
       const wrongMainBadge = s.isWrongMainStat
-        ? `<span class="badge badge-danger">主詞條不推薦</span>`
+        ? `<span class="badge badge-danger">${escapeHtml(t('upgrade.wrongMain'))}</span>`
         : '';
       const lowLvlBadge =
-        s.currentLevel < 15 ? `<span class="badge badge-warn">未滿 +15</span>` : '';
+        s.currentLevel < 15 ? `<span class="badge badge-warn">${escapeHtml(t('upgrade.notMax'))}</span>` : '';
 
       let targetLineHtml = '';
       if (s.minUpgradeTarget) {
-        const t = s.minUpgradeTarget;
-        const rollsDesc = formatTargetRollsText(t);
-        const mainChangeNote = t.mainChanged
-          ? `、改主詞條為「${escapeHtml(statLabel(t.mainStat.type))}」`
+        const target = s.minUpgradeTarget;
+        const rollsDesc = formatTargetRollsText(target);
+        const mainChangeNote = target.mainChanged
+          ? t('upgrade.changeMain', { stat: statLabel(target.mainStat.type) })
           : '';
         let pracExtra = '';
-        if (s.practicalTarget && s.practicalTarget.gainPct > t.gainPct + 0.3) {
-          pracExtra = `｜實戰畢業參考（${s.practicalRollCap} 條內：${escapeHtml(formatTargetRollsText(s.practicalTarget))}）：可再提升 <strong>+${s.practicalTarget.gainPct.toFixed(2)}%</strong>`;
+        if (s.practicalTarget && s.practicalTarget.gainPct > target.gainPct + 0.3) {
+          pracExtra = t('upgrade.practicalExtra', {
+            cap: s.practicalRollCap,
+            target: formatTargetRollsText(s.practicalTarget),
+            gain: s.practicalTarget.gainPct.toFixed(2),
+          });
         }
         targetLineHtml = `
           <div>
-            提分門檻：需中 <strong>${t.totalRolls} 條</strong>（${escapeHtml(rollsDesc)}${mainChangeNote}）→ 期望值分數 <strong>+${t.gainPct.toFixed(2)}%</strong>${pracExtra}
+            ${escapeHtml(
+              t('upgrade.targetLine', {
+                rolls: target.totalRolls,
+                desc: rollsDesc,
+                main: mainChangeNote,
+                gain: target.gainPct.toFixed(2),
+                extra: pracExtra,
+              })
+            )}
           </div>
         `;
       } else {
         targetLineHtml = `
           <div>
-            提分門檻：即使拉滿理論極限單盤，總分最多僅再 <strong>+${s.maxGainPct.toFixed(2)}%</strong>
+            ${escapeHtml(t('upgrade.maxLine', { gain: s.maxGainPct.toFixed(2) }))}
           </div>
         `;
       }
+
+      const verdictLabel = verdictKeyByVerdict[s.verdict] ? t(verdictKeyByVerdict[s.verdict]) : s.verdictLabel;
+      const substatSummary = Array.isArray(s.currentSubstatItems)
+        ? listJoin(s.currentSubstatItems.map((item) => `${statShortLabel(item.type)} ${item.rolls}`)) || t('upgrade.zeroSubs')
+        : s.currentSubstatSummary;
 
       return `
         <div class="upgrade-item is-${escapeHtml(s.verdict)}">
           <div class="upgrade-item-head">
             <div class="inline-row">
               <span class="badge badge-slot">#${idx + 1}</span>
-              <strong>${s.slot} 號｜${escapeHtml(s.setName)} +${s.currentLevel}</strong>
-              <span class="badge badge-slot">${s.isFixedMain ? '固定主詞條' : '隨機主詞條'}</span>
-              <span class="badge ${verdictBadgeClass(s.verdict)}">${escapeHtml(s.verdictLabel)}</span>
+              <strong>${escapeHtml(t('common.slotShort', { n: s.slot }))}｜${escapeHtml(getSetName(s.setId) || s.setName)} +${s.currentLevel}</strong>
+              <span class="badge badge-slot">${escapeHtml(s.isFixedMain ? t('upgrade.fixedMain') : t('upgrade.randomMain'))}</span>
+              <span class="badge ${verdictBadgeClass(s.verdict)}">${escapeHtml(verdictLabel)}</span>
             </div>
             ${rightGainHtml}
           </div>
           <div class="upgrade-meta">
-            目前：主 ${escapeHtml(mainText)}｜有效副詞條 ${s.currentCoreRolls} 條（${escapeHtml(s.currentSubstatSummary)}）${wrongMainBadge}${lowLvlBadge}
+            ${escapeHtml(
+              t('upgrade.current', {
+                main: mainText,
+                count: s.currentCoreRolls,
+                subs: substatSummary,
+                badges: '',
+              })
+            )}${wrongMainBadge}${lowLvlBadge}
           </div>
           <div class="upgrade-meta">
             ${targetLineHtml}
           </div>
-          <div class="upgrade-reason">${escapeHtml(s.reasonText)}</div>
+          <div class="upgrade-reason">${escapeHtml(resolveMsg(s.reasonMsg, s.reasonText))}</div>
         </div>
       `;
     })
@@ -1035,7 +1163,7 @@ function renderUpgradeSection(searchRes) {
 
   container.innerHTML = `
     <div class="upgrade-summary is-${escapeHtml(diag.overallVerdict)}">
-      ${escapeHtml(diag.summaryText)}
+      ${escapeHtml(resolveMsg(diag.summaryMsg, diag.summaryText))}
     </div>
     <div class="upgrade-list">${itemsHtml}</div>
   `;
@@ -1084,7 +1212,7 @@ function renderSwapSection(searchRes) {
 
   // Baseline damage: prefer "currently equipped", otherwise a star-monument build from inventory.
   let baselineEval = equippedEval;
-  let baselineLabel = '目前已裝備（6 盤）';
+  let baselineLabel = t('swap.baseEquipped');
   if (!baselineEval) {
     const refRes = findTopBuilds(
       state.discs,
@@ -1094,56 +1222,62 @@ function renderSwapSection(searchRes) {
     );
     if (refRes.ok) {
       baselineEval = refRes.topBuilds[0];
-      baselineLabel = '星之碑 4 ＋ 啄木鳥 2（盤庫最優）';
+      baselineLabel = t('swap.baseStar');
     }
   }
 
   if (!baselineEval) {
-    swapSubtitle.textContent = '尚無基準配裝';
-    swapContainer.innerHTML = `<p class="muted">請先標記 6 顆「目前已裝備」盤子，或保留一組可成形的《星之碑 4 ＋ 啄木鳥 2》作為基準。</p>`;
+    swapSubtitle.textContent = t('swap.noBaseline');
+    swapContainer.innerHTML = `<p class="muted">${escapeHtml(t('swap.noBaselineHint'))}</p>`;
     return;
   }
 
-  swapSubtitle.textContent = `基準：${baselineLabel}（期望值分數 ${fmtNum(baselineEval.expectedDamage, 1)}）`;
+  swapSubtitle.textContent = t('upgrade.subtitle', {
+    base: baselineLabel,
+    score: fmtNum(baselineEval.expectedDamage, 1),
+  });
   const swapRes = computeSwapSubstatTargets(state.discs, state.options, baselineEval, CONFIG);
 
   const eq = swapRes.equivalents || {};
   const equivalentsHtml = `
     <div class="muted" style="margin-top:8px;">
-      <strong>替代詞條換算：</strong>
-      未滿暴時 <code>1 條暴率 = ${eq.critDmgRollsPerCritRateRoll ?? 1.43} 條局外暴傷</code>
-      ${eq.flatPenRollsPerDefPctRoll ? `｜當前點位 <code>1 條大防禦 ≈ ${eq.flatPenRollsPerDefPctRoll} 條穿透值</code>` : ''}
-      ${eq.defFlatRollsPerDefPctRoll ? ` / <code>${eq.defFlatRollsPerDefPctRoll} 條小防禦</code>` : ''}
+      <strong>${escapeHtml(t('swap.equivalents'))}</strong>
+      <code>${escapeHtml(t('swap.equivCr', { n: eq.critDmgRollsPerCritRateRoll ?? 1.43 }))}</code>
+      ${eq.flatPenRollsPerDefPctRoll ? `<code>${escapeHtml(t('swap.equivPen', { n: eq.flatPenRollsPerDefPctRoll }))}</code>` : ''}
+      ${eq.defFlatRollsPerDefPctRoll ? `<code>${escapeHtml(t('swap.equivDef', { n: eq.defFlatRollsPerDefPctRoll }))}</code>` : ''}
     </div>
   `;
 
   const formatRollSummaryHtml = (plan) => {
     const parts = [];
     if (plan.crRolls > 0) {
-      parts.push(`<strong>暴率 ${plan.crRolls} 條（+${(plan.crRolls * 2.4).toFixed(1)}%）</strong>`);
+      parts.push(`<strong>${escapeHtml(t('swap.rollCr', { n: plan.crRolls, pct: (plan.crRolls * 2.4).toFixed(1) }))}</strong>`);
     }
     if (plan.defPctRolls > 0) {
-      parts.push(`<strong>大防禦 ${plan.defPctRolls} 條（+${(plan.defPctRolls * 4.8).toFixed(1)}%）</strong>`);
+      parts.push(`<strong>${escapeHtml(t('swap.rollDef', { n: plan.defPctRolls, pct: (plan.defPctRolls * 4.8).toFixed(1) }))}</strong>`);
     }
     if (plan.cdRolls > 0) {
-      parts.push(`<strong>暴傷 ${plan.cdRolls} 條（+${(plan.cdRolls * 4.8).toFixed(1)}%）</strong>`);
+      parts.push(`<strong>${escapeHtml(t('swap.rollCd', { n: plan.cdRolls, pct: (plan.cdRolls * 4.8).toFixed(1) }))}</strong>`);
     }
     if (parts.length === 0) {
-      return `無需額外有效副詞條（合計 <strong>0 條</strong>）`;
+      return escapeHtml(t('swap.noExtra')).replace(/0/, '<strong>0</strong>');
     }
-    return `${parts.join(' ＋ ')}（合計 <strong>${plan.totalRolls} 條</strong>）`;
+    return `${parts.join(' ＋ ')}${escapeHtml(t('swap.totalRolls', { n: plan.totalRolls }))}`;
   };
+
+  const renderRollLine = (key, plan) =>
+    escapeHtml(t(key, { rolls: '__ROLLS_SLOT__' })).replace('__ROLLS_SLOT__', formatRollSummaryHtml(plan));
 
   const renderBalanceBadge = (plan) => {
     if (!plan || !plan.balanceTier) return '';
     if (plan.balanceTier === 'realistic') {
-      return `<span class="badge badge-ok">合理配平（單詞條 ≤3）</span>`;
+      return `<span class="badge badge-ok">${escapeHtml(t('swap.balanceRealistic'))}</span>`;
     }
     if (plan.balanceTier === 'high') {
-      return `<span class="badge badge-accent">進階配平（單詞條 ≤4）</span>`;
+      return `<span class="badge badge-accent">${escapeHtml(t('swap.balanceHigh'))}</span>`;
     }
     const maxRoll = Math.max(5, plan.maxSingleStat || 5);
-    return `<span class="badge badge-warn">極限詞條（需單條 +${maxRoll - 1}，較難刷）</span>`;
+    return `<span class="badge badge-warn">${escapeHtml(t('swap.balanceExtreme', { n: maxRoll - 1 }))}</span>`;
   };
 
   const formatDiscAllocationLine = (plan) => {
@@ -1154,20 +1288,30 @@ function renderSwapSection(searchRes) {
         .map((s) => {
           const step = CONFIG.substatRolls?.S?.[s.type];
           const rolls = Number.isFinite(step) && step > 0 ? Math.round(s.value / step) : s.value;
-          const shortName = CONFIG.stats?.[s.type]?.short || statLabel(s.type);
+          const shortName = statShortLabel(s.type);
           return `${shortName} ${rolls}`;
         })
         .join('、');
-      const mainPrefix = d.slot >= 4 ? ` ${statLabel(d.mainStat.type)}主` : '';
-      return `${d.slot}號${mainPrefix}（${subText || '0 有效詞條'}）`;
+      const mainPrefix = d.slot >= 4 ? t('swap.mainSuffix', { stat: statLabel(d.mainStat.type) }) : '';
+      return `${t('common.slotShort', { n: d.slot })}${mainPrefix}（${subText || t('swap.zeroEff')}）`;
     });
     const hasSlot4CritRate = (plan.mainPlan || []).some(
       (m) => m.slot === 4 && m.mainStat?.type === 'crit_rate'
     );
     const cdConvertNote =
-      plan.cdRolls > 0 && hasSlot4CritRate ? '（已自動以暴傷轉換配平 4 號位暴率缺口）' : '';
-    return `<div class="swap-alloc-line">各盤參考分攤：${escapeHtml(pieces.join('｜'))}${escapeHtml(cdConvertNote)}</div>`;
+      plan.cdRolls > 0 && hasSlot4CritRate ? t('swap.cdConvert') : '';
+    return `<div class="swap-alloc-line">${escapeHtml(t('swap.allocation', { pieces: pieces.join('｜'), note: cdConvertNote }))}</div>`;
   };
+
+  const keptBaseText = (plan) =>
+    escapeHtml(
+      t('swap.keptBase', {
+        set: getSetName(plan.keptSetId) || plan.keptSetName,
+        slots: (plan.keptDiscs || []).map((d) => t('common.slotShort', { n: d.slot })).join('、'),
+        newSet: getSetName(plan.newSetId) || plan.newSetName,
+        newSlots: (plan.newSlots || []).map((s) => t('common.slotShort', { n: s })).join('、'),
+      })
+    );
 
   const renderSlot4ComparisonHtml = (res) => {
     if (!res?.slot4Comparisons) return '';
@@ -1179,7 +1323,8 @@ function renderSwapSection(searchRes) {
     const cardsHtml = routes
       .map((route) => {
         const isRec = Boolean(mainRecSlot4Type && mainRecSlot4Type === route.mainType);
-        const recBadge = isRec ? '<span class="badge badge-accent">★ 主推</span>' : '';
+        const recBadge = isRec ? `<span class="badge badge-accent">${escapeHtml(t('swap.recBadge'))}</span>` : '';
+        const routeTitle = `${t('swap.slot4Route', { stat: resolveMsg(route.mainMsg, route.mainLabel) })}`;
 
         if (route.ok) {
           const rp = route.planB || route.planA;
@@ -1187,16 +1332,23 @@ function renderSwapSection(searchRes) {
           return `
             <div class="swap-slot4-card ${isRec ? 'is-recommended' : ''}">
               <h5>
-                <span>4 號 ${escapeHtml(route.mainLabel)}</span>
+                <span>${escapeHtml(routeTitle)}</span>
                 ${recBadge}
-                <span class="badge badge-ok">可追平</span>
+                <span class="badge badge-ok">${escapeHtml(t('swap.catchUp'))}</span>
                 ${renderBalanceBadge(rp)}
               </h5>
-              <div class="muted">保留基底：${escapeHtml(rp.keptSetName)}（${rp.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 ${escapeHtml(rp.newSetName)}（${rp.newSlots.map((s) => `${s}號`).join('、')}）</div>
-              <div style="margin-top:4px;">至少須刷出：${formatRollSummaryHtml(rp)}</div>
+              <div class="muted">${keptBaseText(rp)}</div>
+              <div style="margin-top:4px;">${renderRollLine('swap.atLeast', rp)}</div>
               ${formatDiscAllocationLine(rp)}
               <div class="muted" style="margin-top:4px;">
-                代回驗證：局外防禦 ${fmtNum(rp.verified.outDef, 1)}｜局內暴率 ${fmtPct(rp.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(rp.verified.expectedDamage, 1)}（較基準 ${Number(gapPct) >= 0 ? '+' : ''}${gapPct}%）
+                ${escapeHtml(
+                  t('swap.verify', {
+                    def: fmtNum(rp.verified.outDef, 1),
+                    crit: fmtPct(rp.verified.inCritRateRaw, 1),
+                    score: fmtNum(rp.verified.expectedDamage, 1),
+                    gap: `${Number(gapPct) >= 0 ? '+' : ''}${gapPct}`,
+                  })
+                )}
               </div>
             </div>
           `;
@@ -1207,10 +1359,10 @@ function renderSwapSection(searchRes) {
           return `
             <div class="swap-slot4-card">
               <h5>
-                <span>4 號 ${escapeHtml(route.mainLabel)}</span>
-                <span class="badge badge-warn">無可用組合</span>
+                <span>${escapeHtml(routeTitle)}</span>
+                <span class="badge badge-warn">${escapeHtml(t('swap.noCombo'))}</span>
               </h5>
-              <p class="muted" style="margin:4px 0 0;">此主詞條路線在目前基底下無可用組合。</p>
+              <p class="muted" style="margin:4px 0 0;">${escapeHtml(t('swap.noComboHint'))}</p>
             </div>
           `;
         }
@@ -1218,14 +1370,21 @@ function renderSwapSection(searchRes) {
         return `
           <div class="swap-slot4-card">
             <h5>
-              <span>4 號 ${escapeHtml(route.mainLabel)}</span>
-              <span class="badge badge-warn">極限低於基準</span>
+              <span>${escapeHtml(routeTitle)}</span>
+              <span class="badge badge-warn">${escapeHtml(t('swap.maxBelow'))}</span>
             </h5>
-            <div class="muted">保留基底：${escapeHtml(m.keptSetName)}（${m.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 ${escapeHtml(m.newSetName)}（${m.newSlots.map((s) => `${s}號`).join('、')}）</div>
-            <div style="margin-top:4px;">新盤拉滿極限詞條：${formatRollSummaryHtml(m)}</div>
+            <div class="muted">${keptBaseText(m)}</div>
+            <div style="margin-top:4px;">${renderRollLine('swap.maxRolls', m)}</div>
             ${formatDiscAllocationLine(m)}
             <div class="muted" style="margin-top:4px;">
-              最高可達分數：局外防禦 ${fmtNum(m.verified.outDef, 1)}｜局內暴率 ${fmtPct(m.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(m.verified.expectedDamage, 1)}（較基準 ${gapPct}%）
+              ${escapeHtml(
+                t('swap.maxScore', {
+                  def: fmtNum(m.verified.outDef, 1),
+                  crit: fmtPct(m.verified.inCritRateRaw, 1),
+                  score: fmtNum(m.verified.expectedDamage, 1),
+                  gap: gapPct,
+                })
+              )}
             </div>
           </div>
         `;
@@ -1234,7 +1393,7 @@ function renderSwapSection(searchRes) {
 
     return `
       <div class="swap-slot4-section">
-        <div class="swap-slot4-title">4 號位主詞條路線對比（暴擊率 vs 防禦力%）</div>
+        <div class="swap-slot4-title">${escapeHtml(t('swap.slot4Title'))}</div>
         <div class="swap-slot4-grid">${cardsHtml}</div>
       </div>
     `;
@@ -1243,22 +1402,30 @@ function renderSwapSection(searchRes) {
   if (!swapRes.ok) {
     if (swapRes.unreachable && swapRes.maxAchievable) {
       const m = swapRes.maxAchievable;
-      const mainHint = m.mainPlan
-        .filter((item) => item.slot >= 4)
-        .map((item) => `${item.slot}號 ${statLabel(item.mainStat.type)}`)
-        .join('、');
+      const mainHint = listJoin(
+        m.mainPlan
+          .filter((item) => item.slot >= 4)
+          .map((item) => t('swap.mainHintItem', { slot: item.slot, stat: statLabel(item.mainStat.type) }))
+      );
       const gapPct = (((m.verified.expectedDamage - swapRes.baselineDamage) / swapRes.baselineDamage) * 100).toFixed(2);
       swapContainer.innerHTML = `
         <div class="swap-plan">
-          <h4>無法僅靠換套反超目前盤庫最優 <span class="badge badge-warn">理論極限仍低於基準</span></h4>
-          <div>保留基底：<strong>${escapeHtml(m.keptSetName)}</strong>（${m.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 <strong>${escapeHtml(m.newSetName)}</strong>（${m.newSlots.map((s) => `${s}號`).join('、')}）</div>
-          ${mainHint ? `<div class="muted">極限主詞條：${escapeHtml(mainHint)}</div>` : ''}
+          <h4>${escapeHtml(t('swap.unreachable'))} <span class="badge badge-warn">${escapeHtml(t('swap.theoryBelow'))}</span></h4>
+          <div>${keptBaseText(m)}</div>
+          ${mainHint ? `<div class="muted">${escapeHtml(t('swap.extremeMain', { hint: mainHint }))}</div>` : ''}
           <div style="margin-top:4px;">
-            新盤拉滿極限詞條：${formatRollSummaryHtml(m)}
+            ${renderRollLine('swap.maxRolls', m)}
           </div>
           ${formatDiscAllocationLine(m)}
           <div class="muted" style="margin-top:4px;">
-            最高可達分數：局外防禦 ${fmtNum(m.verified.outDef, 1)}｜局內暴率 ${fmtPct(m.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(m.verified.expectedDamage, 1)}（較基準 ${gapPct}%）
+            ${escapeHtml(
+              t('swap.maxScore', {
+                def: fmtNum(m.verified.outDef, 1),
+                crit: fmtPct(m.verified.inCritRateRaw, 1),
+                score: fmtNum(m.verified.expectedDamage, 1),
+                gap: gapPct,
+              })
+            )}
           </div>
         </div>
         ${renderSlot4ComparisonHtml(swapRes)}
@@ -1266,36 +1433,44 @@ function renderSwapSection(searchRes) {
       `;
       return;
     }
-    swapContainer.innerHTML = `<p class="muted">${escapeHtml(swapRes.reason || '無法計算換套門檻')}</p>`;
+    swapContainer.innerHTML = `<p class="muted">${escapeHtml(resolveMsg(swapRes.reasonMsg, swapRes.reason || t('swap.noPlan')))}</p>`;
     return;
   }
 
   const renderPlanBlock = (title, plan) => {
     if (!plan) return '';
-    const mainHint = plan.mainPlan
-      .filter((m) => m.slot >= 4)
-      .map((m) => `${m.slot}號 ${statLabel(m.mainStat.type)}`)
-      .join('、');
+    const mainHint = listJoin(
+      plan.mainPlan
+        .filter((m) => m.slot >= 4)
+        .map((m) => t('swap.mainHintItem', { slot: m.slot, stat: statLabel(m.mainStat.type) }))
+    );
     const gapPct = (((plan.verified.expectedDamage - swapRes.baselineDamage) / swapRes.baselineDamage) * 100).toFixed(2);
     return `
       <div class="swap-plan">
         <h4><span>${escapeHtml(title)}</span> ${renderBalanceBadge(plan)}</h4>
-        <div>保留基底：<strong>${escapeHtml(plan.keptSetName)}</strong>（${plan.keptDiscs.map((d) => `${d.slot}號`).join('、')}）→ 新刷 <strong>${escapeHtml(plan.newSetName)}</strong>（${plan.newSlots.map((s) => `${s}號`).join('、')}）</div>
-        ${mainHint ? `<div class="muted">建議主詞條：${escapeHtml(mainHint)}</div>` : ''}
+        <div>${keptBaseText(plan)}</div>
+        ${mainHint ? `<div class="muted">${escapeHtml(t('swap.suggestMain', { hint: mainHint }))}</div>` : ''}
         <div style="margin-top:4px;">
-          至少須刷出：${formatRollSummaryHtml(plan)}
+          ${renderRollLine('swap.atLeast', plan)}
         </div>
         ${formatDiscAllocationLine(plan)}
         <div class="muted" style="margin-top:4px;">
-          代回驗證：局外防禦 ${fmtNum(plan.verified.outDef, 1)}｜局內暴率 ${fmtPct(plan.verified.inCritRateRaw, 1)}｜期望值分數 ${fmtNum(plan.verified.expectedDamage, 1)}（較基準 ${Number(gapPct) >= 0 ? '+' : ''}${gapPct}%）
+          ${escapeHtml(
+            t('swap.verify', {
+              def: fmtNum(plan.verified.outDef, 1),
+              crit: fmtPct(plan.verified.inCritRateRaw, 1),
+              score: fmtNum(plan.verified.expectedDamage, 1),
+              gap: `${Number(gapPct) >= 0 ? '+' : ''}${gapPct}`,
+            })
+          )}
         </div>
       </div>
     `;
   };
 
   swapContainer.innerHTML = `
-    ${renderPlanBlock('方案 A：滿暴零溢出達標', swapRes.planA)}
-    ${renderPlanBlock('方案 B：最低總詞條追平基準傷害', swapRes.planB)}
+    ${renderPlanBlock(t('swap.planA'), swapRes.planA)}
+    ${renderPlanBlock(t('swap.planB'), swapRes.planB)}
     ${renderSlot4ComparisonHtml(swapRes)}
     ${equivalentsHtml}
   `;
@@ -1319,19 +1494,25 @@ function renderOcrTasks() {
   } else {
     container.innerHTML = state.ocrTasks
       .slice(-8)
-      .map((t) => {
+      .map((task) => {
         const cls =
-          t.state === 'done'
+          task.state === 'done'
             ? 'is-ok'
-            : t.state === 'warning' || t.state === 'duplicate'
+            : task.state === 'warning' || task.state === 'duplicate'
               ? 'is-warn'
-              : t.state === 'error'
+              : task.state === 'error'
                 ? 'is-err'
                 : '';
+        const labelText = task.labelCode
+          ? resolveMsg({ code: task.labelCode, params: task.labelParams }, task.label)
+          : task.label;
+        const messageText = task.code
+          ? resolveMsg({ code: task.code, params: task.params }, task.message)
+          : task.message;
         return `
           <div class="ocr-status-item ${cls}">
-            <span>${escapeHtml(t.label)}</span>
-            <span class="muted">${escapeHtml(t.message)}</span>
+            <span>${escapeHtml(labelText)}</span>
+            <span class="muted">${escapeHtml(messageText)}</span>
           </div>
         `;
       })
@@ -1354,11 +1535,11 @@ function renderOcrToast() {
     return;
   }
 
-  const doneCount = state.ocrTasks.filter((t) => t.state === 'done').length;
+  const doneCount = state.ocrTasks.filter((task) => task.state === 'done').length;
   const dupCount = state.duplicateQueue.length;
   toast.innerHTML = `
-    <span>${active ? '本地 OCR 辨識中...' : `辨識完成 ${doneCount} 張`}${hasDup ? `｜<span style="color:var(--warn)">${dupCount} 筆重複盤待處理</span>` : ''}</span>
-    <button type="button" class="btn btn-sm btn-accent" id="btn-toast-open-drawer">開啟抽屜處理</button>
+    <span>${active ? escapeHtml(t('ocr.toastRunning')) : escapeHtml(t('ocr.toastDone', { count: doneCount }))}${hasDup ? `｜<span style="color:var(--warn)">${escapeHtml(t('ocr.toastDup', { count: dupCount }))}</span>` : ''}</span>
+    <button type="button" class="btn btn-sm btn-accent" id="btn-toast-open-drawer">${escapeHtml(t('ocr.toastOpen'))}</button>
   `;
   toast.classList.remove('hidden');
   const openBtn = document.getElementById('btn-toast-open-drawer');
@@ -1385,10 +1566,17 @@ function renderDuplicateBanner() {
   const latest = state.duplicateQueue[0];
   container.innerHTML = `
     <div class="dup-banner">
-      <span>偵測到重複驅動盤（${escapeHtml(latest.disc.setName)} ${latest.disc.slot}號 +${latest.disc.level}），預設已略過匯入（剩餘 ${state.duplicateQueue.length} 筆）。</span>
+      <span>${escapeHtml(
+        t('ocr.dupDetected', {
+          set: getSetName(latest.disc.setId) || latest.disc.setName || t('common.unknownSet'),
+          slot: latest.disc.slot,
+          level: latest.disc.level,
+          count: state.duplicateQueue.length,
+        })
+      )}</span>
       <div class="inline-row">
-        <button type="button" class="btn btn-sm" id="btn-dup-force">仍要強制加入</button>
-        <button type="button" class="btn btn-sm" id="btn-dup-skip">略過</button>
+        <button type="button" class="btn btn-sm" id="btn-dup-force">${escapeHtml(t('ocr.dupForce'))}</button>
+        <button type="button" class="btn btn-sm" id="btn-dup-skip">${escapeHtml(t('ocr.dupSkip'))}</button>
       </div>
     </div>
   `;
@@ -1409,12 +1597,14 @@ function renderDuplicateBanner() {
   });
 }
 
-function renderAll() {
+function renderAll({ recompute = true } = {}) {
   renderTopConditions();
   renderSlotTabs();
   renderDiscList();
   renderManualForm();
-  computeAndCacheSearch();
+  if (recompute || !lastSearchRes) {
+    computeAndCacheSearch();
+  }
   renderBuildTabs();
   renderStage();
   renderDiagnostics();
@@ -1453,13 +1643,13 @@ function updateModelProgressBar(info) {
     box.classList.add('hidden');
     return;
   }
-  if (info.message && info.message.includes('快取命中')) {
+  if (info.cacheHit) {
     return;
   }
 
   const pct = Math.max(0, Math.min(100, Math.round((info.progress || 0) * 100)));
   box.classList.remove('hidden');
-  label.textContent = info.message || '正在下載本地 OCR 模型...';
+  label.textContent = resolveMsg({ code: info.code, params: info.params }, info.message) || t('ocr.modelProgress');
   pctEl.textContent = `${pct}%`;
   bar.style.width = `${pct}%`;
 }
@@ -1472,27 +1662,57 @@ async function processOcrQueue() {
       const job = ocrPendingQueue.shift();
       try {
         job.task.state = 'running';
-        job.task.message = '瀏覽器本地辨識中...';
+        job.task.message = t('ocr.recognizing');
+        job.task.code = 'OCR_RECOGNIZING';
+        job.task.params = {};
         renderOcrTasks();
         await new Promise((r) => setTimeout(r, 20));
 
         const res = await recognizeDiscFromFile(job.file, CONFIG, updateModelProgressBar);
         updateModelProgressBar({ phase: 'ready' });
 
+        if (res.errorCode) {
+          job.task.state = 'error';
+          job.task.code = 'OCR_FAILED';
+          job.task.params = {
+            errorCode: res.errorCode,
+            errorParams: res.errorParams,
+            error: res.error || '',
+          };
+          job.task.message = resolveMsg({ code: job.task.code, params: job.task.params }, res.error || '');
+          lastOcrDoneAt = Date.now();
+          renderOcrTasks();
+          continue;
+        }
+
         const norm = res.disc;
         const outcome = addDiscWithDedupe(norm, false, job.file);
         if (outcome === 'duplicate') {
           job.task.state = 'duplicate';
-          job.task.message = '偵測到重複盤（已略過）';
+          job.task.message = t('ocr.duplicateSkipped');
+          job.task.code = 'OCR_DUPLICATE_SKIPPED';
+          job.task.params = {};
         } else if (outcome === 'pending_review') {
           job.task.state = 'warning';
-          job.task.message = '非驅動盤或無法辨識，已標記「待確認」';
+          job.task.message = t('ocr.pendingReview');
+          job.task.code = 'OCR_PENDING_REVIEW';
+          job.task.params = {};
         } else if (outcome === 'warning') {
           job.task.state = 'warning';
-          job.task.message = '已匯入（有欄位異常待微調）';
+          job.task.message = t('ocr.importedWithIssues');
+          job.task.code = 'OCR_IMPORTED_WITH_ISSUES';
+          job.task.params = {};
         } else {
           job.task.state = 'done';
-          job.task.message = `已匯入：${norm.setName} ${norm.slot}號 +${norm.level}${res.usedRoi ? '（ROI）' : ''}`;
+          job.task.code = 'OCR_IMPORTED';
+          job.task.params = {
+            setId: norm.setId,
+            setFallback: norm.setName,
+            slot: norm.slot,
+            level: norm.level,
+            roi: Boolean(res.usedRoi),
+          };
+          job.task.message = resolveMsg({ code: job.task.code, params: job.task.params }, '');
         }
         lastOcrDoneAt = Date.now();
         persistAndRender();
@@ -1500,7 +1720,13 @@ async function processOcrQueue() {
       } catch (err) {
         // 單張失敗不中斷其餘圖片
         job.task.state = 'error';
-        job.task.message = `辨識失敗：${err?.message || String(err)}`;
+        job.task.code = 'OCR_FAILED';
+        job.task.params = {
+          errorCode: err?.code,
+          errorParams: err?.params,
+          error: err?.message || String(err),
+        };
+        job.task.message = resolveMsg({ code: job.task.code, params: job.task.params }, err?.message || String(err));
         lastOcrDoneAt = Date.now();
         renderOcrTasks();
       }
@@ -1516,9 +1742,11 @@ function enqueueImageFiles(fileList) {
   for (const file of files) {
     const task = {
       id: `ocr_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-      label: file.name || '剪貼簿截圖',
+      label: file.name || t('ocr.clipboard'),
       state: 'queued',
-      message: '排隊等待中...',
+      message: t('ocr.queued'),
+      code: 'OCR_QUEUED',
+      params: {},
     };
     state.ocrTasks.push(task);
     ocrPendingQueue.push({ file, task });
@@ -1533,11 +1761,23 @@ async function rescanDiscWithFile(discId, file) {
   if (idx === -1) return;
 
   sessionFiles.set(discId, file);
+  const targetDisc = state.discs[idx];
   const task = {
     id: `rescan_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-    label: `重掃：${file.name || state.discs[idx].setName || '截圖'}`,
+    label: t('ocr.rescanLabel', {
+      name: file.name || getSetName(targetDisc.setId) || targetDisc.setName || t('ocr.screenshot'),
+    }),
+    labelCode: 'OCR_RESCAN_LABEL',
+    labelParams: {
+      name: file.name || '',
+      setId: targetDisc.setId || '',
+      setFallback: targetDisc.setName || '',
+      nameFallbackKey: 'ocr.screenshot',
+    },
     state: 'running',
-    message: '本地重新辨識中...',
+    message: t('ocr.rescanning'),
+    code: 'OCR_RESCANNING',
+    params: {},
   };
   state.ocrTasks.push(task);
   renderOcrTasks();
@@ -1545,6 +1785,20 @@ async function rescanDiscWithFile(discId, file) {
   try {
     const res = await recognizeDiscFromFile(file, CONFIG, updateModelProgressBar);
     updateModelProgressBar({ phase: 'ready' });
+
+    if (res.errorCode) {
+      task.state = 'error';
+      task.code = 'OCR_RESCAN_FAILED';
+      task.params = {
+        errorCode: res.errorCode,
+        errorParams: res.errorParams,
+        error: res.error || '',
+      };
+      task.message = resolveMsg({ code: task.code, params: task.params }, res.error || '');
+      lastOcrDoneAt = Date.now();
+      renderOcrTasks();
+      return;
+    }
 
     const curIdx = state.discs.findIndex((d) => d.id === discId);
     if (curIdx === -1) return;
@@ -1562,19 +1816,36 @@ async function rescanDiscWithFile(discId, file) {
 
     if (updated.validation.status === 'pending_review') {
       task.state = 'warning';
-      task.message = '重新掃描完成：標記「待確認」';
+      task.message = t('ocr.rescanPending');
+      task.code = 'OCR_RESCAN_PENDING';
+      task.params = {};
     } else if (updated.validation.status === 'warning') {
       task.state = 'warning';
-      task.message = '重新掃描完成（仍有異常待微調）';
+      task.message = t('ocr.rescanIssues');
+      task.code = 'OCR_RESCAN_ISSUES';
+      task.params = {};
     } else {
       task.state = 'done';
-      task.message = `重掃完成：${updated.setName} ${updated.slot}號 +${updated.level}`;
+      task.code = 'OCR_RESCAN_DONE';
+      task.params = {
+        setId: updated.setId,
+        setFallback: updated.setName,
+        slot: updated.slot,
+        level: updated.level,
+      };
+      task.message = resolveMsg({ code: task.code, params: task.params }, '');
     }
     lastOcrDoneAt = Date.now();
     persistAndRender();
   } catch (err) {
     task.state = 'error';
-    task.message = `重掃失敗：${err?.message || String(err)}`;
+    task.code = 'OCR_RESCAN_FAILED';
+    task.params = {
+      errorCode: err?.code,
+      errorParams: err?.params,
+      error: err?.message || String(err),
+    };
+    task.message = resolveMsg({ code: task.code, params: task.params }, err?.message || String(err));
     lastOcrDoneAt = Date.now();
     renderOcrTasks();
   }
@@ -1605,6 +1876,32 @@ function bindEvents() {
     state.options.set2Id = e.target.value;
     persistAndRender();
   });
+
+  // Globe language switcher: toggle menu, pick a language, close on outside click / Escape.
+  const langSwitcher = document.getElementById('lang-switcher');
+  const langToggle = document.getElementById('btn-lang-toggle');
+  const langMenu = document.getElementById('lang-menu');
+  if (langSwitcher && langToggle && langMenu) {
+    langToggle.addEventListener('click', () => {
+      toggleLangMenu();
+    });
+    langMenu.addEventListener('click', async (e) => {
+      const option = e.target.closest('.lang-option');
+      if (!option) return;
+      const nextLang = option.getAttribute('data-lang');
+      if (nextLang && nextLang !== getLang()) {
+        await switchLanguageUI(nextLang);
+      }
+      closeLangMenu();
+      langToggle.focus();
+    });
+    document.addEventListener('click', (e) => {
+      if (!langSwitcher.contains(e.target)) closeLangMenu();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeLangMenu();
+    });
+  }
 
   const drawer = document.getElementById('inventory-drawer');
   document.getElementById('btn-open-drawer').addEventListener('click', () => {
@@ -1906,14 +2203,19 @@ function bindEvents() {
         else added += 1;
       }
       persistAndRender();
-      alert(`已匯入 ${added} 顆驅動盤${dupes ? `（略過 ${dupes} 顆重複盤）` : ''}。`);
+      alert(
+        t('dialog.importSuccess', {
+          count: added,
+          dupes: dupes > 0 ? t('dialog.importDupes', { count: dupes }) : '',
+        })
+      );
     } catch (err) {
-      alert(`匯入失敗：${err.message || err}`);
+      alert(t('dialog.importFail', { error: err.message || err }));
     }
   });
 
   document.getElementById('btn-clear-all').addEventListener('click', () => {
-    if (!window.confirm('確定要清空全部驅動盤庫嗎？（建議先匯出 JSON 備份）')) return;
+    if (!window.confirm(t('dialog.clearConfirm'))) return;
     sessionFiles.clear();
     state.discs = [];
     state.duplicateQueue = [];
@@ -1932,9 +2234,84 @@ function bindEvents() {
   });
 }
 
+function readSavedLang() {
+  try {
+    return localStorage.getItem(LANG_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function renderLanguageMenu() {
+  const menu = document.getElementById('lang-menu');
+  const toggle = document.getElementById('btn-lang-toggle');
+  if (!menu || !toggle) return;
+  const current = getLang();
+  const optionsHtml = SUPPORTED_LANGS.map((lang) => {
+    const isActive = lang === current;
+    return `<button type="button" class="lang-option${isActive ? ' is-active' : ''}" role="menuitemradio" aria-checked="${isActive}" data-lang="${escapeHtml(lang)}">${escapeHtml(NATIVE_NAMES[lang] || lang)}</button>`;
+  }).join('');
+  menu.innerHTML = `
+    <div class="lang-menu-head">
+      <span>${escapeHtml(t('topbar.langLabel'))}</span>
+      <span class="lang-menu-count">${SUPPORTED_LANGS.length}</span>
+    </div>
+    <div class="lang-options-grid">${optionsHtml}</div>
+  `;
+  const label = `${t('topbar.langLabel')}：${NATIVE_NAMES[current] || current}`;
+  toggle.setAttribute('title', label);
+  toggle.setAttribute('aria-label', label);
+}
+
+function openLangMenu() {
+  const menu = document.getElementById('lang-menu');
+  const toggle = document.getElementById('btn-lang-toggle');
+  if (!menu || !toggle) return;
+  menu.classList.remove('hidden');
+  toggle.setAttribute('aria-expanded', 'true');
+  toggle.classList.add('is-open');
+}
+
+function closeLangMenu() {
+  const menu = document.getElementById('lang-menu');
+  const toggle = document.getElementById('btn-lang-toggle');
+  if (!menu || !toggle) return;
+  menu.classList.add('hidden');
+  toggle.setAttribute('aria-expanded', 'false');
+  toggle.classList.remove('is-open');
+}
+
+function toggleLangMenu() {
+  const menu = document.getElementById('lang-menu');
+  if (!menu) return;
+  if (menu.classList.contains('hidden')) openLangMenu();
+  else closeLangMenu();
+}
+
+/** 切換語系：載入目標語系包 → 寫入 LANG_KEY → 重繪全部畫面（保留 state，不重跑窮舉）。 */
+async function switchLanguageUI(nextLang) {
+  await switchLanguage(nextLang);
+  try {
+    localStorage.setItem(LANG_KEY, getLang());
+  } catch {}
+  applyStaticI18n();
+  populateConditionSelects();
+  renderLanguageMenu();
+  renderAll({ recompute: false });
+}
+
 async function init() {
   const resp = await fetch('./config/sunbringer.json', { cache: 'no-store' });
   CONFIG = await resp.json();
+
+  const initialLang = detectInitialLang({
+    search: window.location.search,
+    saved: readSavedLang(),
+    navigatorLanguages: Array.isArray(navigator.languages) ? [...navigator.languages] : [],
+    navigatorLanguage: navigator.language || '',
+  });
+  await initI18n(initialLang);
+  applyStaticI18n();
 
   const loaded = loadState();
   state.options = loaded.options;
@@ -1946,6 +2323,7 @@ async function init() {
   revalidateAllDiscs();
 
   populateConditionSelects();
+  renderLanguageMenu();
   bindEvents();
   renderAll();
 
@@ -1955,6 +2333,6 @@ async function init() {
 }
 
 init().catch((err) => {
-  console.error('初始化失敗:', err);
-  document.body.innerHTML = `<pre style="padding:20px;color:red;">初始化失敗：${escapeHtml(err.message || err)}</pre>`;
+  console.error('init failed:', err);
+  document.body.innerHTML = `<pre style="padding:20px;color:red;">${escapeHtml(t('dialog.initFail', { error: err.message || err }))}</pre>`;
 });

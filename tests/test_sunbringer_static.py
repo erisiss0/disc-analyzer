@@ -117,6 +117,47 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
         self.assertNotIn('src="/assets', app_js)
         self.assertNotIn("'/assets/", app_js)
 
+    def test_frontend_i18n_bundles_and_lang_switcher(self):
+        i18n_dir = ANALYZER_DIR / "i18n"
+        expected_langs = {
+            "zh-tw", "zh-cn", "de-de", "en-us", "es-es", "fr-fr", "id-id",
+            "ja-jp", "ko-kr", "pt-pt", "ru-ru", "th-th", "vi-vn",
+        }
+        self.assertTrue(i18n_dir.is_dir(), "缺少 sunbringer_analyzer/i18n/")
+
+        json_files = {p.stem for p in i18n_dir.glob("*.json")}
+        self.assertEqual(json_files, expected_langs, "i18n 語系包應恰為 13 語")
+        py_files = [p for p in ANALYZER_DIR.rglob("*.py") if p.relative_to(ROOT).parts[0] not in {".git", "tests"}]
+        self.assertEqual(py_files, [], "sunbringer_analyzer/ 底下嚴禁 .py 檔")
+
+        for lang in expected_langs:
+            bundle = json.loads((i18n_dir / f"{lang}.json").read_text(encoding="utf-8"))
+            self.assertEqual(bundle.get("lang"), lang, f"[{lang}] bundle.lang 不符")
+            self.assertTrue(str(bundle.get("nativeName", "")).strip(), f"[{lang}] nativeName 為空")
+            ui = bundle.get("ui", {})
+            self.assertTrue(isinstance(ui, dict) and len(ui) > 0, f"[{lang}] ui 區段為空")
+            terms = bundle.get("terms", {})
+            self.assertEqual(len(terms.get("discSets", {})), 32, f"[{lang}] discSets 應有 32 套")
+            for stat_key in ("crit_rate", "crit_dmg", "def_pct", "pen_flat", "energy_regen"):
+                val = terms.get("stats", {}).get(stat_key, "")
+                text = val.get(lang, "") if isinstance(val, dict) else val
+                self.assertTrue(
+                    str(text).strip(),
+                    f"[{lang}] 缺核心詞條 {stat_key}",
+                )
+
+        index_html = (ANALYZER_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertIn('id="btn-lang-toggle"', index_html, "index.html 缺語系切換按鈕")
+        self.assertIn('id="lang-menu"', index_html, "index.html 缺語系浮動選單")
+        self.assertNotIn("fonts.googleapis.com", index_html)
+
+        app_js = (ANALYZER_DIR / "js" / "app.js").read_text(encoding="utf-8")
+        i18n_js = (ANALYZER_DIR / "js" / "i18n.js").read_text(encoding="utf-8")
+        for js_name, content in (("app.js", app_js), ("i18n.js", i18n_js)):
+            self.assertNotIn("fetch('/", content, f"{js_name} 不可使用 / 開頭絕對路徑 fetch")
+            self.assertNotIn('fetch("/', content, f"{js_name} 不可使用 / 開頭絕對路徑 fetch")
+        self.assertIn("./i18n/", i18n_js, "i18n.js 應以相對路徑載入語系包")
+
 
 if __name__ == "__main__":
     unittest.main()
