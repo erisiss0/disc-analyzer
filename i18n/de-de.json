@@ -226,7 +226,9 @@
       "4_34300": "CRIT-Rate +12%, Feuer-Schärfung ignoriert 20 % DEF"
     },
     "stage": {
-      "attrHeading": "Attribut-Boni",
+      "attrHeading": "Agentenstatus",
+      "attrModeBonus": "Attribut-Boni",
+      "attrModeTotal": "Gesamtwerte",
       "checkSlots": "Bitte prüfen, dass jeder Slot eine gültige Laufscheibe enthält und nicht den Status „Bestätigung ausstehend“ hat.",
       "chipCd": "CRIT-Schaden {a}/{b}",
       "chipCdSingle": "CRIT-Schaden {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Aktivierte Set-Effekte",
       "setEffectsTitle": "Aktivierte Set-Effekte",
       "slot4ComparisonTitle": "Vergleich der Hauptwert-Routen für Slot 4 (CRIT-Rate vs. DEF%)",
+      "statBonusCritDmg": "CRIT-Schadensbonus",
+      "statBonusDef": "DEF-Bonus",
+      "statBonusEffCrit": "Äquivalenter CRIT-Rate-Bonus",
+      "statBonusFireDmg": "Feuer-Schadensbonus",
+      "statBonusPen": "PEN-Wert / PEN-Rate",
       "statFireDmg": "Feuer-Schadensbonus",
       "statInCrit": "CRIT-Rate im Kampf",
       "statOutCritDmg": "CRIT-Schaden außerhalb des Kampfes",

@@ -226,7 +226,9 @@
       "4_34300": "Crit Rate +12%, pen fire mengabaikan 20% DEF"
     },
     "stage": {
-      "attrHeading": "Bonus Atribut",
+      "attrHeading": "Stat Agen",
+      "attrModeBonus": "Bonus Atribut",
+      "attrModeTotal": "Total Stat",
       "checkSlots": "Pastikan setiap slot punya disc sah dan tidak berstatus perlu diperiksa.",
       "chipCd": "Crit DMG {a}/{b}",
       "chipCdSingle": "Crit DMG {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Efek set yang aktif",
       "setEffectsTitle": "Efek set yang aktif",
       "slot4ComparisonTitle": "Perbandingan stat utama slot 4 (Crit Rate vs DEF%)",
+      "statBonusCritDmg": "Bonus Crit DMG",
+      "statBonusDef": "Bonus DEF",
+      "statBonusEffCrit": "Bonus Crit Rate efektif",
+      "statBonusFireDmg": "Bonus damage api",
+      "statBonusPen": "Nilai PEN / PEN Rate",
       "statFireDmg": "Bonus damage api",
       "statInCrit": "Crit Rate dalam pertempuran",
       "statOutCritDmg": "Crit DMG di luar pertempuran",

@@ -54,6 +54,7 @@ const state = {
   viewKey: 0,
   selectedSlot: 1,
   diagTab: 'upgrade',
+  attrMode: 'total',
 };
 
 let lastSearchRes = null;
@@ -828,31 +829,60 @@ function renderStatGrid(ev) {
   }, 0);
   const outFireDmg = fireFromDiscs + fireFromSets;
   const overflow = ev.critOverflow > 1e-6;
+  const baseSelfDef = CONFIG?.agent?.baseDef || 0;
+  const baseSelfCritDmg = CONFIG?.agent?.baseOutCritDmg || 0;
+  const baseSelfEffCr =
+    (CONFIG?.agent?.baseOutCritRate || 0) + baseSelfCritDmg * (CONFIG?.agent?.passiveCritDmgToCritRate || 0);
 
-  const cells = [
-    { k: t('stage.statOutDef'), v: fmtNum(ev.outDef, 1), cls: 'is-gold' },
-    {
-      k: t('stage.statOutEffCrit'),
-      v: `${fmtPct(ev.outEffCritRate, 1)} / ${fmtPct(ev.targetOutCritRate, 1)}`,
-      cls: overflow ? 'is-coral' : '',
-    },
-    {
-      k: t('stage.statInCrit'),
-      v: `${fmtPct(ev.inCritRateRaw, 1)} <small>(${escapeHtml(t('stage.effective', { value: fmtPct(ev.inCritRateCapped, 1) }))})</small>`,
-      cls: '',
-    },
-    { k: t('stage.statOutCritDmg'), v: fmtPct(ev.outCritDmg, 1), cls: '' },
-    { k: t('stage.statFireDmg'), v: fmtPct(outFireDmg, 1), cls: '' },
-    {
-      k: t('stage.statPen'),
-      v: ev.penRatio > 0 ? `${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `${fmtNum(ev.flatPen, 0)}`,
-      cls: '',
-    },
-  ];
+  const inCritCell = {
+    k: t('stage.statInCrit'),
+    v: `${fmtPct(ev.inCritRateRaw, 1)} <small>(${escapeHtml(t('stage.effective', { value: fmtPct(ev.inCritRateCapped, 1) }))})</small>`,
+    cls: '',
+  };
+  const cells =
+    state.attrMode === 'bonus'
+      ? [
+          { k: t('stage.statBonusDef'), v: `+${fmtNum(Math.max(0, ev.outDef - baseSelfDef), 1)}`, cls: 'is-gold' },
+          {
+            k: t('stage.statBonusEffCrit'),
+            v: `+${fmtPct(Math.max(0, ev.outEffCritRate - baseSelfEffCr), 1)} / +${fmtPct(Math.max(0, ev.targetOutCritRate - baseSelfEffCr), 1)}`,
+            cls: overflow ? 'is-coral' : '',
+          },
+          inCritCell,
+          { k: t('stage.statBonusCritDmg'), v: `+${fmtPct(Math.max(0, ev.outCritDmg - baseSelfCritDmg), 1)}`, cls: '' },
+          { k: t('stage.statBonusFireDmg'), v: `+${fmtPct(outFireDmg, 1)}`, cls: '' },
+          {
+            k: t('stage.statBonusPen'),
+            v: ev.penRatio > 0 ? `+${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `+${fmtNum(ev.flatPen, 0)}`,
+            cls: '',
+          },
+        ]
+      : [
+          { k: t('stage.statOutDef'), v: fmtNum(ev.outDef, 1), cls: 'is-gold' },
+          {
+            k: t('stage.statOutEffCrit'),
+            v: `${fmtPct(ev.outEffCritRate, 1)} / ${fmtPct(ev.targetOutCritRate, 1)}`,
+            cls: overflow ? 'is-coral' : '',
+          },
+          inCritCell,
+          { k: t('stage.statOutCritDmg'), v: fmtPct(ev.outCritDmg, 1), cls: '' },
+          { k: t('stage.statFireDmg'), v: fmtPct(outFireDmg, 1), cls: '' },
+          {
+            k: t('stage.statPen'),
+            v: ev.penRatio > 0 ? `${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `${fmtNum(ev.flatPen, 0)}`,
+            cls: '',
+          },
+        ];
 
   grid.innerHTML = cells
     .map((c) => `<div class="stat-cell"><span class="k">${escapeHtml(c.k)}</span><span class="v ${c.cls}">${c.v}</span></div>`)
     .join('');
+
+  for (const btn of document.querySelectorAll('#attr-mode-toggle [data-attr-mode]')) {
+    const active = btn.dataset.attrMode === state.attrMode;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', String(active));
+  }
 
   const m = ev.multipliers || {};
   const teamDef = ev.teamBuffs?.inDefFlat || 0;
@@ -1958,6 +1988,17 @@ function bindEvents() {
     state.viewKey = key;
     renderBuildTabs();
     renderStage();
+  });
+
+  // 原地切換總面板 / 屬性加成；只重繪 6 格，不重跑窮舉搜尋。
+  document.getElementById('attr-mode-toggle').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-attr-mode]');
+    if (!btn) return;
+    const mode = btn.dataset.attrMode === 'bonus' ? 'bonus' : 'total';
+    if (state.attrMode === mode) return;
+    state.attrMode = mode;
+    const ev = getViewEval();
+    if (ev) renderStatGrid(ev);
   });
 
   const selectSlot = (slot) => {

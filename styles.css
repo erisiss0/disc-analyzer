@@ -543,7 +543,8 @@ body {
 .build-tab:focus-visible,
 .wheel-node:focus-visible,
 .detail-card:focus-visible,
-.dropzone:focus-visible {
+.dropzone:focus-visible,
+.attr-mode-btn:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
 }
@@ -929,6 +930,50 @@ input:focus {
   border: 1px solid var(--disc-border);
   border-radius: var(--radius);
   background: var(--disc-card);
+}
+
+.attr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.attr-head .section-heading {
+  margin: 0;
+}
+
+.attr-mode-toggle {
+  display: flex;
+  flex-shrink: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--well);
+}
+
+.attr-mode-btn {
+  padding: 3px 9px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--fg-muted);
+  font-size: 0.7rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.attr-mode-btn:hover {
+  color: var(--fg);
+}
+
+.attr-mode-btn.is-active {
+  background: var(--surface);
+  color: var(--gold);
+  font-weight: 700;
 }
 
 .section-heading {

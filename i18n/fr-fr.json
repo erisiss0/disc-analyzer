@@ -226,7 +226,9 @@
       "4_34300": "Taux CRIT +12 %, acération de Feu ignore 20 % de DEF"
     },
     "stage": {
-      "attrHeading": "Bonus d'attributs",
+      "attrHeading": "Statistiques de l'agent",
+      "attrModeBonus": "Bonus d'attributs",
+      "attrModeTotal": "Statistiques totales",
       "checkSlots": "Vérifie que chaque emplacement possède un Disque valide et n'est pas en attente de confirmation.",
       "chipCd": "Dégâts CRIT {a}/{b}",
       "chipCdSingle": "Dégâts CRIT {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Effets d'ensemble activés",
       "setEffectsTitle": "Effets d'ensemble activés",
       "slot4ComparisonTitle": "Comparaison des routes de Stat principal de l'emplacement 4 (taux CRIT vs. DEF%)",
+      "statBonusCritDmg": "Bonus de dégâts CRIT",
+      "statBonusDef": "Bonus de DEF",
+      "statBonusEffCrit": "Bonus de taux CRIT équivalent",
+      "statBonusFireDmg": "Bonus de dégâts de Feu",
+      "statBonusPen": "Valeur PÉN / Taux PÉN",
       "statFireDmg": "Bonus de dégâts de Feu",
       "statInCrit": "Taux CRIT en combat",
       "statOutCritDmg": "Dégâts CRIT hors combat",

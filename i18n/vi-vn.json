@@ -226,7 +226,9 @@
       "4_34300": "Bạo Kích +12%, Nhuệ Hóa Hỏa xuyên 20% Phòng Thủ"
     },
     "stage": {
-      "attrHeading": "Hoa hồng thuộc tính",
+      "attrHeading": "Chỉ số nhân vật",
+      "attrModeBonus": "Hoa hồng thuộc tính",
+      "attrModeTotal": "Tổng chỉ số",
       "checkSlots": "Hãy xác nhận mỗi ô đều có đĩa hợp lệ và không ở trạng thái \"Chờ xác nhận\".",
       "chipCd": "DMG bạo {a}/{b}",
       "chipCdSingle": "DMG bạo {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Hiệu ứng bộ đã kích hoạt",
       "setEffectsTitle": "Hiệu ứng bộ đã kích hoạt",
       "slot4ComparisonTitle": "So sánh tuyến tùy chọn chính ô 4 (Tỷ Lệ Bạo Kích vs Phòng Thủ%)",
+      "statBonusCritDmg": "Hoa hồng DMG bạo",
+      "statBonusDef": "Hoa hồng Phòng Thủ",
+      "statBonusEffCrit": "Hoa hồng Bạo Kích thực hiệu",
+      "statBonusFireDmg": "Buff DMG Hỏa",
+      "statBonusPen": "Xuyên Giáp / Tỷ Lệ Xuyên Giáp",
       "statFireDmg": "Buff DMG Hỏa",
       "statInCrit": "Bạo Kích trong chiến đấu",
       "statOutCritDmg": "DMG bạo ngoài chiến đấu",

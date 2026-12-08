@@ -226,7 +226,9 @@
       "4_34300": "치명타+12%, 불 절상이 방어 20% 무시"
     },
     "stage": {
-      "attrHeading": "속성 보너스",
+      "attrHeading": "에이전트 스탯",
+      "attrModeBonus": "스탯 보너스",
+      "attrModeTotal": "합계 스탯",
       "checkSlots": "각 슬롯에 유효한 디스크가 있고 \"확인 필요\" 상태가 아닌지 확인하세요.",
       "chipCd": "치피 {a}/{b}",
       "chipCdSingle": "치피 {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "세트 발동 효과",
       "setEffectsTitle": "세트 발동 효과",
       "slot4ComparisonTitle": "4번 메인 옵션 루트 비교(치명타 확률 vs 방어력%)",
+      "statBonusCritDmg": "치명타 피해 보너스",
+      "statBonusDef": "방어력 보너스",
+      "statBonusEffCrit": "실효 치명타 보너스",
+      "statBonusFireDmg": "불 속성 피해 보너스",
+      "statBonusPen": "관통 수치 / 관통률",
       "statFireDmg": "불 속성 피해 보너스",
       "statInCrit": "전투 내 치명타",
       "statOutCritDmg": "전투 외 치명타 피해",

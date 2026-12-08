@@ -52,7 +52,7 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
             if not file_path.is_file():
                 continue
             rel_parts = file_path.relative_to(ROOT).parts
-            if rel_parts and rel_parts[0] in {".git", "tests"}:
+            if rel_parts[0] in {".git", "tests"}:
                 continue
             self.assertNotEqual(file_path.suffix, ".py", f"不應殘留 Python 檔: {file_path.relative_to(ROOT)}")
             if file_path.suffix not in text_exts:
@@ -127,7 +127,10 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
 
         json_files = {p.stem for p in i18n_dir.glob("*.json")}
         self.assertEqual(json_files, expected_langs, "i18n 語系包應恰為 13 語")
-        py_files = [p for p in ANALYZER_DIR.rglob("*.py") if p.relative_to(ROOT).parts[0] not in {".git", "tests"}]
+        py_files = [
+            p for p in ANALYZER_DIR.rglob("*.py")
+            if p.relative_to(ROOT).parts[0] not in {".git", "tests"}
+        ]
         self.assertEqual(py_files, [], "sunbringer_analyzer/ 底下嚴禁 .py 檔")
 
         for lang in expected_langs:

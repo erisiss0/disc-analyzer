@@ -226,7 +226,9 @@
       "4_34300": "Tasa CRIT +12%, afilado de Fuego ignora 20% de DEF"
     },
     "stage": {
-      "attrHeading": "Bonificaciones de atributos",
+      "attrHeading": "Estadísticas del agente",
+      "attrModeBonus": "Bonificaciones de atributos",
+      "attrModeTotal": "Estadísticas totales",
       "checkSlots": "Comprueba que cada ranura tenga un Disco válido y no esté en estado «pendiente de confirmación».",
       "chipCd": "Daño CRIT {a}/{b}",
       "chipCdSingle": "Daño CRIT {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Efectos de conjunto activados",
       "setEffectsTitle": "Efectos de conjunto activados",
       "slot4ComparisonTitle": "Comparación de rutas de Stat principal de ranura 4 (tasa de CRIT vs. DEF%)",
+      "statBonusCritDmg": "Bonificación de daño CRIT",
+      "statBonusDef": "Bonificación de DEF",
+      "statBonusEffCrit": "Bonificación de tasa de CRIT equivalente",
+      "statBonusFireDmg": "Bonificación de daño de Fuego",
+      "statBonusPen": "Valor PEN / Tasa PEN",
       "statFireDmg": "Bonus de daño de Fuego",
       "statInCrit": "Tasa de CRIT en combate",
       "statOutCritDmg": "Daño CRIT fuera de combate",

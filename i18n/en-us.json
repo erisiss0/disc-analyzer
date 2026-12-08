@@ -226,7 +226,9 @@
       "4_34300": "CRIT Rate +12%, Fire Empowerment ignores 20% DEF"
     },
     "stage": {
-      "attrHeading": "Stat Bonuses",
+      "attrHeading": "Agent Stats",
+      "attrModeBonus": "Stat Bonuses",
+      "attrModeTotal": "Total Stats",
       "checkSlots": "Make sure every slot has a valid Disc that is not in Pending Review.",
       "chipCd": "CRIT DMG {a}/{b}",
       "chipCdSingle": "CRIT DMG {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Activated set effects",
       "setEffectsTitle": "Activated Set Effects",
       "slot4ComparisonTitle": "Slot 4 main stat route comparison (CRIT Rate vs DEF%)",
+      "statBonusCritDmg": "CRIT DMG Bonus",
+      "statBonusDef": "DEF Bonus",
+      "statBonusEffCrit": "Eff. CRIT Rate Bonus",
+      "statBonusFireDmg": "Fire DMG Bonus",
+      "statBonusPen": "PEN / PEN Ratio",
       "statFireDmg": "Fire DMG bonus",
       "statInCrit": "In-combat CRIT Rate",
       "statOutCritDmg": "Out-of-combat CRIT DMG",

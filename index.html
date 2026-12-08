@@ -134,7 +134,13 @@
         <div class="stage-left">
           <section id="eff-substat-well" class="eff-well" aria-label="雙軌有效詞條" data-i18n-aria="stage.effWellAria"></section>
           <section class="attr-section">
-            <h2 class="section-heading" data-i18n="stage.attrHeading">屬性加成</h2>
+            <div class="attr-head">
+              <h2 class="section-heading" data-i18n="stage.attrHeading">角色面板</h2>
+              <div id="attr-mode-toggle" class="attr-mode-toggle" role="tablist">
+                <button type="button" class="attr-mode-btn is-active" data-attr-mode="total" role="tab" aria-selected="true" data-i18n="stage.attrModeTotal">總面板</button>
+                <button type="button" class="attr-mode-btn" data-attr-mode="bonus" role="tab" aria-selected="false" data-i18n="stage.attrModeBonus">屬性加成</button>
+              </div>
+            </div>
             <div id="stat-grid" class="stat-grid"></div>
             <div id="mult-line" class="mult-line"></div>
           </section>

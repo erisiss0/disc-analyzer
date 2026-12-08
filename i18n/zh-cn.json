@@ -226,7 +226,9 @@
       "4_34300": "暴率+12%、火锐化无视防御 20%"
     },
     "stage": {
-      "attrHeading": "属性加成",
+      "attrHeading": "角色面板",
+      "attrModeBonus": "属性加成",
+      "attrModeTotal": "总面板",
       "checkSlots": "请确认各槽位皆有合法驱动盘且非处于待确认状态。",
       "chipCd": "暴伤 {a}/{b}",
       "chipCdSingle": "暴伤 {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "套装启用效果",
       "setEffectsTitle": "套装启用效果",
       "slot4ComparisonTitle": "4 号位主词条路线对比（暴击率 vs 防御力%）",
+      "statBonusCritDmg": "暴击伤害加成",
+      "statBonusDef": "防御力加成",
+      "statBonusEffCrit": "等效暴率加成",
+      "statBonusFireDmg": "火属性伤害加成",
+      "statBonusPen": "穿透值 / 穿透率",
       "statFireDmg": "火属性伤害加成",
       "statInCrit": "局内暴率",
       "statOutCritDmg": "局外暴伤",

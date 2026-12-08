@@ -226,7 +226,9 @@
       "4_34300": "Taxa CRIT +12%, afiação de Fogo ignora 20% de DEF"
     },
     "stage": {
-      "attrHeading": "Bónus de atributos",
+      "attrHeading": "Estatísticas do agente",
+      "attrModeBonus": "Bónus de atributos",
+      "attrModeTotal": "Estatísticas totais",
       "checkSlots": "Confirma que cada posição tem um Disco válido e não está em estado «pendente de confirmação».",
       "chipCd": "Dano CRIT {a}/{b}",
       "chipCdSingle": "Dano CRIT {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "Efeitos de conjunto ativados",
       "setEffectsTitle": "Efeitos de conjunto ativados",
       "slot4ComparisonTitle": "Comparação de rotas de Atributo principal da posição 4 (taxa de CRIT vs. DEF%)",
+      "statBonusCritDmg": "Bónus de dano CRIT",
+      "statBonusDef": "Bónus de DEF",
+      "statBonusEffCrit": "Bónus de taxa de CRIT equivalente",
+      "statBonusFireDmg": "Bónus de dano de Fogo",
+      "statBonusPen": "Valor PEN / Taxa PEN",
       "statFireDmg": "Bónus de dano de Fogo",
       "statInCrit": "Taxa de CRIT em combate",
       "statOutCritDmg": "Dano CRIT fora de combate",

@@ -226,7 +226,9 @@
       "4_34300": "CRIT Rate +12%, Laceration ไฟทะลุ DEF 20%"
     },
     "stage": {
-      "attrHeading": "โบนัสสแตต",
+      "attrHeading": "สแตตของเอเจนต์",
+      "attrModeBonus": "โบนัสสแตต",
+      "attrModeTotal": "สแตตรวม",
       "checkSlots": "ตรวจสอบว่าทุกช่องมีดิสก์ที่ถูกต้องและไม่อยู่ในสถานะ \"รอตรวจสอบ\"",
       "chipCd": "CRIT DMG {a}/{b}",
       "chipCdSingle": "CRIT DMG {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "เอฟเฟกต์เซ็ตที่เปิดใช้งาน",
       "setEffectsTitle": "เอฟเฟกต์เซ็ตที่เปิดใช้งาน",
       "slot4ComparisonTitle": "เปรียบเทียบเส้นทางสแตตหลักช่อง 4 (CRIT Rate vs DEF%)",
+      "statBonusCritDmg": "โบนัส CRIT DMG",
+      "statBonusDef": "โบนัส DEF",
+      "statBonusEffCrit": "โบนัส CRIT Rate มีผลจริง",
+      "statBonusFireDmg": "โบนัส DMG ไฟ",
+      "statBonusPen": "PEN / PEN Ratio",
       "statFireDmg": "โบนัส DMG ไฟ",
       "statInCrit": "CRIT Rate ในการต่อสู้",
       "statOutCritDmg": "CRIT DMG นอกการต่อสู้",

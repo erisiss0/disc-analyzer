@@ -226,7 +226,9 @@
       "4_34300": "会心率+12%、炎の鋭化は防御20%無視"
     },
     "stage": {
-      "attrHeading": "属性ボーナス",
+      "attrHeading": "ステータス",
+      "attrModeBonus": "ステータス加算",
+      "attrModeTotal": "合計ステータス",
       "checkSlots": "各スロットに有効なディスクがあり、「要確認」状態でないことを確認してください。",
       "chipCd": "会心ダメ {a}/{b}",
       "chipCdSingle": "会心ダメ {a}",
@@ -266,6 +268,11 @@
       "setEffectsAria": "セット発動効果",
       "setEffectsTitle": "セット発動効果",
       "slot4ComparisonTitle": "4番メインステータスルート比較（会心率 vs 防御力%）",
+      "statBonusCritDmg": "会心ダメージ加算",
+      "statBonusDef": "防御力加算",
+      "statBonusEffCrit": "実効会心率加算",
+      "statBonusFireDmg": "炎属性ダメージ",
+      "statBonusPen": "貫通値 / 貫通率",
       "statFireDmg": "炎属性ダメージボーナス",
       "statInCrit": "戦闘内会心率",
       "statOutCritDmg": "戦闘外会心ダメージ",
