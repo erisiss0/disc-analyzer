@@ -115,7 +115,8 @@
       "importDupes": " (melewati {count} disc duplikat)",
       "importFail": "Gagal impor: {error}",
       "importSuccess": "{count} disc telah diimpor{dupes}.",
-      "initFail": "Gagal inisialisasi: {error}"
+      "initFail": "Gagal inisialisasi: {error}",
+      "storageSaveFailed": "Browser tidak dapat menyimpan data (mode privat atau penyimpanan penuh). Gunakan “Ekspor JSON” untuk mencadangkan pustaka disk."
     },
     "drawer": {
       "clearAll": "Kosongkan koleksi",
@@ -192,6 +193,7 @@
       "importedWithIssues": "Diimpor (ada kolom anomali perlu disesuaikan)",
       "modelProgress": "Mengunduh model OCR lokal...",
       "parseCorrected": "\"{stat}\" dikoreksi berdasarkan +{count}: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "Teks level penguatan tidak terdeteksi; memakai +{level} sebagai bawaan",
       "parseMainRescue": "Teks kolom stat utama tidak lengkap; diselamatkan berdasarkan {slotText} nilai {value}{pct}",
       "parseNoText": "Tidak ada teks yang terdeteksi",
       "parseSingleMissing": "Satu kata di kanan \"{stat}\" terlewat; otomatis diisi 1 roll tanpa peningkatan ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "Menunggu dalam antrean...",
       "recognizing": "Pengenalan lokal di browser...",
       "rescanDone": "Pindai ulang selesai: {set} Slot {slot} +{level}",
+      "rescanDeleted": "Pindai ulang dibatalkan (disk ini telah dihapus)",
       "rescanFailed": "Gagal pindai ulang: {error}",
       "rescanIssues": "Pindai ulang selesai (masih ada anomali)",
       "rescanLabel": "Pindai ulang: {name}",

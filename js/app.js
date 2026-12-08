@@ -58,6 +58,11 @@ const state = {
 };
 
 let lastSearchRes = null;
+let lastSearchSig = null;
+let lastSwapSig = null;
+let lastSwapCache = null;
+let heavyRenderTimer = null;
+let storageSaveFailed = false;
 let lastOcrDoneAt = 0;
 let ocrToastTimer = null;
 const sessionFiles = new Map();
@@ -155,9 +160,45 @@ function revalidateAllDiscs() {
   });
 }
 
+function renderStorageAlert() {
+  const banner = document.getElementById('storage-error-banner');
+  if (!banner) return;
+  if (!storageSaveFailed) {
+    banner.textContent = '';
+    banner.classList.add('hidden');
+    return;
+  }
+  banner.textContent = t('dialog.storageSaveFailed');
+  banner.classList.remove('hidden');
+}
+
+function saveStateWithAlert() {
+  const ok = saveState(state);
+  if (ok === false) storageSaveFailed = true;
+  else if (ok === true && storageSaveFailed) storageSaveFailed = false;
+  renderStorageAlert();
+  return ok;
+}
+
+/** Coalesce expensive full re-renders (exhaustive search + swap reverse-lookup) during OCR batches. */
+function scheduleHeavyRender(delay = 250) {
+  if (heavyRenderTimer) clearTimeout(heavyRenderTimer);
+  heavyRenderTimer = setTimeout(() => {
+    heavyRenderTimer = null;
+    renderAll();
+  }, delay);
+}
+
+function flushHeavyRender() {
+  if (!heavyRenderTimer) return;
+  clearTimeout(heavyRenderTimer);
+  heavyRenderTimer = null;
+  renderAll();
+}
+
 function persistAndRender() {
   revalidateAllDiscs();
-  saveState(state);
+  saveStateWithAlert();
   renderAll();
 }
 
@@ -665,7 +706,33 @@ function renderManualForm() {
   });
 }
 
+/** Stable fingerprint of everything the exhaustive search and swap reverse-lookup depend on. */
+function buildComputeSignature(discs, options) {
+  const discPart = (discs || [])
+    .map((d) =>
+      [
+        d?.id ?? '',
+        d?.slot ?? '',
+        d?.setId ?? '',
+        d?.level ?? '',
+        d?.equipped ? 1 : 0,
+        d?.mainStat?.type ?? '',
+        d?.mainStat?.value ?? '',
+        (d?.substats || []).map((s) => `${s?.type ?? ''}:${s?.value ?? ''}`).join(','),
+        d?.validation?.status ?? '',
+      ].join('|')
+    )
+    .join(';');
+  return `${JSON.stringify(options)}::${discPart}`;
+}
+
 function computeAndCacheSearch() {
+  const sig = buildComputeSignature(state.discs, state.options);
+  if (sig === lastSearchSig && lastSearchRes) {
+    renderEligibleLine();
+    return lastSearchRes;
+  }
+  lastSearchSig = sig;
   lastSearchRes = findTopBuilds(state.discs, state.options, CONFIG, 3);
   renderEligibleLine();
   return lastSearchRes;
@@ -695,7 +762,8 @@ function critStatusHtml(ev) {
   if (ev.isFullCrit) {
     return `<span class="badge badge-ok">${escapeHtml(t('stage.critOk'))}</span>`;
   }
-  return `<span class="badge badge-danger">${escapeHtml(t('stage.critShort', { value: fmtPct(2.0 - ev.inCritRateRaw, 1) }))}</span>`;
+  const critCap = CONFIG?.agent?.inCritRateCap ?? 2.0;
+  return `<span class="badge badge-danger">${escapeHtml(t('stage.critShort', { value: fmtPct(Math.max(0, critCap - ev.inCritRateRaw), 1) }))}</span>`;
 }
 
 function renderBuildTabs() {
@@ -1264,32 +1332,44 @@ function renderSwapSection(searchRes) {
   swapSection.classList.remove('hidden');
 
   // Baseline damage: prefer "currently equipped", otherwise a star-monument build from inventory.
-  let baselineEval = equippedEval;
-  let baselineLabel = t('swap.baseEquipped');
-  if (!baselineEval) {
-    const refRes = findTopBuilds(
-      state.discs,
-      { ...state.options, set4Id: '34300', set2Id: '31000' },
-      CONFIG,
-      1
-    );
-    if (refRes.ok) {
-      baselineEval = refRes.topBuilds[0];
-      baselineLabel = t('swap.baseStar');
+  // Cache the expensive reverse-lookup across renders when inventory/options/language are unchanged.
+  const swapSig = `${buildComputeSignature(state.discs, state.options)}|${shouldShowSwap}|${getLang()}`;
+  let baselineEval;
+  let baselineLabel;
+  let swapRes;
+  if (lastSwapCache && swapSig === lastSwapSig) {
+    ({ baselineEval, baselineLabel, swapRes } = lastSwapCache);
+  } else {
+    baselineEval = equippedEval;
+    baselineLabel = t('swap.baseEquipped');
+    if (!baselineEval) {
+      const refRes = findTopBuilds(
+        state.discs,
+        { ...state.options, set4Id: '34300', set2Id: '31000' },
+        CONFIG,
+        1
+      );
+      if (refRes.ok) {
+        baselineEval = refRes.topBuilds[0];
+        baselineLabel = t('swap.baseStar');
+      }
     }
-  }
-
-  if (!baselineEval) {
-    swapSubtitle.textContent = t('swap.noBaseline');
-    swapContainer.innerHTML = `<p class="muted">${escapeHtml(t('swap.noBaselineHint'))}</p>`;
-    return;
+    if (!baselineEval) {
+      lastSwapSig = null;
+      lastSwapCache = null;
+      swapSubtitle.textContent = t('swap.noBaseline');
+      swapContainer.innerHTML = `<p class="muted">${escapeHtml(t('swap.noBaselineHint'))}</p>`;
+      return;
+    }
+    swapRes = computeSwapSubstatTargets(state.discs, state.options, baselineEval, CONFIG);
+    lastSwapSig = swapSig;
+    lastSwapCache = { baselineEval, baselineLabel, swapRes };
   }
 
   swapSubtitle.textContent = t('upgrade.subtitle', {
     base: baselineLabel,
     score: fmtNum(baselineEval.expectedDamage, 1),
   });
-  const swapRes = computeSwapSubstatTargets(state.discs, state.options, baselineEval, CONFIG);
 
   const eq = swapRes.equivalents || {};
   const equivalentsHtml = `
@@ -1663,6 +1743,7 @@ function renderAll({ recompute = true } = {}) {
   renderDiagnostics();
   renderOcrTasks();
   renderDuplicateBanner();
+  renderStorageAlert();
   updateDrawerCount();
 }
 
@@ -1684,6 +1765,14 @@ function addDiscWithDedupe(normDisc, force = false, sourceFile = null) {
 
 const ocrPendingQueue = [];
 let ocrProcessing = false;
+
+/** Keep only the newest tasks so a long session cannot grow memory without bound. */
+function pushOcrTask(task) {
+  state.ocrTasks.push(task);
+  if (state.ocrTasks.length > 30) {
+    state.ocrTasks.splice(0, state.ocrTasks.length - 30);
+  }
+}
 
 function updateModelProgressBar(info) {
   const box = document.getElementById('ocr-model-progress');
@@ -1768,7 +1857,15 @@ async function processOcrQueue() {
           job.task.message = resolveMsg({ code: job.task.code, params: job.task.params }, '');
         }
         lastOcrDoneAt = Date.now();
-        persistAndRender();
+        // Batch-friendly: refresh the light UI now, coalesce the expensive full render.
+        revalidateAllDiscs();
+        saveStateWithAlert();
+        renderSlotTabs();
+        renderDiscList();
+        renderOcrTasks();
+        renderDuplicateBanner();
+        updateDrawerCount();
+        scheduleHeavyRender(250);
         await new Promise((r) => setTimeout(r, 20));
       } catch (err) {
         // 單張失敗不中斷其餘圖片
@@ -1786,6 +1883,7 @@ async function processOcrQueue() {
     }
   } finally {
     ocrProcessing = false;
+    if (ocrPendingQueue.length === 0) flushHeavyRender();
   }
 }
 
@@ -1801,7 +1899,7 @@ function enqueueImageFiles(fileList) {
       code: 'OCR_QUEUED',
       params: {},
     };
-    state.ocrTasks.push(task);
+    pushOcrTask(task);
     ocrPendingQueue.push({ file, task });
   }
   renderOcrTasks();
@@ -1832,7 +1930,7 @@ async function rescanDiscWithFile(discId, file) {
     code: 'OCR_RESCANNING',
     params: {},
   };
-  state.ocrTasks.push(task);
+  pushOcrTask(task);
   renderOcrTasks();
 
   try {
@@ -1854,7 +1952,15 @@ async function rescanDiscWithFile(discId, file) {
     }
 
     const curIdx = state.discs.findIndex((d) => d.id === discId);
-    if (curIdx === -1) return;
+    if (curIdx === -1) {
+      task.state = 'warning';
+      task.code = 'OCR_RESCAN_DELETED';
+      task.params = {};
+      task.message = resolveMsg({ code: task.code, params: task.params }, t('ocr.rescanDeleted'));
+      lastOcrDoneAt = Date.now();
+      renderOcrTasks();
+      return;
+    }
     const prev = state.discs[curIdx];
     const updated = normalizeDisc(
       {
@@ -2212,7 +2318,10 @@ function bindEvents() {
   // 截圖拖放與選檔
   const dropzone = document.getElementById('dropzone');
   const fileInput = document.getElementById('input-ocr-files');
-  dropzone.addEventListener('click', () => fileInput.click());
+  dropzone.addEventListener('click', (e) => {
+    if (e.target === fileInput) return; // input.click() bubbles back here: guard against recursion
+    fileInput.click();
+  });
   dropzone.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -2269,7 +2378,7 @@ function bindEvents() {
       const text = await file.text();
       const imported = parseBackupJson(text);
       if (imported.options) {
-        state.options = { ...DEFAULT_OPTIONS, ...imported.options };
+        state.options = sanitizeOptions(imported.options, CONFIG);
       }
       let added = 0;
       let dupes = 0;
@@ -2300,9 +2409,13 @@ function bindEvents() {
   });
 
   document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+    const explicit = document.documentElement.style.colorScheme;
+    const isDarkNow =
+      explicit === 'dark' ||
+      (explicit !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    const next = isDarkNow ? 'light' : 'dark';
+    document.documentElement.style.colorScheme = next;
     const meta = document.querySelector('meta[name="color-scheme"]');
-    const current = meta?.getAttribute('content') || 'light dark';
-    const next = current === 'dark' ? 'light' : 'dark';
     if (meta) meta.setAttribute('content', next);
     try {
       localStorage.setItem(THEME_KEY, next);
@@ -2376,6 +2489,35 @@ async function switchLanguageUI(nextLang) {
   renderAll({ recompute: false });
 }
 
+/** Clamp persisted/imported options to values that exist in the current config. */
+function sanitizeOptions(rawOptions, config) {
+  const src = rawOptions && typeof rawOptions === 'object' ? rawOptions : {};
+  const opts = { ...DEFAULT_OPTIONS, ...src };
+
+  const weaponIds = (config.weapons || []).map((w) => w.id);
+  if (!weaponIds.includes(opts.weaponId)) {
+    opts.weaponId = weaponIds.includes(DEFAULT_OPTIONS.weaponId) ? DEFAULT_OPTIONS.weaponId : weaponIds[0];
+  }
+
+  const refinement = Math.trunc(Number(opts.refinement));
+  opts.refinement = Number.isFinite(refinement) ? Math.min(5, Math.max(1, refinement)) : 1;
+
+  const fourPieceIds = config.fourPieceOptions || [];
+  if (!fourPieceIds.includes(opts.set4Id)) {
+    opts.set4Id = fourPieceIds.includes(DEFAULT_OPTIONS.set4Id) ? DEFAULT_OPTIONS.set4Id : fourPieceIds[0];
+  }
+
+  const twoPieceAllowed = new Set(['auto', ...(config.twoPieceOptions || [])]);
+  if (!twoPieceAllowed.has(opts.set2Id)) {
+    opts.set2Id = config.recommendedTwoPieceId || '31000';
+  }
+
+  opts.hasRobin = Boolean(opts.hasRobin);
+  opts.robinSig = Boolean(opts.robinSig);
+  opts.robinM1 = Boolean(opts.robinM1);
+  return opts;
+}
+
 async function init() {
   const resp = await fetch('./config/sunbringer.json', { cache: 'no-store' });
   CONFIG = await resp.json();
@@ -2390,11 +2532,7 @@ async function init() {
   applyStaticI18n();
 
   const loaded = loadState();
-  state.options = loaded.options;
-  const allowedTwoPieces = new Set(['auto', ...(CONFIG.twoPieceOptions || [])]);
-  if (!allowedTwoPieces.has(state.options.set2Id)) {
-    state.options.set2Id = CONFIG.recommendedTwoPieceId || '31000';
-  }
+  state.options = sanitizeOptions(loaded.options, CONFIG);
   state.discs = loaded.discs;
   revalidateAllDiscs();
 

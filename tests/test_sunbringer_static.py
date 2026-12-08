@@ -161,6 +161,15 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
             self.assertNotIn('fetch("/', content, f"{js_name} 不可使用 / 開頭絕對路徑 fetch")
         self.assertIn("./i18n/", i18n_js, "i18n.js 應以相對路徑載入語系包")
 
+    def test_theme_toggle_and_dropzone_recursion_guards(self):
+        index_html = (ANALYZER_DIR / "index.html").read_text(encoding="utf-8")
+        self.assertIn("document.documentElement.style.colorScheme", index_html)
+        self.assertIn('id="storage-error-banner"', index_html)
+
+        app_js = (ANALYZER_DIR / "js" / "app.js").read_text(encoding="utf-8")
+        self.assertIn("document.documentElement.style.colorScheme", app_js)
+        self.assertIn("if (e.target === fileInput) return;", app_js)
+
 
 if __name__ == "__main__":
     unittest.main()

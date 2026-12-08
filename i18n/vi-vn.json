@@ -115,7 +115,8 @@
       "importDupes": " (bỏ qua {count} đĩa trùng)",
       "importFail": "Nhập thất bại: {error}",
       "importSuccess": "Đã nhập {count} đĩa{dupes}.",
-      "initFail": "Khởi tạo thất bại: {error}"
+      "initFail": "Khởi tạo thất bại: {error}",
+      "storageSaveFailed": "Trình duyệt không thể lưu dữ liệu (chế độ riêng tư hoặc hết dung lượng). Hãy dùng “Xuất JSON” để sao lưu."
     },
     "drawer": {
       "clearAll": "Dọn sạch kho đĩa",
@@ -192,6 +193,7 @@
       "importedWithIssues": "Đã nhập (có trường bất thường cần chỉnh)",
       "modelProgress": "Đang tải mô hình OCR cục bộ...",
       "parseCorrected": "Hiệu chỉnh \"{stat}\" theo +{count}: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "Không phát hiện cấp cường hóa; dùng mặc định +{level}",
       "parseMainRescue": "Thiếu chữ ở cột tùy chọn chính, khôi phục theo giá trị {value}{pct} {slotText}",
       "parseNoText": "Không phát hiện văn bản nào",
       "parseSingleMissing": "Thiếu một từ bên phải \"{stat}\", tự điền 1 lượt theo chưa nâng ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "Đang chờ hàng...",
       "recognizing": "Đang nhận diện cục bộ...",
       "rescanDone": "Quét lại xong: {set} ô {slot} +{level}",
+      "rescanDeleted": "Đã hủy quét lại (đĩa này đã bị xóa)",
       "rescanFailed": "Quét lại thất bại: {error}",
       "rescanIssues": "Quét lại xong (vẫn còn bất thường cần chỉnh)",
       "rescanLabel": "Quét lại: {name}",

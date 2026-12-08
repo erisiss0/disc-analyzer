@@ -115,7 +115,8 @@
       "importDupes": " ({count} Disques en double ignorés)",
       "importFail": "Échec de l'import : {error}",
       "importSuccess": "{count} Disques importés{dupes}.",
-      "initFail": "Échec de l'initialisation : {error}"
+      "initFail": "Échec de l'initialisation : {error}",
+      "storageSaveFailed": "Le navigateur n’a pas pu enregistrer vos données (navigation privée ou stockage plein). Utilisez « Exporter JSON » pour sauvegarder."
     },
     "drawer": {
       "clearAll": "Vider l'inventaire",
@@ -192,6 +193,7 @@
       "importedWithIssues": "Importé (champs anormaux à ajuster)",
       "modelProgress": "Téléchargement du modèle OCR local...",
       "parseCorrected": "\"{stat}\" corrigé selon +{count} : {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "Aucun niveau d’amélioration détecté ; +{level} par défaut",
       "parseMainRescue": "Texte incomplet dans la colonne du stat principal ; récupéré via {slotText} valeur {value}{pct}",
       "parseNoText": "Aucun texte détecté",
       "parseSingleMissing": "Un mot à droite de \"{stat}\" est manquant ; 1 tirage non amélioré complété automatiquement ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "En attente dans la file...",
       "recognizing": "Reconnaissance locale dans le navigateur en cours...",
       "rescanDone": "Rescan terminé : {set} emplacement {slot} +{level}",
+      "rescanDeleted": "Rescan annulé (ce disque a été supprimé)",
       "rescanFailed": "Échec du rescan : {error}",
       "rescanIssues": "Rescan terminé (anomalies restantes à ajuster)",
       "rescanLabel": "Rescan : {name}",

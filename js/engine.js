@@ -40,6 +40,8 @@ export function computeTargetOutCritRate(options, config, explicitSet4InCr = nul
     set4InCr = explicitSet4InCr;
   } else if (set4Obj?.fourPiece) {
     if (Array.isArray(set4Obj.fourPiece.dynamicInCritRateByOutDef)) {
+      // Index 0 is the highest out-DEF tier: config/sunbringer.json lists tiers in
+      // descending minOutDef order, so [0] carries the full crit-rate bonus.
       set4InCr = set4Obj.fourPiece.dynamicInCritRateByOutDef[0]?.inCritRate || 0;
     } else {
       set4InCr = set4Obj.fourPiece.inCritRate || 0;

@@ -382,3 +382,29 @@ test('雙軌結構化訊息：validation.warningItems 與 parseNoteItems 結構�
   assert.ok(iv.warningItems.every((item) => typeof item.code === 'string'));
   assert.equal(iv.warnings.length, iv.warningItems.length);
 });
+
+test('缺少等級文字：預設 +15 並記錄 OCR_PARSE_LEVEL_DEFAULTED 雙軌提示', () => {
+  const ocrItems = [
+    { text: '星之碑 (5)', mean: 0.95, box: box(20, 20, 180, 48) },
+    { text: '主屬性', mean: 0.95, box: box(20, 96, 100, 120) },
+    { text: '火屬性傷害加成', mean: 0.94, box: box(20, 130, 180, 154) },
+    { text: '30%', mean: 0.97, box: box(260, 130, 320, 154) },
+    { text: '副屬性', mean: 0.95, box: box(20, 170, 100, 194) },
+    { text: '防禦力', mean: 0.96, box: box(20, 206, 110, 230) },
+    { text: '9.6%', mean: 0.97, box: box(260, 206, 320, 230) },
+    { text: '暴擊率', mean: 0.96, box: box(20, 242, 110, 266) },
+    { text: '4.8%', mean: 0.96, box: box(260, 242, 320, 266) },
+    { text: '暴擊傷害', mean: 0.96, box: box(20, 278, 110, 302) },
+    { text: '9.6%', mean: 0.96, box: box(260, 278, 320, 302) },
+    { text: '穿透值', mean: 0.95, box: box(20, 314, 110, 338) },
+    { text: '18', mean: 0.95, box: box(280, 314, 320, 338) },
+  ];
+
+  const res = parseOcrBoxesToDisc(ocrItems, CONFIG);
+  assert.equal(res.disc.level, 15);
+  assert.ok(res.parseNotes.some((n) => n.includes('預設為 +15')), '中文 parseNotes 應含預設等級提示');
+  assert.ok(
+    res.parseNoteItems.some((item) => item.code === 'OCR_PARSE_LEVEL_DEFAULTED'),
+    'parseNoteItems 應含 OCR_PARSE_LEVEL_DEFAULTED'
+  );
+});

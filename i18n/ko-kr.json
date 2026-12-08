@@ -115,7 +115,8 @@
       "importDupes": "(중복 {count}개 건너뜀)",
       "importFail": "가져오기 실패: {error}",
       "importSuccess": "디스크 {count}개를 가져왔습니다{dupes}.",
-      "initFail": "초기화 실패: {error}"
+      "initFail": "초기화 실패: {error}",
+      "storageSaveFailed": "브라우저가 데이터를 저장하지 못했습니다(시크릿 모드이거나 저장 공간이 가득 찼을 수 있습니다). 「JSON 내보내기」로 백업하세요."
     },
     "drawer": {
       "clearAll": "보관함 비우기",
@@ -192,6 +193,7 @@
       "importedWithIssues": "가져오기 완료(이상 필드 있음·수정 필요)",
       "modelProgress": "로컬 OCR 모델 다운로드 중...",
       "parseCorrected": "+{count} 기준으로 \"{stat}\" 보정: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "강화 레벨 텍스트를 감지하지 못해 +{level}로 기본 설정합니다",
       "parseMainRescue": "메인 옵션 왼쪽 열 글자 누락, {slotText} 수치 {value}{pct}로 복원",
       "parseNoText": "텍스트가 감지되지 않았습니다",
       "parseSingleMissing": "\"{stat}\" 오른쪽 단어 인식 누락, 미강화 기준 1롤 자동 보완({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "대기 중...",
       "recognizing": "브라우저 로컬 인식 중...",
       "rescanDone": "재스캔 완료: {set} {slot}번 +{level}",
+      "rescanDeleted": "재스캔이 취소되었습니다(해당 디스크가 삭제됨)",
       "rescanFailed": "재스캔 실패: {error}",
       "rescanIssues": "재스캔 완료(이상 남음·수정 필요)",
       "rescanLabel": "재스캔: {name}",

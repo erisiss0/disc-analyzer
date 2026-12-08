@@ -115,7 +115,8 @@
       "importDupes": " (se omitieron {count} Discos duplicados)",
       "importFail": "Error de importación: {error}",
       "importSuccess": "Se han importado {count} Discos{dupes}.",
-      "initFail": "Error de inicialización: {error}"
+      "initFail": "Error de inicialización: {error}",
+      "storageSaveFailed": "El navegador no pudo guardar tus datos (modo privado o almacenamiento lleno). Usa «Exportar JSON» para hacer una copia de seguridad."
     },
     "drawer": {
       "clearAll": "Vaciar inventario",
@@ -192,6 +193,7 @@
       "importedWithIssues": "Importado (hay campos anómalos por ajustar)",
       "modelProgress": "Descargando modelo OCR local...",
       "parseCorrected": "Se corrigió \"{stat}\" según +{count}: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "No se detectó el nivel de mejora; se usa +{level} por defecto",
       "parseMainRescue": "Texto incompleto en la columna del stat principal; recuperado por {slotText} valor {value}{pct}",
       "parseNoText": "No se detectó texto",
       "parseSingleMissing": "Se omitió una palabra a la derecha de \"{stat}\"; se completó automáticamente 1 tirada sin mejorar ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "En cola, esperando...",
       "recognizing": "Reconocimiento local en el navegador en curso...",
       "rescanDone": "Reescaneo completado: {set} ranura {slot} +{level}",
+      "rescanDeleted": "Reescaneo cancelado (este disco se eliminó)",
       "rescanFailed": "Error de reescaneo: {error}",
       "rescanIssues": "Reescaneo completado (aún hay anomalías por ajustar)",
       "rescanLabel": "Reescanear: {name}",

@@ -115,7 +115,8 @@
       "importDupes": "（重複{count}枚をスキップ）",
       "importFail": "取り込み失敗：{error}",
       "importSuccess": "ディスク{count}枚を取り込みました{dupes}。",
-      "initFail": "初期化失敗：{error}"
+      "initFail": "初期化失敗：{error}",
+      "storageSaveFailed": "ブラウザがデータを保存できません（プライベートモードまたは容量不足の可能性）。「JSON を書き出し」でバックアップしてください。"
     },
     "drawer": {
       "clearAll": "ライブラリを空にする",
@@ -192,6 +193,7 @@
       "importedWithIssues": "取り込み完了（異常フィールドあり・要微調整）",
       "modelProgress": "ローカルOCRモデルをダウンロード中...",
       "parseCorrected": "+{count} に基づき「{stat}」を補正：{value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "強化レベルを検出できなかったため、+{level} を既定値として使用します",
       "parseMainRescue": "メインステータス左列の文字欠損。{slotText}の数値 {value}{pct} から復元",
       "parseNoText": "テキストが検出されませんでした",
       "parseSingleMissing": "「{stat}」の右側の単語を読み取り漏れ。未強化として1ロール自動補完（{value}{suffix}）",
@@ -203,6 +205,7 @@
       "queued": "順番待ち...",
       "recognizing": "ブラウザ内ローカル認識中...",
       "rescanDone": "再スキャン完了：{set} {slot}番 +{level}",
+      "rescanDeleted": "再スキャンを取り消しました（このディスクは削除されています）",
       "rescanFailed": "再スキャン失敗：{error}",
       "rescanIssues": "再スキャン完了（異常が残っています・要微調整）",
       "rescanLabel": "再スキャン：{name}",

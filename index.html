@@ -9,9 +9,11 @@
     (function () {
       try {
         var saved = localStorage.getItem('zzz_sunbringer_theme_v1');
-        if (saved !== 'light' && saved !== 'dark') saved = 'dark';
-        var meta = document.querySelector('meta[name="color-scheme"]');
-        if (meta) meta.setAttribute('content', saved);
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.style.colorScheme = saved;
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) meta.setAttribute('content', saved);
+        }
       } catch (_) {}
     })();
   </script>
@@ -121,6 +123,8 @@
 
       <div id="duplicate-set-alert" class="duplicate-set-alert hidden" role="alert"></div>
     </header>
+
+    <div id="storage-error-banner" class="duplicate-set-alert hidden" role="alert" aria-live="polite"></div>
 
     <nav id="build-tabs" class="build-tabs" role="tablist" aria-label="配裝方案切換" data-i18n-aria="buildTabs.aria"></nav>
     <div class="build-tabs-note">

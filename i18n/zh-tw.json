@@ -115,7 +115,8 @@
       "importDupes": "（略過 {count} 顆重複盤）",
       "importFail": "匯入失敗：{error}",
       "importSuccess": "已匯入 {count} 顆驅動盤{dupes}。",
-      "initFail": "初始化失敗：{error}"
+      "initFail": "初始化失敗：{error}",
+      "storageSaveFailed": "瀏覽器無法儲存資料（可能為隱私模式或儲存空間已滿），建議使用「匯出 JSON」備份盤庫。"
     },
     "drawer": {
       "clearAll": "清空盤庫",
@@ -192,6 +193,7 @@
       "importedWithIssues": "已匯入（有欄位異常待微調）",
       "modelProgress": "正在下載本地 OCR 模型...",
       "parseCorrected": "依 +{count} 校正「{stat}」：{value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "未偵測到強化等級文字，預設為 +{level}",
       "parseMainRescue": "主詞條左欄缺字，依 {slotText}數值 {value}{pct} 救回",
       "parseNoText": "未偵測到任何文字",
       "parseSingleMissing": "「{stat}」右側單字漏檢，依未強化自動補 1 跳（{value}{suffix}）",
@@ -203,6 +205,7 @@
       "queued": "排隊等待中...",
       "recognizing": "瀏覽器本地辨識中...",
       "rescanDone": "重掃完成：{set} {slot}號 +{level}",
+      "rescanDeleted": "重掃已取消（該驅動盤已被刪除）",
       "rescanFailed": "重掃失敗：{error}",
       "rescanIssues": "重新掃描完成（仍有異常待微調）",
       "rescanLabel": "重掃：{name}",

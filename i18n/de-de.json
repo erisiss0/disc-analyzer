@@ -115,7 +115,8 @@
       "importDupes": " ({count} doppelte Laufscheiben übersprungen)",
       "importFail": "Import fehlgeschlagen: {error}",
       "importSuccess": "{count} Laufscheiben importiert{dupes}.",
-      "initFail": "Initialisierung fehlgeschlagen: {error}"
+      "initFail": "Initialisierung fehlgeschlagen: {error}",
+      "storageSaveFailed": "Der Browser konnte Ihre Daten nicht speichern (Privatmodus oder Speicher voll). Sichern Sie Ihre Disc-Bibliothek über „JSON exportieren“."
     },
     "drawer": {
       "clearAll": "Lager leeren",
@@ -192,6 +193,7 @@
       "importedWithIssues": "Importiert (einige Felder müssen angepasst werden)",
       "modelProgress": "Lokales OCR-Modell wird heruntergeladen ...",
       "parseCorrected": "\"{stat}\" anhand +{count} korrigiert: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "Kein Text zur Verstärkungsstufe erkannt; standardmäßig +{level}",
       "parseMainRescue": "Text in der Hauptstat-Spalte unvollständig; anhand {slotText} Wert {value}{pct} gerettet",
       "parseNoText": "Kein Text erkannt",
       "parseSingleMissing": "Wort rechts von \"{stat}\" übersehen; automatisch 1 Roll als unverstärkt ergänzt ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "In Warteschlange; bitte warten ...",
       "recognizing": "Lokales Erkennen im Browser läuft ...",
       "rescanDone": "Scan abgeschlossen: {set} Slot {slot} +{level}",
+      "rescanDeleted": "Erneuter Scan abgebrochen (diese Disc wurde gelöscht)",
       "rescanFailed": "Erneuter Scan fehlgeschlagen: {error}",
       "rescanIssues": "Erneuter Scan abgeschlossen (es gibt weiterhin Auffälligkeiten)",
       "rescanLabel": "Erneuter Scan: {name}",

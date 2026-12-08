@@ -115,7 +115,8 @@
       "importDupes": " (ข้าม {count} ชิ้นที่ซ้ำ)",
       "importFail": "นำเข้าล้มเหลว: {error}",
       "importSuccess": "นำเข้าดิสก์ {count} ชิ้น{dupes}",
-      "initFail": "เริ่มต้นล้มเหลว: {error}"
+      "initFail": "เริ่มต้นล้มเหลว: {error}",
+      "storageSaveFailed": "เบราว์เซอร์ไม่สามารถบันทึกข้อมูลได้ (โหมดส่วนตัวหรือพื้นที่เต็ม) แนะนำให้ใช้ “ส่งออก JSON” เพื่อสำรองข้อมูล"
     },
     "drawer": {
       "clearAll": "ล้างคลังดิสก์ทั้งหมด",
@@ -192,6 +193,7 @@
       "importedWithIssues": "นำเข้าแล้ว (มีฟิลด์ผิดปกติต้องปรับ)",
       "modelProgress": "กำลังดาวน์โหลดโมเดล OCR ในเครื่อง...",
       "parseCorrected": "แก้ \"{stat}\" ตาม +{count}: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "ไม่พบข้อความระดับการเสริม ใช้ค่าเริ่มต้น +{level}",
       "parseMainRescue": "ข้อความคอลัมน์สแตตหลักไม่ครบ กู้คืนจากค่า {value}{pct} {slotText}",
       "parseNoText": "ไม่ตรวจพบข้อความใด",
       "parseSingleMissing": "คำด้านขวาของ \"{stat}\" ถูกข้าม เติม 1 รอลล์แบบยังไม่อัปเกรดอัตโนมัติ ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "กำลังรอคิว...",
       "recognizing": "กำลังจดจำในเครื่อง...",
       "rescanDone": "สแกนใหม่เสร็จ: {set} ช่อง {slot} +{level}",
+      "rescanDeleted": "ยกเลิกการสแกนซ้ำแล้ว (ดิสก์นี้ถูกลบ)",
       "rescanFailed": "สแกนใหม่ล้มเหลว: {error}",
       "rescanIssues": "สแกนใหม่เสร็จ (ยังมีผิดปกติต้องปรับ)",
       "rescanLabel": "สแกนใหม่: {name}",

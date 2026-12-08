@@ -115,7 +115,8 @@
       "importDupes": " (skipped {count} duplicate Discs)",
       "importFail": "Import failed: {error}",
       "importSuccess": "Imported {count} Discs{dupes}.",
-      "initFail": "Initialization failed: {error}"
+      "initFail": "Initialization failed: {error}",
+      "storageSaveFailed": "The browser could not save your data (private mode or storage is full). Use “Export JSON” to back up your disc library."
     },
     "drawer": {
       "clearAll": "Clear Disc Library",
@@ -192,6 +193,7 @@
       "importedWithIssues": "Imported (some fields need fine-tuning)",
       "modelProgress": "Downloading local OCR model...",
       "parseCorrected": "Corrected \"{stat}\" by +{count}: {value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "No enhancement level text detected; defaulting to +{level}",
       "parseMainRescue": "Main stat column text incomplete; rescued by {slotText} value {value}{pct}",
       "parseNoText": "No text detected",
       "parseSingleMissing": "A word to the right of \"{stat}\" was missed; auto-filled 1 roll as unenhanced ({value}{suffix})",
@@ -203,6 +205,7 @@
       "queued": "Queued...",
       "recognizing": "On-device recognition in progress...",
       "rescanDone": "Rescan complete: {set} slot {slot} +{level}",
+      "rescanDeleted": "Rescan cancelled (this disc was deleted)",
       "rescanFailed": "Rescan failed: {error}",
       "rescanIssues": "Rescan complete (issues still need fine-tuning)",
       "rescanLabel": "Rescan: {name}",

@@ -115,7 +115,8 @@
       "importDupes": "（略过 {count} 颗重复盘）",
       "importFail": "导入失败：{error}",
       "importSuccess": "已导入 {count} 颗驱动盘{dupes}。",
-      "initFail": "初始化失败：{error}"
+      "initFail": "初始化失败：{error}",
+      "storageSaveFailed": "浏览器无法保存数据（可能为隐私模式或存储空间已满），建议使用“导出 JSON”备份盘库。"
     },
     "drawer": {
       "clearAll": "清空盘库",
@@ -192,6 +193,7 @@
       "importedWithIssues": "已导入（有字段异常待微调）",
       "modelProgress": "正在下载本地 OCR 模型...",
       "parseCorrected": "按 +{count} 校正「{stat}」：{value}{suffix} → {expected}{suffix}",
+      "parseLevelDefaulted": "未检测到强化等级文字，默认为 +{level}",
       "parseMainRescue": "主词条左栏缺字，按 {slotText}数值 {value}{pct} 救回",
       "parseNoText": "未检测到任何文字",
       "parseSingleMissing": "「{stat}」右侧单词漏检，按未强化自动补 1 跳（{value}{suffix}）",
@@ -203,6 +205,7 @@
       "queued": "排队等待中...",
       "recognizing": "浏览器本地识别中...",
       "rescanDone": "重扫完成：{set} {slot}号 +{level}",
+      "rescanDeleted": "重扫已取消（该驱动盘已被删除）",
       "rescanFailed": "重扫失败：{error}",
       "rescanIssues": "重新扫描完成（仍有异常待微调）",
       "rescanLabel": "重扫：{name}",

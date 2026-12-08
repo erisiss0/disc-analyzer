@@ -147,7 +147,6 @@ const S2T_CHAR_MAP = {
   状: '狀',
   况: '況',
   细: '細',
-  节: '節',
   详: '詳',
   情: '情',
   报: '報',
@@ -503,7 +502,7 @@ function extractLevelFromTopRows(topRows) {
       if (lv >= 0 && lv <= 15) return lv;
     }
   }
-  return 15;
+  return null;
 }
 
 function matchStatName(rawName, context = {}) {
@@ -953,7 +952,17 @@ export function parseOcrBoxesToDisc(ocrItems, config) {
 
   const setObj = matchDiscSetFromRows(topRows, config);
   let slot = extractSlotFromTopRows(topRows);
-  const level = extractLevelFromTopRows(topRows);
+  const extractedLevel = extractLevelFromTopRows(topRows);
+  const level = extractedLevel ?? 15;
+  if (extractedLevel === null) {
+    pushParseNote(
+      parseNotes,
+      parseNoteItems,
+      '未偵測到強化等級文字，預設為 +15',
+      'OCR_PARSE_LEVEL_DEFAULTED',
+      { level: 15 }
+    );
+  }
 
   let section = 'top';
   let mainParsed = null;
