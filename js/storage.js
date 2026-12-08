@@ -11,6 +11,9 @@ export const DEFAULT_OPTIONS = {
   refinement: 1,
   set4Id: '34300',
   set2Id: '31000',
+  hasRobin: false,
+  robinSig: false,
+  robinM1: false,
 };
 
 export function loadState() {

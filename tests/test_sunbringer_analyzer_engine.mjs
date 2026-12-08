@@ -14,6 +14,7 @@ import {
   evaluateBuild,
   findTopBuilds,
   FORMULA_WEIGHTS,
+  resolveTeamBuffs,
 } from '../js/engine.js';
 import { discFingerprint, normalizeDisc, validateDisc } from '../js/validator.js';
 
@@ -1261,4 +1262,114 @@ test('雙軌結構化訊息：analyzeUpgradePriorities 的 summaryMsg/reasonMsg/
       assert.ok(Number.isFinite(item.rolls));
     }
   }
+});
+
+test('知更鳥隊伍增益：主開關無效化、0+0／0+1／0+1+M1 手算驗證與荊棘玫瑰門檻', () => {
+  const discs = makeStandardSet({ extraCr: 12, extraDefPct: 14.4 });
+  const baseOptions = { weaponId: '14160', set4Id: '34300' };
+  const baseline = evaluateBuild(discs, baseOptions, CONFIG);
+  const robin = CONFIG.teammates.robin;
+
+  // 主開關未勾選時，子選項即使為 true 也必須全數忽略。
+  const ignoredBuffs = resolveTeamBuffs(
+    { ...baseOptions, hasRobin: false, robinSig: true, robinM1: true },
+    CONFIG
+  );
+  assert.deepEqual(ignoredBuffs, { inDefFlat: 0, inDmg: 0, defIgnore: 0, additionalRuiCritDmg: 0 });
+  const ignoredEval = evaluateBuild(
+    discs,
+    { ...baseOptions, hasRobin: false, robinSig: true, robinM1: true },
+    CONFIG
+  );
+  assert.equal(ignoredEval.expectedDamage, baseline.expectedDamage);
+  assert.equal(ignoredEval.inDef, ignoredEval.outDef);
+  assert.deepEqual(ignoredEval.teamBuffs, ignoredBuffs);
+
+  const capped = baseline.inCritRateCapped; // 1.673
+  const cases = [
+    ['0+0', { hasRobin: true }, 0, 0, 0],
+    ['0+1（專武）', { hasRobin: true, robinSig: true }, robin.signature.inDmg, robin.signature.additionalRuiCritDmg, 0],
+    [
+      '0+1+M1',
+      { hasRobin: true, robinSig: true, robinM1: true },
+      robin.signature.inDmg,
+      robin.signature.additionalRuiCritDmg,
+      robin.m1.defIgnore,
+    ],
+  ];
+  for (const [label, extra, sigDmg, sigCritDmg, m1Ignore] of cases) {
+    const options = { ...baseOptions, ...extra };
+    const ev = evaluateBuild(discs, options, CONFIG);
+    const buffs = resolveTeamBuffs(options, CONFIG);
+    assert.equal(buffs.inDefFlat, robin.inDefFlat);
+    assert.equal(buffs.inDmg, robin.inDmg + sigDmg);
+    assert.equal(buffs.defIgnore, m1Ignore);
+    assert.equal(buffs.additionalRuiCritDmg, sigCritDmg);
+
+    // 手算：inDef = outDef + 1000；m = 1.75 + 專武 0.15；dmgMult = 1.50 + 0.38(+0.17)
+    // defIgnore = 0.20(core) + 0.20(set4) + 0.20(M1，上限 1)；其餘乘區沿用基準組。
+    const inDef = baseline.outDef + robin.inDefFlat;
+    const m = 1.75 + sigCritDmg;
+    const critMult = capped <= 1 ? 1 + capped * m : (1 + m) * (1 + (capped - 1) * m);
+    const dmgMult = 1.5 + robin.inDmg + sigDmg;
+    const defIgnore = 0.4 + m1Ignore;
+    const defMult =
+      CONFIG.enemy.attackerLevelFactor /
+      (CONFIG.enemy.enemyBaseDef * (1 - defIgnore) + CONFIG.enemy.attackerLevelFactor);
+    const expected = inDef * dmgMult * defMult * critMult * baseline.multipliers.ruiDmgMult;
+    assert.ok(
+      Math.abs(ev.expectedDamage - expected) / expected < 0.001,
+      `${label}: ${ev.expectedDamage} vs ${expected}`
+    );
+    assert.ok(Math.abs(ev.inDef - inDef) < 1e-9, label);
+    assert.equal(ev.multipliers.inDef, ev.inDef);
+    assert.equal(ev.outDef, baseline.outDef);
+    assert.ok(Math.abs(ev.defIgnore - defIgnore) < 1e-9);
+    assert.deepEqual(ev.teamBuffs, buffs);
+  }
+
+  // 荊棘玫瑰 4 件套門檻仍只認 outDef，不被知更鳥局內 +1000 防禦拉高。
+  const lowDefDiscs = [
+    makeDisc({ id: 'r1', setId: '34200', slot: 1, mainType: 'hp_flat', mainValue: 2200 }),
+    makeDisc({ id: 'r2', setId: '34200', slot: 2, mainType: 'atk_flat', mainValue: 316 }),
+    makeDisc({ id: 'r3', setId: '34200', slot: 3, level: 0, mainType: 'def_flat', mainValue: 15 }),
+    makeDisc({ id: 'r4', setId: '34200', slot: 4, mainType: 'crit_rate', mainValue: 24 }),
+    makeDisc({ id: 'r5', setId: '31000', slot: 5, mainType: 'fire_dmg', mainValue: 30 }),
+    makeDisc({ id: 'r6', setId: '31000', slot: 6, mainType: 'energy_regen', mainValue: 60 }),
+  ];
+  const thorned = evaluateBuild(
+    lowDefDiscs,
+    { weaponId: '13021', set4Id: '34200', hasRobin: true, robinSig: true, robinM1: true },
+    CONFIG
+  );
+  assert.ok(thorned.outDef < 1000);
+  assert.ok(thorned.inDef >= 1000);
+  assert.equal(thorned.set4InCr, 0);
+  const thornedNoRobin = evaluateBuild(lowDefDiscs, { weaponId: '13021', set4Id: '34200' }, CONFIG);
+  assert.equal(thorned.set4InCr, thornedNoRobin.set4InCr);
+  assert.equal(thorned.outDef, thornedNoRobin.outDef);
+});
+
+test('換套反推回歸：知更鳥全開時反推目標代回 evaluateBuild 誤差 < 1e-6', () => {
+  const discs = makeStandardSet({ extraCr: 12, extraDefPct: 14.4 }).map((d) => ({ ...d, equipped: true }));
+  const options = {
+    weaponId: '14160',
+    set4Id: '34300',
+    set2Id: '31000',
+    hasRobin: true,
+    robinSig: true,
+    robinM1: true,
+  };
+  const baselineEval = evaluateBuild(discs, options, CONFIG);
+  const swap = computeSwapSubstatTargets(discs, { ...options, set4Id: '34200' }, baselineEval, CONFIG);
+  assert.equal(swap.ok, true);
+  assert.ok(swap.planB);
+  const reVerify = evaluateBuild(
+    [...swap.planB.keptDiscs, ...swap.planB.newDiscs],
+    { ...options, set4Id: '34200' },
+    CONFIG
+  );
+  assert.ok(Math.abs(reVerify.expectedDamage - swap.planB.verified.expectedDamage) < 1e-6);
+  assert.ok(Math.abs(reVerify.inDef - swap.planB.verified.inDef) < 1e-6);
+  assert.ok(swap.planB.verified.expectedDamage >= baselineEval.expectedDamage - 1e-6);
 });

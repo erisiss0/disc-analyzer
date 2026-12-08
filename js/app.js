@@ -185,6 +185,17 @@ function renderTopConditions() {
   selSet4.value = state.options.set4Id;
   selSet2.value = state.options.set2Id;
 
+  const chkRobin = document.getElementById('chk-robin');
+  const chkRobinSig = document.getElementById('chk-robin-sig');
+  const chkRobinM1 = document.getElementById('chk-robin-m1');
+  const robinSubOpts = document.getElementById('robin-sub-opts');
+  if (chkRobin && chkRobinSig && chkRobinM1 && robinSubOpts) {
+    chkRobin.checked = Boolean(state.options.hasRobin);
+    chkRobinSig.checked = Boolean(state.options.robinSig);
+    chkRobinM1.checked = Boolean(state.options.robinM1);
+    robinSubOpts.classList.toggle('hidden', !chkRobin.checked);
+  }
+
   const targetOutCr = computeTargetOutCritRate(state.options, CONFIG);
   const targetOutCrText = fmtPct(targetOutCr, 1);
   document.getElementById('target-cr-value').textContent = targetOutCrText;
@@ -844,8 +855,17 @@ function renderStatGrid(ev) {
     .join('');
 
   const m = ev.multipliers || {};
+  const teamDef = ev.teamBuffs?.inDefFlat || 0;
+  const defText =
+    teamDef > 0
+      ? t('stage.multDefWithTeam', {
+          inDef: fmtNum(m.inDef ?? ev.inDef ?? 0, 1),
+          outDef: fmtNum(m.outDef, 1),
+          teamDef: fmtNum(teamDef, 1),
+        })
+      : fmtNum(m.outDef, 1);
   document.getElementById('mult-line').textContent = t('stage.multLine', {
-    outDef: fmtNum(m.outDef, 1),
+    outDef: defText,
     dmg: Number(m.dmgMult || 0).toFixed(3),
     def: Number(m.defMult || 0).toFixed(4),
     crit: Number(m.critMult || 0).toFixed(4),
@@ -1877,6 +1897,18 @@ function bindEvents() {
   });
   document.getElementById('sel-set2').addEventListener('change', (e) => {
     state.options.set2Id = e.target.value;
+    persistAndRender();
+  });
+  document.getElementById('chk-robin').addEventListener('change', (e) => {
+    state.options.hasRobin = e.target.checked;
+    persistAndRender();
+  });
+  document.getElementById('chk-robin-sig').addEventListener('change', (e) => {
+    state.options.robinSig = e.target.checked;
+    persistAndRender();
+  });
+  document.getElementById('chk-robin-m1').addEventListener('change', (e) => {
+    state.options.robinM1 = e.target.checked;
     persistAndRender();
   });
 

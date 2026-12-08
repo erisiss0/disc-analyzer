@@ -21,6 +21,19 @@
     "attackerLevelFactor": 794,
     "enemyBaseDef": 953
   },
+  "teammates": {
+    "robin": {
+      "inDefFlat": 1000,
+      "inDmg": 0.38,
+      "signature": {
+        "inDmg": 0.17,
+        "additionalRuiCritDmg": 0.15
+      },
+      "m1": {
+        "defIgnore": 0.20
+      }
+    }
+  },
   "tieBreakerRelTol": 1e-6,
   "weapons": [
     {

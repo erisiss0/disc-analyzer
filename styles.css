@@ -225,10 +225,10 @@ body {
 .topbar-conditions {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
 }
 
 .cond-field {
@@ -249,6 +249,26 @@ body {
 
 .cond-field > span {
   flex-shrink: 0;
+}
+
+.robin-controls {
+  height: auto;
+  min-height: 28px;
+  flex-wrap: wrap;
+}
+
+.robin-sub-opts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cond-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .cond-field select {

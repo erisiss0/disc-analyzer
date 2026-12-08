@@ -99,6 +99,26 @@ function extractDiscStatTotals(disc) {
 }
 
 /**
+ * 解析隊友知更鳥的局內增益；主開關未勾選時，子選項一律不生效。
+ * @param {object} options
+ * @param {object} config
+ * @returns {{inDefFlat: number, inDmg: number, defIgnore: number, additionalRuiCritDmg: number}}
+ */
+export function resolveTeamBuffs(options, config) {
+  const noBuffs = { inDefFlat: 0, inDmg: 0, defIgnore: 0, additionalRuiCritDmg: 0 };
+  const robin = config?.teammates?.robin;
+  if (!options?.hasRobin || !robin) return noBuffs;
+  const signature = options.robinSig ? robin.signature || {} : {};
+  const m1 = options.robinM1 ? robin.m1 || {} : {};
+  return {
+    inDefFlat: robin.inDefFlat || 0,
+    inDmg: (robin.inDmg || 0) + (signature.inDmg || 0),
+    defIgnore: m1.defIgnore || 0,
+    additionalRuiCritDmg: signature.additionalRuiCritDmg || 0,
+  };
+}
+
+/**
  * 評估一組 6 顆（1～6 號位）驅動盤在指定音擎／精煉／目標 4 件套下的完整面板與銳化期望傷害。
  * @param {object[]} discs6
  * @param {object} options
@@ -120,6 +140,7 @@ export function evaluateBuild(discs6, options, config) {
   const { agent, enemy } = config;
   const weapon = getWeapon(options.weaponId, config);
   const refinement = String(options.refinement || 1);
+  const teamBuffs = resolveTeamBuffs(options, config);
 
   let discDefPct = 0;
   let discFlatDef = 0;
@@ -169,6 +190,8 @@ export function evaluateBuild(discs6, options, config) {
 
   const baseDef = agent.baseDef + weapon.baseDef;
   const outDef = baseDef * (1 + (weapon.outDefPct || 0) + set2OutDefPct + discDefPct) + discFlatDef;
+  // 隊友提供的局內固定防禦只作用於傷害乘區，不影響 outDef 與《荊棘玫瑰》門檻判定。
+  const inDef = outDef + teamBuffs.inDefFlat;
   const outCritDmg = agent.baseOutCritDmg + discCritDmg + set2OutCd;
   const outEffCritRate =
     agent.baseOutCritRate +
@@ -217,7 +240,7 @@ export function evaluateBuild(discs6, options, config) {
   const inCritRateCapped = Math.min(agent.inCritRateCap, Math.max(0, inCritRateRaw));
   const critOverflow = Math.max(0, inCritRateRaw - agent.inCritRateCap);
 
-  const m = agent.baseRuiCritDmg + agent.additionalRuiCritDmg; // 1.75
+  const m = agent.baseRuiCritDmg + agent.additionalRuiCritDmg + teamBuffs.additionalRuiCritDmg;
   const critMult =
     inCritRateCapped <= 1
       ? 1 + inCritRateCapped * m
@@ -232,15 +255,16 @@ export function evaluateBuild(discs6, options, config) {
     }
   }
 
-  const dmgMult = 1 + discFireDmg + set2FireDmg + (weapon.inFireDmg || 0) + bloodmarrowDmg + set4InDmg;
+  const dmgMult =
+    1 + discFireDmg + set2FireDmg + (weapon.inFireDmg || 0) + bloodmarrowDmg + set4InDmg + teamBuffs.inDmg;
   const ruiDmgMult = 1 + (weapon.inFireRuiDmg || 0);
 
-  const defIgnore = agent.coreDefIgnore + set4DefIgnore;
+  const defIgnore = Math.min(1, agent.coreDefIgnore + set4DefIgnore + teamBuffs.defIgnore);
   const penRatio = discPenRatio + set2PenRatio;
   const effEnemyDef = Math.max(0, enemy.enemyBaseDef * (1 - defIgnore) * (1 - penRatio) - discFlatPen);
   const defMult = enemy.attackerLevelFactor / (effEnemyDef + enemy.attackerLevelFactor);
 
-  const expectedDamage = outDef * dmgMult * defMult * critMult * ruiDmgMult;
+  const expectedDamage = inDef * dmgMult * defMult * critMult * ruiDmgMult;
   const targetOutCritRate = computeTargetOutCritRate(options, config, set4InCr);
 
   const secondarySet2Id = activeTwoPieceIds.find((sid) => sid !== activeSet4Id) || null;
@@ -254,6 +278,8 @@ export function evaluateBuild(discs6, options, config) {
     activeTwoPieceIds,
     baseDef,
     outDef,
+    inDef,
+    teamBuffs,
     outCritDmg,
     outEffCritRate,
     targetOutCritRate,
@@ -269,6 +295,7 @@ export function evaluateBuild(discs6, options, config) {
     effEnemyDef,
     multipliers: {
       outDef,
+      inDef,
       dmgMult,
       defMult,
       critMult,
@@ -824,6 +851,7 @@ function getAllocationStats(virtualDiscs, config) {
 function createFastMainPlanEvaluator(keptDiscs, mainPlan, newSetId, evalGoal, config) {
   const zeroVirtual = allocateVirtualDiscs(mainPlan, newSetId, 0, 0, config, 0, 6);
   const baseEval = evaluateBuild([...keptDiscs, ...zeroVirtual], evalGoal, config);
+  const teamBuffs = resolveTeamBuffs(evalGoal, config);
 
   const { agent } = config;
   const weapon = getWeapon(evalGoal.weaponId, config);
@@ -854,10 +882,12 @@ function createFastMainPlanEvaluator(keptDiscs, mainPlan, newSetId, evalGoal, co
   const ruiDmgMult = baseEval.multipliers.ruiDmgMult;
   const passiveRatio = agent.passiveCritDmgToCritRate;
   const inCap = agent.inCritRateCap;
-  const m = agent.baseRuiCritDmg + agent.additionalRuiCritDmg;
+  // dmgMult / defMult 已由 baseEval 帶入隊伍增益，這裡只補局內防禦與銳暴傷害加成。
+  const m = agent.baseRuiCritDmg + agent.additionalRuiCritDmg + teamBuffs.additionalRuiCritDmg;
 
   return (crRolls, defPctRolls, cdRolls) => {
     const outDef = baseOutDef + baseDef * (defPctRolls * stepDef);
+    const inDef = outDef + teamBuffs.inDefFlat;
     let set4InCr = constSet4InCr;
     if (sortedDynamicSet4Tiers) {
       set4InCr = 0;
@@ -884,13 +914,14 @@ function createFastMainPlanEvaluator(keptDiscs, mainPlan, newSetId, evalGoal, co
     }
 
     const dmgMult = baseDmgMultNoBlood + bloodmarrowDmg;
-    const expectedDamage = outDef * dmgMult * defMult * critMult * ruiDmgMult;
+    const expectedDamage = inDef * dmgMult * defMult * critMult * ruiDmgMult;
 
     return {
       expectedDamage,
       inCritRateRaw,
       critOverflow,
       outDef,
+      inDef,
     };
   };
 }
