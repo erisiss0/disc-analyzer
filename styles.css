@@ -653,9 +653,9 @@ input:focus {
 
 .build-tab {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
   min-width: 0;
   overflow: hidden;
   padding: 7px 9px;
@@ -683,12 +683,23 @@ input:focus {
   cursor: not-allowed;
 }
 
-.build-tab-body {
-  min-width: 0;
-  flex: 1 1 auto;
+.build-tab-head,
+.build-tab-line {
   display: flex;
-  flex-direction: column;
-  gap: 2px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.build-tab-head {
+  align-items: center;
+}
+
+.build-tab-delta {
+  margin-left: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .build-tab-title {
@@ -696,8 +707,9 @@ input:focus {
   min-width: 0;
   max-width: 100%;
   font-family: var(--mono);
-  font-size: 0.78rem;
-  font-weight: 700;
+  flex: 1 1 auto;
+  font-size: 0.75rem;
+  font-weight: 600;
   color: var(--gold);
   font-variant-numeric: tabular-nums;
   overflow: hidden;
@@ -707,9 +719,9 @@ input:focus {
 
 .build-tab-sub {
   display: block;
+  flex: 0 1 auto;
   min-width: 0;
-  max-width: 100%;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--fg-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -717,8 +729,9 @@ input:focus {
 }
 
 .build-tab-score {
+  flex: 0 0 auto;
   font-family: var(--mono);
-  font-size: 0.78rem;
+  font-size: 0.875rem;
   font-weight: 700;
   color: var(--fg);
   font-variant-numeric: tabular-nums;
@@ -767,7 +780,7 @@ input:focus {
 
 .stage-grid {
   display: grid;
-  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
   gap: 10px;
   align-items: stretch;
 }
@@ -807,7 +820,7 @@ input:focus {
 .section-heading,
 .set-effects-title {
   font-family: var(--mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   letter-spacing: 0.06em;
   color: var(--fg-secondary);
 }
@@ -828,7 +841,7 @@ input:focus {
 
 .eff-metric-note {
   margin-top: 3px;
-  font-size: 0.73rem;
+  font-size: 0.75rem;
   color: var(--fg-secondary);
 }
 
@@ -874,7 +887,7 @@ input:focus {
 
 .set-effect-line {
   margin-top: 2px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   color: var(--fg-secondary);
 }
 

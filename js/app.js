@@ -706,7 +706,7 @@ function renderBuildTabs() {
       const score = ev ? fmtNum(ev.expectedDamage, 1) : '—';
       const delta =
         ev && typeof ev.deltaPct === 'number'
-          ? `<span class="build-tab-score" style="color:${ev.deltaPct >= 0 ? 'var(--ok)' : 'var(--danger)'}">${ev.deltaPct >= 0 ? '+' : ''}${ev.deltaPct.toFixed(2)}%</span>`
+          ? ` <span class="build-tab-delta" style="color:${ev.deltaPct >= 0 ? 'var(--ok)' : 'var(--danger)'}">(${ev.deltaPct >= 0 ? '+' : ''}${ev.deltaPct.toFixed(2)}%)</span>`
           : '';
       const setCombo = ev
         ? t('buildTabs.combo', {
@@ -718,11 +718,14 @@ function renderBuildTabs() {
       return `
         <button type="button" class="build-tab ${active ? 'is-active' : ''}" data-view="${view.key}"
           role="tab" aria-selected="${active}" ${disabled ? 'disabled' : ''}>
-          <span class="build-tab-body">
-            <span class="build-tab-title">${escapeHtml(view.title)} · ${score}</span>
+          <span class="build-tab-head">
+            <span class="build-tab-title">${escapeHtml(view.title)}</span>
+            <span class="inline-row">${status}</span>
+          </span>
+          <span class="build-tab-line">
+            <span class="build-tab-score">${score}${delta}</span>
             <span class="build-tab-sub">${escapeHtml(setCombo)}</span>
           </span>
-          <span class="inline-row">${delta}${status}</span>
         </button>
       `;
     })
