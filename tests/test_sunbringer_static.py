@@ -170,6 +170,23 @@ class TestSunbringerStaticInvariants(unittest.TestCase):
         self.assertIn("document.documentElement.style.colorScheme", app_js)
         self.assertIn("if (e.target === fileInput) return;", app_js)
 
+    def test_icon_fallback_does_not_override_wheel_positioning(self):
+        styles_css = (ANALYZER_DIR / "styles.css").read_text(encoding="utf-8")
+        # .icon-fallback must not set position: relative, which breaks absolute-positioned .wheel-node / .wheel-center
+        self.assertIsNone(
+            re.search(r"\.icon-fallback\s*\{[^}]*position\s*:\s*relative", styles_css),
+            ".icon-fallback 不可設 position: relative，否則會覆蓋輪盤絕對定位",
+        )
+        self.assertIn(".wheel-node.icon-fallback::before", styles_css)
+
+        cfg = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        for s in cfg.get("discSets", []):
+            icon_path = ANALYZER_DIR / "assets" / "icons" / "discs" / f"{s['id']}.png"
+            self.assertTrue(icon_path.is_file(), f"缺少驅動盤圖標: {icon_path.relative_to(ROOT)}")
+        for w in cfg.get("weapons", []):
+            icon_path = ANALYZER_DIR / "assets" / "icons" / "w_engines" / f"{w['id']}.png"
+            self.assertTrue(icon_path.is_file(), f"缺少音擎圖標: {icon_path.relative_to(ROOT)}")
+
 
 if __name__ == "__main__":
     unittest.main()

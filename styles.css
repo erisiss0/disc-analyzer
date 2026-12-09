@@ -1317,6 +1317,7 @@ input:focus {
 }
 
 .detail-icon {
+  position: relative;
   width: 40px;
   height: 40px;
   flex: 0 0 auto;
@@ -2347,10 +2348,6 @@ dialog.image-lightbox::backdrop {
   display: none !important;
 }
 
-.icon-fallback {
-  position: relative;
-}
-
 .icon-fallback::before {
   content: "◉";
   position: absolute;
@@ -2360,6 +2357,16 @@ dialog.image-lightbox::backdrop {
   justify-content: center;
   color: var(--gold);
   font-size: 1.25rem;
+  pointer-events: none;
+}
+
+.wheel-node.icon-fallback::before {
+  position: static;
+  inset: auto;
+  width: 32px;
+  height: 32px;
+  line-height: 1;
+  flex: 0 0 auto;
 }
 
 .icon-fallback-weapon::before {
