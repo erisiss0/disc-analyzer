@@ -41,19 +41,19 @@ test('app.js 已清除單角殘留並接通必要匯入', () => {
 test('index.html 使用 #agent-switcher、已移除 #agent-select 並帶 CSS 版號與新控制項', () => {
   assert.equal(indexHtml.includes('id="agent-switcher"'), true, 'index.html 必須包含 id="agent-switcher"');
   assert.equal(indexHtml.includes('id="agent-select"'), false, 'index.html 不得殘留 id="agent-select"');
-  assert.equal(indexHtml.includes('styles.css?v=4'), true, 'index.html 必須帶 styles.css?v=4');
-  assert.equal(indexHtml.includes('js/app.js?v=4'), true, 'index.html 必須帶 js/app.js?v=4');
+  assert.equal(indexHtml.includes('styles.css?v=5'), true, 'index.html 必須帶 styles.css?v=5');
+  assert.equal(indexHtml.includes('js/app.js?v=7'), true, 'index.html 必須帶 js/app.js?v=7');
   assert.equal(indexHtml.includes('id="btn-load-samples"'), true, 'index.html 必須包含 id="btn-load-samples"');
   assert.equal(indexHtml.includes('id="btn-remove-samples"'), true, 'index.html 必須包含 id="btn-remove-samples"');
   assert.equal(indexHtml.includes('id="topbar-collapsible"'), true, 'index.html 必須包含 id="topbar-collapsible"');
   assert.equal(indexHtml.includes('id="target-cr-tooltip-label"'), true, 'index.html 必須包含 id="target-cr-tooltip-label"');
 });
 
-test('app.js 與 styles.css 具備範例盤移除、頂部自動收合與暖色調淺色底色', () => {
+test('app.js 與 styles.css 具備範例盤移除、頂部自動收合與焙茶拿鐵淺色底色', () => {
   assert.equal(appJs.includes('removeSampleDiscs'), true, 'app.js 必須包含 removeSampleDiscs');
   assert.equal(appJs.includes('initTopbarAutoCollapse'), true, 'app.js 必須包含 initTopbarAutoCollapse');
   assert.equal(stylesCss.includes('.topbar.is-collapsed'), true, 'styles.css 必須包含 .topbar.is-collapsed');
-  assert.equal(stylesCss.includes('#f2ece1'), true, 'styles.css 必須包含暖色調淺色底色 #f2ece1');
+  assert.equal(stylesCss.includes('#efe2cc'), true, 'styles.css 必須包含焙茶拿鐵淺色底色 #efe2cc');
 });
 
 test('三角色設定檔校準檢查（無羅賓/琉音/鋼鐵肉墊/幻變魔方殘留）', () => {
@@ -74,4 +74,22 @@ test('三角色設定檔校準檢查（無羅賓/琉音/鋼鐵肉墊/幻變魔�
   assert.equal(yixuanRaw.includes('agentOptions'), true);
   assert.equal(yixuanRaw.includes('14102'), false);
   assert.equal(yixuanRaw.includes('13012'), false);
+});
+
+test('焙茶拿鐵淺色主題轉正、Atkinson Hyperlegible Next 字體與分流測試清理驗收', () => {
+  assert.equal(fs.existsSync(path.join(rootDir, 'styles_variant_hc.css')), false, 'styles_variant_hc.css 必須已刪除');
+  assert.equal(fs.existsSync(path.join(rootDir, 'styles_variant_hc_warm.css')), false, 'styles_variant_hc_warm.css 必須已刪除');
+
+  assert.equal(indexHtml.includes('Atkinson+Hyperlegible+Next'), true, 'index.html 必須載入 Atkinson+Hyperlegible+Next');
+  assert.equal(indexHtml.includes('btn-variant-toggle'), false, 'index.html 不得殘留 btn-variant-toggle');
+  assert.equal(indexHtml.includes('styles_variant_hc'), false, 'index.html 不得殘留 styles_variant_hc');
+  assert.equal(indexHtml.includes('uiVariant'), false, 'index.html 不得殘留 uiVariant');
+
+  assert.equal(appJs.includes('initUiVariantControls'), false, 'app.js 不得殘留 initUiVariantControls');
+  assert.equal(appJs.includes('uiVariant'), false, 'app.js 不得殘留 uiVariant');
+
+  assert.equal(stylesCss.includes('Atkinson Hyperlegible Next'), true, 'styles.css 必須包含 Atkinson Hyperlegible Next');
+  assert.equal(stylesCss.includes('#efe2cc'), true, 'styles.css 必須包含焙茶拿鐵底色 #efe2cc');
+  assert.equal(stylesCss.includes('.build-tab.is-active .badge-warn'), true, 'styles.css 必須包含 .build-tab.is-active .badge-warn');
+  assert.equal(stylesCss.includes('#111318'), true, 'styles.css 深色端底色 #111318 必須維持不變');
 });
