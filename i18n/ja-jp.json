@@ -55,12 +55,35 @@
       "other_elem_dmg": "ダメージボーナス",
       "pen_flat": "貫通値",
       "pen_ratio": "貫通率",
-      "sharp_crit_dmg": "暴傷ダメージ"
+      "sharp_crit_dmg": "暴傷ダメージ",
+      "phys_dmg": "物理属性ダメージボーナス",
+      "ether_dmg": "エーテル属性ダメージボーナス"
     },
     "weapons": {
+      "13012": "魔法の立体パズル",
+      "13014": "エレクトロウォーク",
+      "13019": "蒼き波の霊器",
       "13021": "ブラッドボックス",
+      "14102": "鋼の肉球",
+      "14104": "ブリムストーン",
+      "14134": "甘さ控えめ雪うさぎ",
+      "14137": "青溟の鳥籠",
+      "14138": "純然たる犠牲",
+      "14143": "孤光彩雲",
+      "14145": "炉で歌い上げられる夢",
+      "14149": "想いが織りなす歌",
       "14160": "夢幻の黒炎",
       "14161": "深紅の渇望"
+    },
+    "agents": {
+      "1341": "照",
+      "1371": "儀玄",
+      "1421": "潘引壺",
+      "1431": "葉瞬光",
+      "1451": "リュシア",
+      "1491": "千夏",
+      "1601": "サンブリンガー",
+      "1661": "ロビン"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "サブステータス（1ロール単位で調整。パーセントは9.6、固定値は15のように入力）",
       "title": "ディスク管理とスクリーンショット取り込み",
       "valuePlaceholder": "数値",
-      "warningBadge": "異常・要修正"
+      "warningBadge": "異常・要修正",
+      "loadSamples": "サンプルディスク読込",
+      "loadSamplesDone": "サンプルディスク {added} 枚をインポートしました（既存 {skipped} 枚をスキップ）",
+      "removeSamples": "サンプルディスクを削除",
+      "removeSamplesDone": "{removed} 枚のサンプルディスクを削除しました",
+      "removeSamplesNone": "在庫にサンプルディスクがありません"
     },
     "engine": {
       "CANNOT_CATCH_UP": "基準ダメージに追いつけません。",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "Sランクストライクガード・Lv.60",
-      "appName": "サンブリンガー ドライブディスク分析ツール",
+      "appName": "ゼンゼロ ドライブディスク分析ツール",
       "buildNote": "期待値スコアは相対比較用の指標（高いほど強力）で、ゲーム内のダメージ数値と直接対応しません。",
       "eligible": "有効ディスク {count} 枚",
-      "title": "サンブリンガー ドライブディスク分析ツール - Sランクストライクガード・Lv.60"
+      "title": "ゼンゼロ ドライブディスク分析ツール"
     },
     "ocr": {
       "cacheHit": "キャッシュヒット",
@@ -325,7 +353,9 @@
       "impact": "衝撃",
       "other_elem_dmg": "属性ダメ",
       "pen_flat": "貫通値",
-      "pen_ratio": "貫通率"
+      "pen_ratio": "貫通率",
+      "phys_dmg": "物理ダメ",
+      "ether_dmg": "エーテルダメ"
     },
     "storage": {
       "invalidBackup": "バックアップファイルの形式が無効です（discs配列なし）"
@@ -370,7 +400,9 @@
       "totalRolls": "（合計 {n}件）",
       "unreachable": "セット交換だけでは現在のライブラリ最適を超えられません",
       "verify": "検証：戦闘外防御 {def}｜戦闘内会心率 {crit}｜期待値スコア {score}（基準比 {gap}%）",
-      "zeroEff": "実効0件"
+      "zeroEff": "実効0件",
+      "slot4TitleGeneric": "4番メインステータスルート比較（{a} vs {b}）",
+      "verifyGeneric": "検証：{primaryLabel} {primary}｜戦闘内会心率 {crit}｜期待値スコア {score}（基準比 {gap}%）"
     },
     "topbar": {
       "autoSet2": "最適な2セットを自動選択",
@@ -394,7 +426,10 @@
       "targetCrShort": "目標会心率",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "ライト/ダークテーマ切替",
-      "weapon": "W-エンジン"
+      "weapon": "W-エンジン",
+      "targetCrGeneric": "目標戦闘外会心率（戦闘内 100% 確定会心）",
+      "agentM1": "M1（会心率+10%）",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "現在装備中の6枚",
@@ -440,6 +475,35 @@
       "subSameAsMain": "サブステータス「{stat}」はメインステータスと同一にできません",
       "tooManySubs": "サブステータス数が{max}件を超過",
       "totalRollsOver": "+{level}のサブステータス総ロール数は{total}で、上限{max}ロールを超過"
+    },
+    "archetypes": {
+      "sharp": "鋭御",
+      "direct": "強攻",
+      "sheer": "命破"
+    },
+    "app": {
+      "agentLabel": "エージェント",
+      "teammatesLabel": "チームバフ"
+    },
+    "inventory": {
+      "filterAll": "すべて表示",
+      "filterRelevant": "対象セットのみ",
+      "equippedBy": "{agent} が装備中"
+    },
+    "metrics": {
+      "outAtk": "ステータス攻撃力",
+      "inAtk": "戦闘中攻撃力",
+      "outHp": "ステータスHP",
+      "sheerForce": "透徹力",
+      "sheerDmgMultiplier": "透徹ダメージ倍率",
+      "outDef": "ステータス防御力",
+      "inDef": "戦闘中防御力",
+      "outCritRate": "ステータス会心率",
+      "outCritDmg": "ステータス会心ダメージ",
+      "effectiveInCritRate": "有効戦闘中会心率",
+      "critMultiplier": "会心倍率",
+      "dmgMultiplier": "与ダメージ倍率",
+      "defMultiplier": "防御倍率"
     }
   }
 }

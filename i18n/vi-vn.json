@@ -55,12 +55,35 @@
       "other_elem_dmg": "Buff Sát Thương",
       "pen_flat": "Xuyên Giáp",
       "pen_ratio": "Tỷ Lệ Xuyên Giáp",
-      "sharp_crit_dmg": "DMG Nhuệ Bạo"
+      "sharp_crit_dmg": "DMG Nhuệ Bạo",
+      "phys_dmg": "Buff DMG Vật Lý",
+      "ether_dmg": "Buff DMG Ether"
     },
     "weapons": {
+      "13012": "Rubik Ảo Diệu",
+      "13014": "Sóng Âm Rảo Bước",
+      "13019": "Thanh Y Linh Đỉnh",
       "13021": "Huyết Tủy Bí Hạp",
+      "14102": "Đệm Thịt Thép",
+      "14104": "Đá Lưu Huỳnh",
+      "14134": "Thỏ Tuyết Ít Đường",
+      "14137": "Thanh Minh Điểu Cư",
+      "14138": "Hy Sinh Thuần Khiết",
+      "14143": "Tia Sáng Giữa Làn Mây",
+      "14145": "Khúc Ca Rèn Mộng",
+      "14149": "Tư Duy Hóa Nhạc Khúc",
       "14160": "Ảo Diệm Mộng Hỏa",
       "14161": "Khát Vọng Đỏ Thẫm"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucia",
+      "1491": "Sunna",
+      "1601": "Sunbringer",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "Tùy chọn phụ (điều chỉnh theo từng lượt; nhập phần trăm như 9.6, giá trị cố định như 15)",
       "title": "Quản lý đĩa và nhập ảnh chụp",
       "valuePlaceholder": "Giá trị",
-      "warningBadge": "Bất thường cần sửa"
+      "warningBadge": "Bất thường cần sửa",
+      "loadSamples": "Nạp đĩa mẫu thử nghiệm",
+      "loadSamplesDone": "Đã nạp {added} đĩa mẫu (bỏ qua {skipped} đĩa đã có)",
+      "removeSamples": "Xóa Đĩa mẫu",
+      "removeSamplesDone": "Đã xóa {removed} đĩa mẫu",
+      "removeSamplesNone": "Không có đĩa mẫu nào trong kho"
     },
     "engine": {
       "CANNOT_CATCH_UP": "Không thể đuổi kịp sát thương cơ sở.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "Strike Guard S-Rank · Lv.60",
-      "appName": "Trình Phân Tích Đĩa Sunbringer",
+      "appName": "Trình Phân Tích Đĩa ZZZ",
       "buildNote": "Điểm EV là chỉ số so sánh tương đối (cao hơn = mạnh hơn), không tương ứng trực tiếp với sát thương trong game.",
       "eligible": "{count} đĩa hợp lệ",
-      "title": "Trình Phân Tích Đĩa Sunbringer - Strike Guard S-Rank · Lv.60"
+      "title": "Trình Phân Tích Đĩa ZZZ"
     },
     "ocr": {
       "cacheHit": "Trúng cache",
@@ -325,7 +353,9 @@
       "impact": "Xung kích",
       "other_elem_dmg": "DMG thuộc tính",
       "pen_flat": "Xuyên giáp",
-      "pen_ratio": "TL xuyên"
+      "pen_ratio": "TL xuyên",
+      "phys_dmg": "DMG Vật Lý",
+      "ether_dmg": "DMG Ether"
     },
     "storage": {
       "invalidBackup": "Định dạng tệp sao lưu không hợp lệ (thiếu mảng discs)"
@@ -370,7 +400,9 @@
       "totalRolls": "(tổng {n} mục)",
       "unreachable": "Chỉ đổi bộ không thể vượt đỉnh kho hiện tại",
       "verify": "Kiểm tra lại: Thủ ngoài chiến đấu {def}｜Bạo trong chiến đấu {crit}｜điểm EV {score} (so cơ sở {gap}%)",
-      "zeroEff": "0 mục thực hiệu"
+      "zeroEff": "0 mục thực hiệu",
+      "slot4TitleGeneric": "So sánh tuyến tùy chọn chính ô 4 ({a} vs {b})",
+      "verifyGeneric": "Kiểm tra lại: {primaryLabel} {primary}｜Bạo trong chiến đấu {crit}｜điểm EV {score} (so cơ sở {gap}%)"
     },
     "topbar": {
       "autoSet2": "Tự chọn Bộ 2 tốt nhất",
@@ -394,7 +426,10 @@
       "targetCrShort": "Mục tiêu Bạo",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "Đổi giao diện sáng/tối",
-      "weapon": "W-Động Cơ"
+      "weapon": "W-Động Cơ",
+      "targetCrGeneric": "Tỷ Lệ Bạo Kích mục tiêu ngoài chiến đấu (100% trong trận)",
+      "agentM1": "M1 (+10% Tỷ Lệ Bạo Kích)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "Đang trang bị 6 đĩa",
@@ -440,6 +475,35 @@
       "subSameAsMain": "Tùy chọn phụ \"{stat}\" không được trùng hoàn toàn với tùy chọn chính",
       "tooManySubs": "Số tùy chọn phụ vượt {max} mục",
       "totalRollsOver": "Tổng lượt tùy chọn phụ +{level} là {total}, vượt trần {max} lượt"
+    },
+    "archetypes": {
+      "sharp": "Ngự Kích",
+      "direct": "Tiên Phong",
+      "sheer": "Mệnh Phá"
+    },
+    "app": {
+      "agentLabel": "Người Đại Diện",
+      "teammatesLabel": "Đồng Đội"
+    },
+    "inventory": {
+      "filterAll": "Tất cả đĩa",
+      "filterRelevant": "Chỉ bộ phù hợp",
+      "equippedBy": "Đang trang bị: {agent}"
+    },
+    "metrics": {
+      "outAtk": "ATK ngoài trận",
+      "inAtk": "ATK trong trận",
+      "outHp": "HP ngoài trận",
+      "sheerForce": "Lực Xuyên Thấu",
+      "sheerDmgMultiplier": "Hệ số sát thương Xuyên Thấu",
+      "outDef": "DEF ngoài trận",
+      "inDef": "DEF trong trận",
+      "outCritRate": "Tỉ lệ bạo ngoài trận",
+      "outCritDmg": "ST bạo ngoài trận",
+      "effectiveInCritRate": "Tỉ lệ bạo hiệu dụng",
+      "critMultiplier": "Hệ số Bạo Kích",
+      "dmgMultiplier": "Hệ số Sát Thương",
+      "defMultiplier": "Hệ số Phòng Thủ"
     }
   }
 }

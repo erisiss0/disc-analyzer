@@ -55,12 +55,35 @@
       "other_elem_dmg": "Bono de daño",
       "pen_flat": "Perforación",
       "pen_ratio": "Tasa de Perforación",
-      "sharp_crit_dmg": "Daño de laceración"
+      "sharp_crit_dmg": "Daño de laceración",
+      "phys_dmg": "Bono de daño físico",
+      "ether_dmg": "Bono de daño etéreo"
     },
     "weapons": {
+      "13012": "Rompecabezas ilusorio",
+      "13014": "Tránsito herciano",
+      "13019": "Caldero de la claridad",
       "13021": "Arca de médula ósea",
+      "14102": "Almohadillas férreas",
+      "14104": "Petrazufre",
+      "14134": "Conejita semiazucarada",
+      "14137": "Nidal Qingming",
+      "14138": "Inocencia sacrificada",
+      "14143": "Esplendor surcanimbos",
+      "14145": "Hogar de ensueño",
+      "14149": "Pensamientos hechos canción",
       "14160": "Miraje draconiano",
       "14161": "Sed escarlata"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucía",
+      "1491": "Sunna",
+      "1601": "Dama del Albor",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "Substats (ajustar en pasos de una tirada; escribe porcentajes como 9.6 y valores fijos como 15)",
       "title": "Gestión del inventario e importación de capturas",
       "valuePlaceholder": "Valor",
-      "warningBadge": "Anomalía por corregir"
+      "warningBadge": "Anomalía por corregir",
+      "loadSamples": "Cargar discos de prueba",
+      "loadSamplesDone": "Se importaron {added} discos de prueba ({skipped} existentes omitidos)",
+      "removeSamples": "Eliminar discos de muestra",
+      "removeSamplesDone": "Se eliminaron {removed} discos de muestra",
+      "removeSamplesNone": "No hay discos de muestra en el inventario"
     },
     "engine": {
       "CANNOT_CATCH_UP": "No se puede igualar el daño base.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "Defensor S · Nv. 60",
-      "appName": "Analizador de Discos de Aniquilación",
+      "appName": "Analizador de Discos ZZZ",
       "buildNote": "La puntuación de valor esperado es un valor comparativo relativo (más alto es más fuerte) y no corresponde directamente a los números de daño del juego.",
       "eligible": "{count} Discos válidos",
-      "title": "Analizador de Discos de Aniquilación — Defensor S · Nv. 60"
+      "title": "Analizador de Discos ZZZ"
     },
     "ocr": {
       "cacheHit": "Caché acierto",
@@ -325,7 +353,9 @@
       "impact": "Impacto",
       "other_elem_dmg": "Daño de otro elemento",
       "pen_flat": "Valor PEN",
-      "pen_ratio": "Tasa PEN"
+      "pen_ratio": "Tasa PEN",
+      "phys_dmg": "Daño Físico",
+      "ether_dmg": "Daño Etéreo"
     },
     "storage": {
       "invalidBackup": "Formato de copia de seguridad no válido (falta la matriz discs)"
@@ -370,7 +400,9 @@
       "totalRolls": "(en total {n} substats)",
       "unreachable": "No se puede superar el mejor del inventario solo cambiando conjunto",
       "verify": "Verificación inversa: DEF fuera de combate {def} | tasa de CRIT en combate {crit} | puntuación de valor esperado {score} ({gap}% frente a la base)",
-      "zeroEff": "0 substats efectivos"
+      "zeroEff": "0 substats efectivos",
+      "slot4TitleGeneric": "Comparación de rutas de Stat principal de ranura 4 ({a} vs. {b})",
+      "verifyGeneric": "Verificación inversa: {primaryLabel} {primary} | tasa de CRIT en combate {crit} | puntuación de valor esperado {score} ({gap}% frente a la base)"
     },
     "topbar": {
       "autoSet2": "Seleccionar automáticamente el mejor Conjunto de 2",
@@ -394,7 +426,10 @@
       "targetCrShort": "Meta CRIT",
       "targetNote": "{set} 4 | {weapon}",
       "themeToggle": "Cambiar entre tema claro y oscuro",
-      "weapon": "Arma"
+      "weapon": "Arma",
+      "targetCrGeneric": "Probabilidad de Crítico objetivo fuera de combate (100 % en combate)",
+      "agentM1": "M1 (+10 % Prob. Crítico)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "6 Discos equipados actualmente",
@@ -440,6 +475,35 @@
       "subSameAsMain": "El substat «{stat}» no puede ser idéntico al Stat principal",
       "tooManySubs": "El número de substats supera {max}",
       "totalRollsOver": "El total de tiradas a +{level} es {total}, supera el máximo de {max} tiradas"
+    },
+    "archetypes": {
+      "sharp": "Armero",
+      "direct": "Atacante",
+      "sheer": "Disruptivo"
+    },
+    "app": {
+      "agentLabel": "Agente",
+      "teammatesLabel": "Aliados"
+    },
+    "inventory": {
+      "filterAll": "Todos los discos",
+      "filterRelevant": "Solo conjuntos útiles",
+      "equippedBy": "Equipado por {agent}"
+    },
+    "metrics": {
+      "outAtk": "ATQ fuera de combate",
+      "inAtk": "ATQ en combate",
+      "outHp": "PV fuera de combate",
+      "sheerForce": "Fuerza pura",
+      "sheerDmgMultiplier": "Mult. daño puro",
+      "outDef": "DEF fuera de combate",
+      "inDef": "DEF en combate",
+      "outCritRate": "Prob. CRIT fuera",
+      "outCritDmg": "Daño CRIT fuera",
+      "effectiveInCritRate": "Prob. CRIT efectiva",
+      "critMultiplier": "Multiplicador CRIT",
+      "dmgMultiplier": "Multiplicador daño",
+      "defMultiplier": "Multiplicador DEF"
     }
   }
 }

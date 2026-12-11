@@ -55,12 +55,35 @@
       "other_elem_dmg": "DMG Bonus",
       "pen_flat": "PEN",
       "pen_ratio": "PEN Ratio",
-      "sharp_crit_dmg": "Laceration DMG"
+      "sharp_crit_dmg": "Laceration DMG",
+      "phys_dmg": "Physical DMG Bonus",
+      "ether_dmg": "Ether DMG Bonus"
     },
     "weapons": {
+      "13012": "Puzzle Sphere",
+      "13014": "Radiowave Journey",
+      "13019": "Cauldron of Clarity",
       "13021": "Bloodmarrow Coffer",
+      "14102": "Steel Cushion",
+      "14104": "The Brimstone",
+      "14134": "Half-Sugar Bunny",
+      "14137": "Qingming Birdcage",
+      "14138": "Severed Innocence",
+      "14143": "Cloudcleave Radiance",
+      "14145": "Dreamlit Hearth",
+      "14149": "Thoughtbop",
       "14160": "Dragonfire Mirage",
       "14161": "Crimson Thirst"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucia",
+      "1491": "Sunna",
+      "1601": "Sunbringer",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "Substats (adjust in single-roll steps; enter percentages like 9.6, flat values like 15)",
       "title": "Disc Library and Screenshot Import",
       "valuePlaceholder": "Value",
-      "warningBadge": "Needs fix"
+      "warningBadge": "Needs fix",
+      "loadSamples": "Load Sample Discs",
+      "loadSamplesDone": "Imported {added} sample discs (skipped {skipped} existing)",
+      "removeSamples": "Remove Sample Discs",
+      "removeSamplesDone": "Removed {removed} sample discs",
+      "removeSamplesNone": "No sample discs in inventory"
     },
     "engine": {
       "CANNOT_CATCH_UP": "Cannot catch up to baseline damage.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "S-Rank Strike Guard - Lv.60",
-      "appName": "Sunbringer Disc Analyzer",
+      "appName": "ZZZ Drive Disc Analyzer",
       "buildNote": "Expected-value scores are relative comparisons (higher is stronger) and do not map directly to in-game damage numbers.",
       "eligible": "{count} eligible Discs",
-      "title": "Sunbringer Disc Analyzer - S-Rank Strike Guard, Lv.60"
+      "title": "ZZZ Drive Disc Analyzer"
     },
     "ocr": {
       "cacheHit": "Cache hit",
@@ -325,7 +353,9 @@
       "impact": "Impact DMG",
       "other_elem_dmg": "Other Element DMG",
       "pen_flat": "PEN",
-      "pen_ratio": "PEN Ratio"
+      "pen_ratio": "PEN Ratio",
+      "phys_dmg": "Physical DMG",
+      "ether_dmg": "Ether DMG"
     },
     "storage": {
       "invalidBackup": "Invalid backup file format (missing discs array)"
@@ -370,7 +400,9 @@
       "totalRolls": "({n} total)",
       "unreachable": "Just swapping sets cannot overtake the current best in the Library",
       "verify": "Verify: out-of-combat DEF {def} | in-combat CRIT {crit} | EV score {score} ({gap}% vs baseline)",
-      "zeroEff": "0 effective substats"
+      "zeroEff": "0 effective substats",
+      "slot4TitleGeneric": "Slot 4 main stat route comparison ({a} vs {b})",
+      "verifyGeneric": "Verify: {primaryLabel} {primary} | in-combat CRIT {crit} | EV score {score} ({gap}% vs baseline)"
     },
     "topbar": {
       "autoSet2": "Auto-pick best 2-pc set",
@@ -394,7 +426,10 @@
       "targetCrShort": "CRIT Target",
       "targetNote": "{set} 4 | {weapon}",
       "themeToggle": "Toggle light / dark theme",
-      "weapon": "W-engine"
+      "weapon": "W-engine",
+      "targetCrGeneric": "Target Out-of-Combat Crit Rate (100% In-Combat)",
+      "agentM1": "M1 (+10% CRIT Rate)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "Currently equipped 6 Discs",
@@ -440,6 +475,35 @@
       "subSameAsMain": "Substat {stat} cannot be identical to the main stat",
       "tooManySubs": "Too many substats (max {max})",
       "totalRollsOver": "Total +{level} substat rolls are {total}, over the {max}-roll cap"
+    },
+    "archetypes": {
+      "sharp": "Armorer",
+      "direct": "Attack",
+      "sheer": "Rupture"
+    },
+    "app": {
+      "agentLabel": "Agent",
+      "teammatesLabel": "Teammates"
+    },
+    "inventory": {
+      "filterAll": "All Discs",
+      "filterRelevant": "Relevant Sets Only",
+      "equippedBy": "Equipped by {agent}"
+    },
+    "metrics": {
+      "outAtk": "Out-of-Combat ATK",
+      "inAtk": "In-Combat ATK",
+      "outHp": "Out-of-Combat HP",
+      "sheerForce": "Sheer Force",
+      "sheerDmgMultiplier": "Sheer DMG Mult",
+      "outDef": "Out-of-Combat DEF",
+      "inDef": "In-Combat DEF",
+      "outCritRate": "Out-of-Combat CRIT Rate",
+      "outCritDmg": "Out-of-Combat CRIT DMG",
+      "effectiveInCritRate": "Effective In-Combat CR",
+      "critMultiplier": "CRIT Multiplier",
+      "dmgMultiplier": "DMG Multiplier",
+      "defMultiplier": "DEF Multiplier"
     }
   }
 }

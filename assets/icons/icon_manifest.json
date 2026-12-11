@@ -1,6 +1,6 @@
 {
   "source": "enka.network",
-  "generatedAt": "2026-12-07T17:32:30Z",
+  "generatedAt": "2026-12-10T20:54:39Z",
   "discs": {
     "31000": {
       "name": "啄木鳥電音",
@@ -178,6 +178,48 @@
       "name": "猩紅渴望",
       "path": "./assets/icons/w_engines/14161.png",
       "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1611.png"
+    },
+    "14143": {
+      "name": "雲霓孤光",
+      "path": "./assets/icons/w_engines/14143.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1431.png"
+    },
+    "14104": {
+      "name": "硫磺石",
+      "path": "./assets/icons/w_engines/14104.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1041.png"
+    },
+    "14102": {
+      "name": "鋼鐵肉墊",
+      "path": "./assets/icons/w_engines/14102.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1021.png"
+    },
+    "14137": {
+      "name": "青溟籠舍",
+      "path": "./assets/icons/w_engines/14137.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1371.png"
+    },
+    "13012": {
+      "name": "幻變魔方",
+      "path": "./assets/icons/w_engines/13012.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_12.png"
+    }
+  },
+  "agents": {
+    "1601": {
+      "name": "挽晝",
+      "path": "./assets/icons/agents/1601.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle1601.png"
+    },
+    "1431": {
+      "name": "葉瞬光",
+      "path": "./assets/icons/agents/1431.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle55.png"
+    },
+    "1371": {
+      "name": "儀玄",
+      "path": "./assets/icons/agents/1371.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle44.png"
     }
   }
 }

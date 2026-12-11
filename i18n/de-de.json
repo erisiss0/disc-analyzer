@@ -55,12 +55,35 @@
       "other_elem_dmg": "SCH-Bonus",
       "pen_flat": "Durchschlag",
       "pen_ratio": "Durchschlagsrate",
-      "sharp_crit_dmg": "Lazeration-SCH"
+      "sharp_crit_dmg": "Lazeration-SCH",
+      "phys_dmg": "Phys. SCH-Bonus",
+      "ether_dmg": "Äther-SCH-Bonus"
     },
     "weapons": {
+      "13012": "Rätselsphäre",
+      "13014": "Radiowellenreise",
+      "13019": "Kessel der Klarheit",
       "13021": "Blutmarktruhe",
+      "14102": "Stahlpfote",
+      "14104": "Schwefelstein",
+      "14134": "Halbzuckerhäschen",
+      "14137": "Käfig des Qingming",
+      "14138": "Zerrissene Unschuld",
+      "14143": "Wolkenspaltglanz",
+      "14145": "Traumlichtherd",
+      "14149": "Gedankentakt",
       "14160": "Illusion des Drachenfeuers",
       "14161": "Blutroter Durst"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucia",
+      "1491": "Sunna",
+      "1601": "Morgenrot",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "Nebenwerte (in einzelnen Roll-Schritten anpassen; Prozentwerte wie 9,6, feste Werte wie 15 eingeben)",
       "title": "Laufscheibenlager verwalten und Screenshots importieren",
       "valuePlaceholder": "Wert",
-      "warningBadge": "Auffälligkeit zu korrigieren"
+      "warningBadge": "Auffälligkeit zu korrigieren",
+      "loadSamples": "Beispieldiscs laden",
+      "loadSamplesDone": "{added} Beispieldiscs importiert ({skipped} vorhandene übersprungen)",
+      "removeSamples": "Beispieldiscs entfernen",
+      "removeSamplesDone": "{removed} Beispieldiscs entfernt",
+      "removeSamplesNone": "Keine Beispieldiscs im Inventar"
     },
     "engine": {
       "CANNOT_CATCH_UP": "Der Basisschaden kann nicht eingeholt werden.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "S-Rang Verteidiger · Lv. 60",
-      "appName": "Analysator für Sonnenbringer-Laufscheiben",
+      "appName": "ZZZ Laufscheiben-Analysator",
       "buildNote": "Der Erwartungswert-Score ist ein relativer Vergleichswert (höher ist stärker) und hängt nicht direkt mit den Schadenszahlen im Spiel zusammen.",
       "eligible": "{count} gültige Laufscheiben",
-      "title": "Analysator für Sonnenbringer-Laufscheiben — S-Rang Verteidiger · Lv. 60"
+      "title": "ZZZ Laufscheiben-Analysator"
     },
     "ocr": {
       "cacheHit": "Cache-Treffer",
@@ -325,7 +353,9 @@
       "impact": "Impact",
       "other_elem_dmg": "Andere Elementschäden",
       "pen_flat": "PEN-Wert",
-      "pen_ratio": "PEN-Rate"
+      "pen_ratio": "PEN-Rate",
+      "phys_dmg": "Phys.-SCH",
+      "ether_dmg": "Äther-SCH"
     },
     "storage": {
       "invalidBackup": "Ungültiges Backup-Format (Array „discs“ fehlt)"
@@ -370,7 +400,9 @@
       "totalRolls": "(insgesamt {n} Nebenwerte)",
       "unreachable": "Nicht allein durch Setwechsel über das Lager-Beste zu kommen",
       "verify": "Rückrechnung zur Verifizierung: Anfangs-DEF außerhalb des Kampfes {def} | CRIT-Rate im Kampf {crit} | Erwartungswert-Score {score} ({gap}% gegenüber Basis)",
-      "zeroEff": "0 effektive Nebenwerte"
+      "zeroEff": "0 effektive Nebenwerte",
+      "slot4TitleGeneric": "Vergleich der Hauptwert-Routen für Slot 4 ({a} vs. {b})",
+      "verifyGeneric": "Rückrechnung zur Verifizierung: {primaryLabel} {primary} | KRIT-Rate im Kampf {crit} | Erwartungswert-Score {score} ({gap}% gegenüber Basis)"
     },
     "topbar": {
       "autoSet2": "Bestes 2-teiliges Set automatisch wählen",
@@ -394,7 +426,10 @@
       "targetCrShort": "CRIT-Ziel",
       "targetNote": "{set} 4 | {weapon}",
       "themeToggle": "Helles und dunkles Design umschalten",
-      "weapon": "Waffe"
+      "weapon": "Waffe",
+      "targetCrGeneric": "Ziel-KRIT-Rate außerhalb des Kampfes (100 % im Kampf)",
+      "agentM1": "M1 (+10 % KRIT-Rate)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "Aktuell ausgerüstete 6 Laufscheiben",
@@ -440,6 +475,35 @@
       "subSameAsMain": "Nebenwert „{stat}“ darf nicht genau gleich wie der Hauptwert sein",
       "tooManySubs": "Anzahl der Nebenwerte übersteigt {max}",
       "totalRollsOver": "Gesamtzahl der Rolls bei +{level} beträgt {total} und übersteigt das Maximum von {max} Rolls"
+    },
+    "archetypes": {
+      "sharp": "Schmiedung",
+      "direct": "Attacke",
+      "sheer": "Spaltung"
+    },
+    "app": {
+      "agentLabel": "Agent",
+      "teammatesLabel": "Team-Buffs"
+    },
+    "inventory": {
+      "filterAll": "Alle Laufscheiben",
+      "filterRelevant": "Nur passende Sets",
+      "equippedBy": "Ausgerüstet von {agent}"
+    },
+    "metrics": {
+      "outAtk": "Basis-ANG",
+      "inAtk": "Kampf-ANG",
+      "outHp": "Basis-LP",
+      "sheerForce": "Durchdringungskraft",
+      "sheerDmgMultiplier": "Durchdringungs-SCH",
+      "outDef": "Basis-VTD",
+      "inDef": "Kampf-VTD",
+      "outCritRate": "Basis-KRIT-Rate",
+      "outCritDmg": "Basis-KRIT-SCH",
+      "effectiveInCritRate": "Eff. Kampf-KRIT-Rate",
+      "critMultiplier": "KRIT-Multiplikator",
+      "dmgMultiplier": "SCH-Multiplikator",
+      "defMultiplier": "VTD-Multiplikator"
     }
   }
 }

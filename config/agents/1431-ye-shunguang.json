@@ -1,0 +1,171 @@
+{
+  "version": 2,
+  "archetype": "direct",
+  "agent": {
+    "id": "1431",
+    "slug": "1431-ye-shunguang",
+    "name": "葉瞬光",
+    "specialty": "強攻",
+    "element": "物理",
+    "elementKey": "phys",
+    "level": 60,
+    "baseHp": 7673,
+    "baseAtk": 938,
+    "baseDef": 606,
+    "baseOutCritRate": 0.194,
+    "baseOutCritDmg": 0.50,
+    "coreInCritRate": 0.30,
+    "coreInDmg": 0.35,
+    "coreDefIgnore": 0.20,
+    "inCritRateCap": 1.0
+  },
+  "teammates": [
+    {
+      "id": "zhao",
+      "agentId": "1341",
+      "name": "照",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1000,
+        "inDmg": 0.40
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14134",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《半糖雪兔》",
+          "defaultEnabled": false,
+          "effects": {
+            "inAtkPct": 0.10,
+            "inCritDmg": 0.30
+          }
+        }
+      ]
+    },
+    {
+      "id": "sunna",
+      "agentId": "1491",
+      "name": "千夏",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1100
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14149",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《思絡成歌》",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.25,
+            "inAtkPct": 0.10
+          }
+        }
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "id": "14143",
+      "name": "雲霓孤光",
+      "shortName": "專武《雲霓孤光》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 743,
+      "outCritDmg": 0.48,
+      "inCritDmg": 0.25,
+      "inDmg": 0.25,
+      "resIgnore": 0.20,
+      "refinements": null
+    },
+    {
+      "id": "14104",
+      "name": "硫磺石",
+      "shortName": "常駐 S《硫磺石》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 684,
+      "outAtkPct": 0.30,
+      "inAtkPct": 0.28,
+      "refinements": null
+    },
+    {
+      "id": "14138",
+      "name": "犧牲潔純",
+      "shortName": "S 級《犧牲潔純》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 713,
+      "outCritDmg": 0.48,
+      "inCritDmg": 0.50,
+      "refinements": null
+    }
+  ],
+  "fourPieceOptions": [
+    {
+      "setId": "33500",
+      "name": "滄浪行歌",
+      "effects": {
+        "outElemDmg": 0.10,
+        "inCritRate": 0.20,
+        "inAtkPct": 0.10
+      },
+      "note": "2件物傷+10%；4件開帷幕局內暴率+20%、攻擊+10%"
+    },
+    {
+      "setId": "31100",
+      "name": "河豚電音",
+      "effects": {
+        "penRatio": 0.08,
+        "inDmg": 0.20
+      },
+      "note": "2件穿透+8%；4件終結技/連攜增傷+20%"
+    }
+  ],
+  "twoPieceOptions": [
+    {
+      "setId": "32700",
+      "name": "折枝劍歌",
+      "effects": {
+        "outCritDmg": 0.16
+      }
+    },
+    {
+      "setId": "31100",
+      "name": "河豚電音",
+      "effects": {
+        "penRatio": 0.08
+      }
+    },
+    {
+      "setId": "31000",
+      "name": "啄木鳥電音",
+      "effects": {
+        "outCritRate": 0.08
+      }
+    },
+    {
+      "setId": "31400",
+      "name": "激素龐克",
+      "effects": {
+        "outAtkPct": 0.10
+      }
+    },
+    {
+      "setId": "32800",
+      "name": "靜聽嘉音",
+      "effects": {
+        "outAtkPct": 0.10
+      }
+    }
+  ],
+  "recommendedTwoPieceId": "32700",
+  "recommendedMainStats": {
+    "4": ["crit_dmg", "atk_pct", "crit_rate"],
+    "5": ["pen_ratio", "phys_dmg", "atk_pct"],
+    "6": ["atk_pct"]
+  },
+  "substatPriority": ["crit_rate", "crit_dmg", "atk_pct", "pen_flat", "atk_flat"]
+}

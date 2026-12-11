@@ -55,12 +55,35 @@
       "other_elem_dmg": "โบนัส DMG",
       "pen_flat": "PEN",
       "pen_ratio": "PEN Ratio",
-      "sharp_crit_dmg": "Laceration DMG"
+      "sharp_crit_dmg": "Laceration DMG",
+      "phys_dmg": "โบนัส DMG กายภาพ",
+      "ether_dmg": "โบนัส DMG อีเทอร์"
     },
     "weapons": {
+      "13012": "Puzzle Sphere",
+      "13014": "Radiowave Journey",
+      "13019": "Cauldron of Clarity",
       "13021": "Bloodmarrow Coffer",
+      "14102": "Steel Cushion",
+      "14104": "The Brimstone",
+      "14134": "Half-Sugar Bunny",
+      "14137": "Qingming Birdcage",
+      "14138": "Severed Innocence",
+      "14143": "Cloudcleave Radiance",
+      "14145": "Dreamlit Hearth",
+      "14149": "Thoughtbop",
       "14160": "Dragonfire Mirage",
       "14161": "Crimson Thirst"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucia",
+      "1491": "Sunna",
+      "1601": "Sunbringer",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "สแตตรอง (ปรับทีละ 1 รอลล์; กรอกเปอร์เซ็นต์เช่น 9.6, ค่าคงที่เช่น 15)",
       "title": "จัดการดิสก์และนำเข้าภาพหน้าจอ",
       "valuePlaceholder": "ค่า",
-      "warningBadge": "ผิดปกติ ต้องแก้"
+      "warningBadge": "ผิดปกติ ต้องแก้",
+      "loadSamples": "โหลดดิสก์ตัวอย่าง",
+      "loadSamplesDone": "นำเข้าดิสก์ตัวอย่าง {added} ชิ้นแล้ว (ข้าม {skipped} ชิ้นที่มีอยู่)",
+      "removeSamples": "ลบดิสก์ตัวอย่าง",
+      "removeSamplesDone": "ลบดิสก์ตัวอย่างแล้ว {removed} ชิ้น",
+      "removeSamplesNone": "ไม่มีดิสก์ตัวอย่างในคลัง"
     },
     "engine": {
       "CANNOT_CATCH_UP": "ไล่ทันความเสียหายพื้นฐานไม่ได้",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "Strike Guard S-Rank · Lv.60",
-      "appName": "เครื่องมือวิเคราะห์ดิสก์ Sunbringer",
+      "appName": "เครื่องมือวิเคราะห์ดิสก์ ZZZ",
       "buildNote": "คะแนน EV เป็นค่าเปรียบเทียบสัมพัทธ์ (สูงเท่ากับแรงกว่า) ไม่ได้สอดคล้องกับตัวเลขความเสียหายในเกมโดยตรง",
       "eligible": "ดิสก์ที่ใช้ได้ {count} ชิ้น",
-      "title": "เครื่องมือวิเคราะห์ดิสก์ Sunbringer - Strike Guard S-Rank · Lv.60"
+      "title": "เครื่องมือวิเคราะห์ดิสก์ ZZZ"
     },
     "ocr": {
       "cacheHit": "แคชตรง",
@@ -325,7 +353,9 @@
       "impact": "อิมแพค",
       "other_elem_dmg": "DMG ธาตุ",
       "pen_flat": "PEN",
-      "pen_ratio": "PEN Rate"
+      "pen_ratio": "PEN Rate",
+      "phys_dmg": "DMG กายภาพ",
+      "ether_dmg": "DMG อีเทอร์"
     },
     "storage": {
       "invalidBackup": "รูปแบบไฟล์สำรองไม่ถูกต้อง (ไม่มีอาร์เรย์ discs)"
@@ -370,13 +400,15 @@
       "totalRolls": "(รวม {n} รายการ)",
       "unreachable": "เปลี่ยนเซ็ตเพียงอย่างเดียวไม่สามารถแซงดีที่สุดในคลังปัจจุบัน",
       "verify": "ตรวจย้อนกลับ: DEF นอกการต่อสู้ {def}｜CRIT ในการต่อสู้ {crit}｜คะแนน EV {score} (เทียบพื้นฐาน {gap}%)",
-      "zeroEff": "สแตตมีผลจริง 0 รายการ"
+      "zeroEff": "สแตตมีผลจริง 0 รายการ",
+      "slot4TitleGeneric": "เปรียบเทียบเส้นทางสแตตหลักช่อง 4 ({a} vs {b})",
+      "verifyGeneric": "ตรวจย้อนกลับ: {primaryLabel} {primary}｜CRIT ในการต่อสู้ {crit}｜คะแนน EV {score} (เทียบพื้นฐาน {gap}%)"
     },
     "topbar": {
       "autoSet2": "เลือกเซ็ต 2 ชิ้นที่ดีที่สุดอัตโนมัติ",
       "dupSet": "⚠ เซ็ต 2 ชิ้นและเซ็ต 4 ชิ้นเป็น 《{set}》เดียวกันไม่ได้ จะไม่เกิดเอฟเฟกต์ 4+2 กรุณาเลือกเซ็ต 2 ชิ้นอื่นหรือใช้ \"เลือกเซ็ต 2 ชิ้นที่ดีที่สุดอัตโนมัติ\"",
       "exportJson": "ส่งออก JSON",
-      "hasRobin": "โรบิน",
+      "hasRobin": "Robin",
       "importJson": "นำเข้า JSON",
       "langLabel": "ภาษา",
       "needInitialDef": "ต้องการ DEF ตั้งต้น ≥1800 เพื่อรับ CRIT Rate +16% เต็ม",
@@ -394,7 +426,10 @@
       "targetCrShort": "เป้า CRIT",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "สลับธีมสว่าง/มืด",
-      "weapon": "W-Engine"
+      "weapon": "W-Engine",
+      "targetCrGeneric": "เป้า CRIT Rate นอกการต่อสู้ (100% ในการต่อสู้)",
+      "agentM1": "M1 (CRIT Rate +10%)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "สวมใส่อยู่ 6 ชิ้น",
@@ -440,6 +475,35 @@
       "subSameAsMain": "สแตตรอง \"{stat}\" ห้ามเหมือนสแตตหลักทุกประการ",
       "tooManySubs": "สแตตรองเกิน {max} รายการ",
       "totalRollsOver": "รอลล์รวมของสแตตรอง +{level} เป็น {total} เกินเพดาน {max} รอลล์"
+    },
+    "archetypes": {
+      "sharp": "ประจัญบาน",
+      "direct": "โจมตีรุนแรง",
+      "sheer": "ตัดสะบั้น"
+    },
+    "app": {
+      "agentLabel": "เอเจนต์",
+      "teammatesLabel": "เพื่อนร่วมทีม"
+    },
+    "inventory": {
+      "filterAll": "ดิสก์ทั้งหมด",
+      "filterRelevant": "เฉพาะเซ็ตที่เกี่ยวข้อง",
+      "equippedBy": "สวมใส่โดย {agent}"
+    },
+    "metrics": {
+      "outAtk": "ATK นอกการต่อสู้",
+      "inAtk": "ATK ในการต่อสู้",
+      "outHp": "HP นอกการต่อสู้",
+      "sheerForce": "พลังทะลวง",
+      "sheerDmgMultiplier": "ตัวคูณ DMG ทะลวง",
+      "outDef": "DEF นอกการต่อสู้",
+      "inDef": "DEF ในการต่อสู้",
+      "outCritRate": "CRIT Rate นอกการต่อสู้",
+      "outCritDmg": "CRIT DMG นอกการต่อสู้",
+      "effectiveInCritRate": "CRIT Rate สุทธิในการต่อสู้",
+      "critMultiplier": "ตัวคูณ CRIT",
+      "dmgMultiplier": "ตัวคูณ DMG",
+      "defMultiplier": "ตัวคูณ DEF"
     }
   }
 }

@@ -6,10 +6,11 @@ import {
   computeTargetOutCritRate,
   evaluateBuild,
   findTopBuilds,
-} from './engine.js';
+  getDisplayMetrics,
+} from './optimizer_core.js';
 import {
-  DEFAULT_OPTIONS,
   THEME_KEY,
+  createDefaultAgentState,
   exportBackupJson,
   loadState,
   parseBackupJson,
@@ -28,6 +29,7 @@ import {
   getLang,
   getSetFourPieceSummary,
   getSetTwoPieceSummary,
+  getTermAgent,
   getTermDiscSet,
   getTermStat,
   getTermStatShort,
@@ -41,9 +43,15 @@ import {
 } from './i18n.js';
 
 let CONFIG = null;
+let DISCS_CONFIG = null;
+let REGISTRY = null;
+const AGENT_CONFIGS = {};
 
 const state = {
-  options: { ...DEFAULT_OPTIONS },
+  version: 2,
+  activeAgentId: '1601-sunbringer',
+  inventoryFilterMode: 'all',
+  agentStates: {},
   discs: [],
   activeSlotTab: 'all',
   expandedId: null,
@@ -59,7 +67,43 @@ const state = {
   selectedSlot: 1,
   diagTab: 'upgrade',
   attrMode: 'total',
+  get options() {
+    return getActiveOptions();
+  },
+  set options(val) {
+    const agState = getActiveAgentState();
+    if (agState) agState.options = val;
+  },
 };
+
+function getActiveAgentCfg() {
+  return AGENT_CONFIGS[state.activeAgentId] || Object.values(AGENT_CONFIGS)[0] || null;
+}
+
+function getActiveAgentState() {
+  if (!state.agentStates[state.activeAgentId]) {
+    const cfg = getActiveAgentCfg();
+    state.agentStates[state.activeAgentId] = createDefaultAgentState(cfg);
+  }
+  return state.agentStates[state.activeAgentId];
+}
+
+function getActiveOptions() {
+  return getActiveAgentState().options;
+}
+
+function getActiveEquippedIds() {
+  return getActiveAgentState().equippedIds;
+}
+
+function agentAvatarSrc(agentCfg) {
+  const id = agentCfg?.agent?.id;
+  return id ? `./assets/icons/agents/${id}.png` : '';
+}
+
+function normalizeSetOptionId(opt) {
+  return typeof opt === 'string' ? opt : opt?.setId || '';
+}
 
 let lastSearchRes = null;
 let lastSearchSig = null;
@@ -272,7 +316,7 @@ function renderTopConditions() {
   const selSet2 = document.getElementById('sel-set2');
 
   selWeapon.value = state.options.weaponId;
-  const weapon = CONFIG.weapons.find((w) => w.id === state.options.weaponId);
+  const weapon = (getActiveAgentCfg()?.weapons || []).find((w) => w.id === state.options.weaponId);
   if (weapon?.hasRefinement) {
     selRef.classList.remove('hidden');
     const currentRefinement = String(state.options.refinement || 1);
@@ -290,22 +334,16 @@ function renderTopConditions() {
   selSet4.value = state.options.set4Id;
   selSet2.value = state.options.set2Id;
 
-  const chkRobin = document.getElementById('chk-robin');
-  const chkRobinSig = document.getElementById('chk-robin-sig');
-  const chkRobinM1 = document.getElementById('chk-robin-m1');
-  const robinSubOpts = document.getElementById('robin-sub-opts');
-  if (chkRobin && chkRobinSig && chkRobinM1 && robinSubOpts) {
-    chkRobin.checked = Boolean(state.options.hasRobin);
-    chkRobinSig.checked = Boolean(state.options.robinSig);
-    chkRobinM1.checked = Boolean(state.options.robinM1);
-    robinSubOpts.classList.toggle('hidden', !chkRobin.checked);
-  }
-
-  const targetOutCr = computeTargetOutCritRate(state.options, CONFIG);
+  const targetOutCr = computeTargetOutCritRate(state.options, getActiveAgentCfg(), DISCS_CONFIG);
   const targetOutCrText = fmtPct(targetOutCr, 1);
   document.getElementById('target-cr-value').textContent = targetOutCrText;
   const tooltipVal = document.getElementById('target-cr-tooltip-val');
   if (tooltipVal) tooltipVal.textContent = targetOutCrText;
+  const targetCrLabelEl = document.getElementById('target-cr-tooltip-label');
+  if (targetCrLabelEl) {
+    const archKey = getActiveAgentCfg()?.archetype || 'sharp';
+    targetCrLabelEl.textContent = archKey === 'sharp' ? t('topbar.targetCr') : t('topbar.targetCrGeneric');
+  }
 
   const set4Name = getSetName(state.options.set4Id);
   const weaponName = getWeaponName(weapon);
@@ -331,21 +369,142 @@ function renderTopConditions() {
   }
 }
 
+function getAgentDisplayName(agentCfg) {
+  const termName = getTermAgent(agentCfg?.agent?.id);
+  if (termName) return termName;
+  return agentCfg?.agent?.name || agentCfg?.agent?.slug || '';
+}
+
+function getArchetypeLabel(archetype, agentCfg = null) {
+  if (archetype && hasUi(`archetypes.${archetype}`)) return t(`archetypes.${archetype}`);
+  return agentCfg?.agent?.specialty || archetype || '';
+}
+
+function renderAgentSwitcher() {
+  const nav = document.getElementById('agent-switcher');
+  if (!nav || !REGISTRY) return;
+  const entries = REGISTRY.agents || [];
+  nav.innerHTML = entries
+    .map((entry) => {
+      const cfg = AGENT_CONFIGS[entry.id];
+      const name = getAgentDisplayName(cfg);
+      const arch = getArchetypeLabel(entry.archetype || cfg?.agent?.archetype, cfg);
+      const isActive = state.activeAgentId === entry.id;
+      const avatarUrl = agentAvatarSrc(cfg);
+      const initial = name ? name.slice(0, 1) : '?';
+      return `<button type="button" class="agent-switch-btn${isActive ? ' is-active' : ''}" role="tab" aria-selected="${isActive ? 'true' : 'false'}" data-agent-id="${escapeHtml(entry.id)}">
+        <span class="agent-avatar-wrap">
+          <img class="agent-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.parentElement.classList.add('is-fallback')" />
+          <span class="agent-avatar-fallback" aria-hidden="true">${escapeHtml(initial)}</span>
+        </span>
+        <span class="agent-switch-meta">
+          <span class="agent-switch-name">${escapeHtml(name)}</span>
+          <span class="agent-switch-sub">${escapeHtml(arch)}</span>
+        </span>
+      </button>`;
+    })
+    .join('');
+
+  const pill = document.querySelector('.agent-pill');
+  const activeCfg = getActiveAgentCfg();
+  if (pill && activeCfg) {
+    const specialty = getArchetypeLabel(activeCfg.archetype || activeCfg.agent?.archetype, activeCfg);
+    const level = activeCfg.agent?.level ?? 60;
+    pill.textContent = isChineseUiLang()
+      ? `S 級${specialty} · Lv.${level}`
+      : `S · ${specialty} · Lv.${level}`;
+  }
+}
+
+function renderTeammateControls() {
+  const container = document.getElementById('teammate-controls');
+  const agentCfg = getActiveAgentCfg();
+  if (!container || !agentCfg) return;
+  const agentOptions = agentCfg.agentOptions || [];
+  const teammates = agentCfg.teammates || [];
+  const opts = getActiveOptions();
+  const agOptState = opts.agentOptions || {};
+  const tmState = opts.teammates || {};
+
+  if (agentOptions.length === 0 && teammates.length === 0) {
+    container.innerHTML = '';
+    return;
+  }
+
+  const agentOptsHtml = agentOptions.length > 0
+    ? `<div class="teammate-group">${agentOptions
+        .map((opt) => {
+          const optLabel = opt.labelKey && hasUi(opt.labelKey) ? t(opt.labelKey) : (opt.name || opt.id);
+          const checked = agOptState[opt.id] ? 'checked' : '';
+          return `<label class="inline-check"><input type="checkbox" data-agent-opt="${escapeHtml(opt.id)}" ${checked} /><span>${escapeHtml(optLabel)}</span></label>`;
+        })
+        .join('')}</div>`
+    : '';
+
+  const teammatesHtml = teammates
+    .map((tm) => {
+      const cur = tmState[tm.id] || { enabled: false, subOptions: {} };
+      const subState = cur.subOptions || {};
+      const tmLabel = tm.agentId
+        ? (getTermAgent(tm.agentId) || tm.name || tm.id)
+        : (tm.nameKey && hasUi(tm.nameKey) ? t(tm.nameKey) : tm.name || tm.id);
+      const subsHtml = (tm.subOptions || [])
+        .map((sub) => {
+          const base = sub.labelKey && hasUi(sub.labelKey) ? t(sub.labelKey) : (sub.name || sub.id);
+          const weaponName = sub.weaponId ? getTermWeapon(sub.weaponId) : '';
+          const subLabel =
+            sub.weaponId && weaponName && weaponName !== String(sub.weaponId)
+              ? `${base} · ${weaponName}`
+              : base;
+          const checked = subState[sub.id] ? 'checked' : '';
+          const disabled = cur.enabled ? '' : 'disabled';
+          return `<label class="inline-check"><input type="checkbox" data-tm-id="${escapeHtml(tm.id)}" data-tm-sub="${escapeHtml(sub.id)}" ${checked} ${disabled} /><span>${escapeHtml(subLabel)}</span></label>`;
+        })
+        .join('');
+      return `<div class="teammate-group">
+        <label class="inline-check"><input type="checkbox" data-tm-id="${escapeHtml(tm.id)}" data-tm-main="1" ${cur.enabled ? 'checked' : ''} /><span>${escapeHtml(tmLabel)}</span></label>
+        ${subsHtml}
+      </div>`;
+    })
+    .join('');
+
+  container.innerHTML = `${agentOptsHtml}${teammatesHtml}`;
+}
+
+function switchActiveAgent(agentId) {
+  if (!AGENT_CONFIGS[agentId] || state.activeAgentId === agentId) return;
+  state.activeAgentId = agentId;
+  lastSearchSig = null;
+  lastSearchRes = null;
+  lastSwapSig = null;
+  lastSwapCache = null;
+  saveStateWithAlert();
+  renderAgentSwitcher();
+  populateConditionSelects();
+  renderTeammateControls();
+  renderAll();
+}
+
 function populateConditionSelects() {
+  const agentCfg = getActiveAgentCfg();
+  if (!agentCfg || !DISCS_CONFIG) return;
+
   const selWeapon = document.getElementById('sel-weapon');
-  selWeapon.innerHTML = CONFIG.weapons
+  selWeapon.innerHTML = (agentCfg.weapons || [])
     .map((w) => `<option value="${escapeHtml(w.id)}">${escapeHtml(getWeaponName(w))}</option>`)
     .join('');
 
   const selSet4 = document.getElementById('sel-set4');
-  selSet4.innerHTML = CONFIG.fourPieceOptions
+  const fourPieceIds = (agentCfg.fourPieceOptions || []).map(normalizeSetOptionId).filter(Boolean);
+  selSet4.innerHTML = fourPieceIds
     .map((id) => `<option value="${escapeHtml(id)}">${escapeHtml(getSetName(id))}</option>`)
     .join('');
 
   const selSet2 = document.getElementById('sel-set2');
-  const twoPieceIds = Array.isArray(CONFIG.twoPieceOptions) ? CONFIG.twoPieceOptions : ['31000'];
+  const rawTwo = Array.isArray(agentCfg.twoPieceOptions) ? agentCfg.twoPieceOptions : ['31000'];
+  const twoPieceIds = rawTwo.map(normalizeSetOptionId).filter(Boolean);
   const twoPieceSets = twoPieceIds
-    .map((id) => CONFIG.discSets.find((s) => s.id === id))
+    .map((id) => (DISCS_CONFIG.discSets || []).find((s) => s.id === id))
     .filter(Boolean);
   selSet2.innerHTML =
     `<option value="auto">${escapeHtml(t('topbar.autoSet2'))}</option>` +
@@ -387,10 +546,12 @@ function renderSlotTabs() {
 
   const invTitle = document.getElementById('inventory-title');
   if (invTitle) invTitle.textContent = t('drawer.inventoryTitle', { count: state.discs.length });
-  const equippedSlots = new Set(
-    state.discs.filter((d) => d.equipped && d.validation?.status !== 'pending_review').map((d) => d.slot)
-  );
-  document.getElementById('equipped-summary').textContent = t('common.equippedSummary', { count: equippedSlots.size });
+  const eqIds = getActiveEquippedIds();
+  const equippedCount = [1, 2, 3, 4, 5, 6].filter((s) => {
+    const id = eqIds[String(s)];
+    return id && state.discs.some((d) => d.id === id && d.slot === s && d.validation?.status !== 'pending_review');
+  }).length;
+  document.getElementById('equipped-summary').textContent = t('common.equippedSummary', { count: equippedCount });
 }
 
 function buildMainStatOptionsHtml(slot, selectedType) {
@@ -481,24 +642,42 @@ function buildSetOptionsHtml(selectedSetId) {
   );
 }
 
-const EFFECTIVE_SUBSTATS = ['crit_rate', 'crit_dmg', 'def_pct', 'def_flat', 'pen_flat'];
-const EFFECTIVE_SUBSTAT_SET = new Set(EFFECTIVE_SUBSTATS);
-const OTHER_SUBSTATS = ['atk_pct', 'atk_flat', 'hp_pct', 'hp_flat', 'anomaly_prof'];
 const MAIN_STAT_PRIORITY = {
-  4: ['crit_rate', 'def_pct', 'crit_dmg', 'atk_pct', 'hp_pct', 'anomaly_prof'],
-  5: ['fire_dmg', 'def_pct', 'pen_ratio', 'atk_pct', 'hp_pct', 'other_elem_dmg'],
+  4: ['crit_rate', 'crit_dmg', 'def_pct', 'atk_pct', 'hp_pct', 'anomaly_prof'],
+  5: ['fire_dmg', 'phys_dmg', 'ether_dmg', 'pen_ratio', 'def_pct', 'atk_pct', 'hp_pct', 'other_elem_dmg'],
   6: ['def_pct', 'atk_pct', 'hp_pct', 'impact', 'anomaly_mastery', 'energy_regen'],
 };
 
+function getEffectiveSubstatsForActiveAgent() {
+  const cfg = getActiveAgentCfg();
+  if (Array.isArray(cfg?.substatPriority) && cfg.substatPriority.length > 0) {
+    return cfg.substatPriority;
+  }
+  const archKey = cfg?.archetype || 'sharp';
+  if (archKey === 'direct') return ['crit_rate', 'crit_dmg', 'atk_pct', 'atk_flat', 'pen_flat'];
+  if (archKey === 'sheer') return ['crit_rate', 'crit_dmg', 'hp_pct', 'atk_pct', 'hp_flat'];
+  return ['crit_rate', 'crit_dmg', 'def_pct', 'def_flat', 'pen_flat'];
+}
+
+function getOtherSubstatsForActiveAgent() {
+  const effSet = new Set(getEffectiveSubstatsForActiveAgent());
+  return Object.keys(CONFIG?.substatRolls?.S || {}).filter((k) => !effSet.has(k));
+}
+
 function getQuickSetIds() {
-  const ordered = [...(CONFIG.fourPieceOptions || []), ...(CONFIG.twoPieceOptions || [])];
+  const cfg = getActiveAgentCfg();
+  const ordered = [
+    ...(cfg?.fourPieceOptions || []).map(normalizeSetOptionId),
+    ...(cfg?.twoPieceOptions || []).map(normalizeSetOptionId),
+  ].filter(Boolean);
   return [...new Set(ordered)].filter((id) => CONFIG.discSets.some((s) => s.id === id));
 }
 
 function getOrderedMainStats(slot) {
   const allowed = CONFIG.slotMainStats[String(slot)]?.allowed || [];
-  const prio = MAIN_STAT_PRIORITY[slot];
-  if (!prio) return [...allowed];
+  const rec = getActiveAgentCfg()?.recommendedMainStats?.[String(slot)] || [];
+  const prio = [...rec, ...(MAIN_STAT_PRIORITY[slot] || [])];
+  if (prio.length === 0) return [...allowed];
   return [...allowed].sort((a, b) => {
     const ia = prio.indexOf(a);
     const ib = prio.indexOf(b);
@@ -533,8 +712,10 @@ function computeSubstatStepValue(type, rolls) {
 function createDefaultManualDraft(overrides = {}) {
   const slot = overrides.slot ?? (state.activeSlotTab === 'all' ? 1 : Number(state.activeSlotTab));
   const defMain = getDefaultMainForSlot(slot);
+  const cfg = getActiveAgentCfg();
+  const defaultFour = normalizeSetOptionId(cfg?.fourPieceOptions?.[0]);
   return {
-    setId: overrides.setId ?? (state.options.set4Id || CONFIG.fourPieceOptions?.[0] || '34300'),
+    setId: overrides.setId ?? (state.options.set4Id || defaultFour || '34300'),
     slot,
     level: 15,
     mainType: defMain.type,
@@ -708,6 +889,9 @@ function buildDiscRawFromDraft(draft, origDisc = null) {
 
 function renderDiscKioskHtml(draft, { mode, disc = null, issues = {}, previewUrl = null, feedback = '' } = {}) {
   const quickSets = getQuickSetIds();
+  const effectiveSubstats = getEffectiveSubstatsForActiveAgent();
+  const effectiveSubstatSet = new Set(effectiveSubstats);
+  const otherSubstats = getOtherSubstatsForActiveAgent();
   const isFixedSlot = draft.slot >= 1 && draft.slot <= 3;
   const orderedMains = getOrderedMainStats(draft.slot);
   const pickedTypes = new Set(draft.substats.map((s) => s.type));
@@ -771,7 +955,7 @@ function renderDiscKioskHtml(draft, { mode, disc = null, issues = {}, previewUrl
       ? `<div class="kiosk-picked-empty">${escapeHtml(t('drawer.subPickedEmpty'))}</div>`
       : draft.substats
           .map((sub, idx) => {
-            const isEff = EFFECTIVE_SUBSTAT_SET.has(sub.type);
+            const isEff = effectiveSubstatSet.has(sub.type);
             const bounds = getSubstatInputBounds(sub.type);
             const hasErr = subIssueSet.has(idx);
             return `<div class="kiosk-picked-row ${isEff ? 'is-effective' : ''} ${hasErr ? 'field-error' : ''}">
@@ -877,11 +1061,11 @@ function renderDiscKioskHtml(draft, { mode, disc = null, issues = {}, previewUrl
           )}</span>
         </div>
         <div class="kiosk-chips">
-          ${EFFECTIVE_SUBSTATS.map((st) => renderSubMenuChip(st, true)).join('')}
+          ${effectiveSubstats.map((st) => renderSubMenuChip(st, true)).join('')}
         </div>
         <div class="kiosk-sub-group-label">${escapeHtml(t('drawer.subGroupOther'))}</div>
         <div class="kiosk-chips">
-          ${OTHER_SUBSTATS.map((st) => renderSubMenuChip(st, false)).join('')}
+          ${otherSubstats.map((st) => renderSubMenuChip(st, false)).join('')}
         </div>
         <div class="kiosk-picked-list">
           ${pickedRowsHtml}
@@ -904,6 +1088,24 @@ function renderDiscEditorHtml(disc) {
       ${renderDiscKioskHtml(draft, { mode: 'edit', disc, issues, previewUrl })}
     </div>
   `;
+}
+
+function isDiscEquippedByAgent(disc, agentId = state.activeAgentId) {
+  if (!disc?.id || !disc?.slot) return false;
+  return state.agentStates?.[agentId]?.equippedIds?.[String(disc.slot)] === disc.id;
+}
+
+function getEquippedElsewhereAgents(disc) {
+  if (!disc?.id || !disc?.slot) return [];
+  const names = [];
+  for (const [agId, agState] of Object.entries(state.agentStates || {})) {
+    if (agId === state.activeAgentId) continue;
+    if (agState?.equippedIds?.[String(disc.slot)] === disc.id) {
+      const cfg = AGENT_CONFIGS[agId];
+      names.push(getAgentDisplayName(cfg) || agId);
+    }
+  }
+  return names;
 }
 
 function renderDiscList() {
@@ -934,7 +1136,13 @@ function renderDiscList() {
           : v.status === 'warning'
             ? `<span class="badge badge-warn">${escapeHtml(t('drawer.warningBadge'))}</span>`
             : `<span class="badge badge-ok">${escapeHtml(t('drawer.okBadge'))}</span>`;
-      const eqBadge = disc.equipped ? `<span class="badge badge-accent">${escapeHtml(t('drawer.equippedBadge'))}</span>` : '';
+      const isEq = isDiscEquippedByAgent(disc);
+      const eqBadge = isEq ? `<span class="badge badge-accent">${escapeHtml(t('drawer.equippedBadge'))}</span>` : '';
+      const otherAgents = getEquippedElsewhereAgents(disc);
+      const elsewhereBadge =
+        otherAgents.length > 0
+          ? `<span class="equipped-elsewhere-badge">${escapeHtml(t('inventory.equippedBy', { agent: listJoin(otherAgents) }))}</span>`
+          : '';
       const slotLabel = disc.slot ? t('common.slotShort', { n: disc.slot }) : t('common.slotShort', { n: '?' });
       const lvlLabel = Number.isInteger(disc.level) ? `+${disc.level}` : '+?';
       const mainStr = disc.mainStat?.type
@@ -945,19 +1153,20 @@ function renderDiscList() {
         .join(' / ');
 
       return `
-        <div class="disc-item status-${escapeHtml(v.status)} ${disc.equipped ? 'is-equipped' : ''}">
+        <div class="disc-item status-${escapeHtml(v.status)} ${isEq ? 'is-equipped' : ''}">
           <div class="disc-header" data-toggle-disc="${escapeHtml(disc.id)}">
             <div class="disc-title">
               <span class="badge badge-slot">${escapeHtml(slotLabel)}</span>
               <span>${escapeHtml(getSetName(disc.setId) || disc.setName || t('common.unidentifiedSet'))} ${escapeHtml(lvlLabel)}</span>
               ${statusBadge}
               ${eqBadge}
+              ${elsewhereBadge}
             </div>
             <div class="inline-row">
               <button type="button" class="btn btn-sm" data-rescan-disc="${escapeHtml(disc.id)}" title="${escapeHtml(sessionFiles.has(disc.id) ? t('drawer.rescanWithOriginal') : t('drawer.rescanPickFile'))}">${escapeHtml(t('common.rescan'))}</button>
               ${
                 v.status !== 'pending_review'
-                  ? `<button type="button" class="btn btn-sm" data-toggle-equipped="${escapeHtml(disc.id)}">${escapeHtml(disc.equipped ? t('common.unequip') : t('common.equip'))}</button>`
+                  ? `<button type="button" class="btn btn-sm" data-toggle-equipped="${escapeHtml(disc.id)}">${escapeHtml(isEq ? t('common.unequip') : t('common.equip'))}</button>`
                   : ''
               }
               <button type="button" class="btn btn-sm btn-danger" data-delete-disc="${escapeHtml(disc.id)}">${escapeHtml(t('common.delete'))}</button>
@@ -1015,7 +1224,7 @@ function renderManualForm() {
 }
 
 /** Stable fingerprint of everything the exhaustive search and swap reverse-lookup depend on. */
-function buildComputeSignature(discs, options) {
+function buildComputeSignature(discs, options, activeAgentId = state.activeAgentId, equippedIds = getActiveEquippedIds()) {
   const discPart = (discs || [])
     .map((d) =>
       [
@@ -1023,7 +1232,6 @@ function buildComputeSignature(discs, options) {
         d?.slot ?? '',
         d?.setId ?? '',
         d?.level ?? '',
-        d?.equipped ? 1 : 0,
         d?.mainStat?.type ?? '',
         d?.mainStat?.value ?? '',
         (d?.substats || []).map((s) => `${s?.type ?? ''}:${s?.value ?? ''}`).join(','),
@@ -1031,17 +1239,18 @@ function buildComputeSignature(discs, options) {
       ].join('|')
     )
     .join(';');
-  return `${JSON.stringify(options)}::${discPart}`;
+  return `${activeAgentId}::${JSON.stringify(equippedIds || {})}::${JSON.stringify(options)}::${discPart}`;
 }
 
 function computeAndCacheSearch() {
-  const sig = buildComputeSignature(state.discs, state.options);
+  const equippedIds = getActiveEquippedIds();
+  const sig = buildComputeSignature(state.discs, state.options, state.activeAgentId, equippedIds);
   if (sig === lastSearchSig && lastSearchRes) {
     renderEligibleLine();
     return lastSearchRes;
   }
   lastSearchSig = sig;
-  lastSearchRes = findTopBuilds(state.discs, state.options, CONFIG, 3);
+  lastSearchRes = findTopBuilds(state.discs, state.options, getActiveAgentCfg(), DISCS_CONFIG, 3, equippedIds);
   renderEligibleLine();
   return lastSearchRes;
 }
@@ -1070,8 +1279,9 @@ function critStatusHtml(ev) {
   if (ev.isFullCrit) {
     return `<span class="badge badge-ok">${escapeHtml(t('stage.critOk'))}</span>`;
   }
-  const critCap = CONFIG?.agent?.inCritRateCap ?? 2.0;
-  return `<span class="badge badge-danger">${escapeHtml(t('stage.critShort', { value: fmtPct(Math.max(0, critCap - ev.inCritRateRaw), 1) }))}</span>`;
+  const critCap = getActiveAgentCfg()?.agent?.inCritRateCap ?? 1.0;
+  const inCrRaw = ev.inCritRateRaw ?? ev.rawInCritRate ?? 0;
+  return `<span class="badge badge-danger">${escapeHtml(t('stage.critShort', { value: fmtPct(Math.max(0, critCap - inCrRaw), 1) }))}</span>`;
 }
 
 function renderBuildTabs() {
@@ -1122,8 +1332,56 @@ function renderBuildTabs() {
 
 function renderEffWell(ev) {
   const well = document.getElementById('eff-substat-well');
-  const eff = computeEffectiveSubstats(ev, CONFIG);
+  const agentCfg = getActiveAgentCfg();
+  const archKey = agentCfg?.archetype || ev.archetype || 'sharp';
+  const eff = computeEffectiveSubstats(ev, agentCfg, DISCS_CONFIG);
   const noWaste = !eff || eff.wastedCdRolls + eff.wastedCrRolls < 1e-9;
+
+  if (archKey !== 'sharp') {
+    let wasteNote = t('stage.wasteZero');
+    if (eff && !noWaste) {
+      wasteNote = `${t('stage.critOverflow', { value: fmtPct(ev.critOverflow || 0, 1) })} (-${eff.wastedCrRolls.toFixed(1)} ${statShortLabel('crit_rate')})`;
+    }
+    const actual = eff ? eff.actualEffectiveRolls.toFixed(1) : '0.0';
+    const formula = eff ? eff.formulaEquivalentRolls.toFixed(1) : '0.0';
+    const chips = (eff?.statChips || []).map((c) => {
+      const label = statShortLabel(c.statType);
+      const diff = Math.abs((c.rawRolls || 0) - (c.effRolls || 0)) > 1e-6;
+      return diff
+        ? `${label} ${c.effRolls.toFixed(1)}/${c.rawRolls.toFixed(1)}`
+        : `${label} ${c.rawRolls.toFixed(1)}`;
+    });
+
+    const penText =
+      archKey === 'direct' && eff?.penBonus?.flatPen > 0
+        ? t('stage.penText', { rolls: Number(eff.penBonus.rolls.toFixed(1)), flat: eff.penBonus.flatPen })
+        : '';
+    const formulaWeightNote =
+      archKey === 'sheer'
+        ? `${statShortLabel('crit_rate')} 1.0 / ${statShortLabel('crit_dmg')} 1.0 / ${statShortLabel('hp_pct')} 0.8 / ${statShortLabel('atk_pct')} 0.35`
+        : `${statShortLabel('crit_rate')} 1.0 / ${statShortLabel('crit_dmg')} 1.0 / ${statShortLabel('atk_pct')} 0.75 / ${statShortLabel('atk_flat')} 0.2`;
+
+    well.innerHTML = `
+      <div class="eff-metrics">
+        <div>
+          <div class="eff-metric-label">${escapeHtml(t('stage.effActualLabel'))}</div>
+          <div class="eff-metric-value">${escapeHtml(t('stage.effCount', { n: actual }))}</div>
+          <div class="eff-metric-note ${noWaste ? '' : 'coral'}">${escapeHtml(wasteNote)}</div>
+        </div>
+        <div>
+          <div class="eff-metric-label">${escapeHtml(t('stage.effFormulaLabel'))}</div>
+          <div class="eff-metric-value secondary">${escapeHtml(t('stage.effCount', { n: formula }))}</div>
+          <div class="eff-metric-note">${escapeHtml(formulaWeightNote)}</div>
+        </div>
+      </div>
+      <div class="eff-foot">
+        ${penText ? `<span>${escapeHtml(penText)}</span>` : '<span></span>'}
+        <span class="eff-chips">${chips.map((c) => `<span class="eff-chip">${escapeHtml(c)}</span>`).join('')}</span>
+      </div>
+    `;
+    return;
+  }
+
   let wasteNote = t('stage.wasteZero');
   if (eff && !noWaste) {
     wasteNote = t('stage.wasteBase', { raw: eff.rawActualRolls.toFixed(1), cd: eff.wastedCdRolls.toFixed(1) });
@@ -1195,6 +1453,83 @@ function renderSetEffects(ev) {
 
 function renderStatGrid(ev) {
   const grid = document.getElementById('stat-grid');
+  const agentCfg = getActiveAgentCfg();
+  const archKey = agentCfg?.archetype || ev.archetype || 'sharp';
+
+  if (archKey !== 'sharp') {
+    const overflow = ev.critOverflow > 1e-6;
+    const metrics = getDisplayMetrics(ev, agentCfg);
+    const ag = agentCfg?.agent || {};
+    let cells = [];
+    if (state.attrMode === 'bonus') {
+      const elemKey = ag.elementKey || (archKey === 'sheer' ? 'ether' : 'phys');
+      const elemStatType = `${elemKey}_dmg`;
+      const elemFromDiscs = (ev.discs || []).reduce(
+        (sum, d) => sum + (d.mainStat?.type === elemStatType ? Number(d.mainStat.value || 0) / 100 : 0),
+        0
+      );
+      if (archKey === 'direct') {
+        cells = [
+          { k: t('metrics.outAtk'), v: `+${fmtNum(Math.max(0, ev.outAtk - (ag.baseAtk || 0)), 0)}`, cls: 'is-gold' },
+          { k: t('metrics.outCritRate'), v: `+${fmtPct(Math.max(0, ev.outCritRate - (ag.baseOutCritRate || 0)), 1)}`, cls: overflow ? 'is-coral' : '' },
+          { k: t('metrics.effectiveInCritRate'), v: `${fmtPct(ev.rawInCritRate ?? ev.inCritRateRaw ?? 0, 1)} <small>(${escapeHtml(t('stage.effective', { value: fmtPct(ev.effectiveInCritRate ?? ev.inCritRateCapped ?? 0, 1) }))})</small>`, cls: '' },
+          { k: t('stage.statBonusCritDmg'), v: `+${fmtPct(Math.max(0, ev.outCritDmg - (ag.baseOutCritDmg || 0)), 1)}`, cls: '' },
+          { k: statLabel(elemStatType), v: `+${fmtPct(elemFromDiscs, 1)}`, cls: '' },
+          { k: t('stage.statBonusPen'), v: ev.penRatio > 0 ? `+${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `+${fmtNum(ev.flatPen, 0)}`, cls: '' },
+        ];
+      } else {
+        cells = [
+          { k: t('metrics.outHp'), v: `+${fmtNum(Math.max(0, ev.outHp - (ag.baseHp || 0)), 0)}`, cls: 'is-gold' },
+          { k: t('metrics.sheerForce'), v: fmtNum(ev.sheerForce, 0), cls: 'is-gold' },
+          { k: t('metrics.outCritRate'), v: `+${fmtPct(Math.max(0, ev.outCritRate - (ag.baseOutCritRate || 0)), 1)}`, cls: overflow ? 'is-coral' : '' },
+          { k: t('metrics.effectiveInCritRate'), v: `${fmtPct(ev.rawInCritRate ?? ev.inCritRateRaw ?? 0, 1)} <small>(${escapeHtml(t('stage.effective', { value: fmtPct(ev.effectiveInCritRate ?? ev.inCritRateCapped ?? 0, 1) }))})</small>`, cls: '' },
+          { k: t('stage.statBonusCritDmg'), v: `+${fmtPct(Math.max(0, ev.outCritDmg - (ag.baseOutCritDmg || 0)), 1)}`, cls: '' },
+          { k: statLabel(elemStatType), v: `+${fmtPct(elemFromDiscs, 1)}`, cls: '' },
+        ];
+      }
+    } else {
+      cells = (metrics.cards || []).map((item, idx) => ({
+        k: hasUi(`metrics.${item.key}`) ? t(`metrics.${item.key}`) : item.key,
+        v: item.unit === '%' ? `${item.value}%` : fmtNum(item.value, 0),
+        cls: idx === 0 ? 'is-gold' : (item.key === 'effectiveInCritRate' && overflow ? 'is-coral' : ''),
+      }));
+      const elemKey = ag.elementKey || (archKey === 'sheer' ? 'ether' : 'phys');
+      const elemStatType = `${elemKey}_dmg`;
+      const elemFromDiscs = (ev.discs || []).reduce(
+        (sum, d) => sum + (d.mainStat?.type === elemStatType ? Number(d.mainStat.value || 0) / 100 : 0),
+        0
+      );
+      if (archKey === 'sheer') {
+        cells.push({ k: t('metrics.outCritDmg'), v: fmtPct(ev.outCritDmg, 1), cls: '' });
+        cells.push({ k: statLabel(elemStatType), v: fmtPct(elemFromDiscs, 1), cls: '' });
+      } else {
+        cells.push({ k: statLabel(elemStatType), v: fmtPct(elemFromDiscs, 1), cls: '' });
+        cells.push({
+          k: t('stage.statPen'),
+          v: ev.penRatio > 0 ? `${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `${fmtNum(ev.flatPen, 0)}`,
+          cls: '',
+        });
+      }
+    }
+
+    grid.innerHTML = cells
+      .map((c) => `<div class="stat-cell"><span class="k">${escapeHtml(c.k)}</span><span class="v ${c.cls}">${c.v}</span></div>`)
+      .join('');
+
+    for (const btn of document.querySelectorAll('#attr-mode-toggle [data-attr-mode]')) {
+      const active = btn.dataset.attrMode === state.attrMode;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-selected', String(active));
+    }
+
+    const multParts = (metrics.multipliers || []).map((item) => {
+      const label = hasUi(`metrics.${item.key}`) ? t(`metrics.${item.key}`) : item.key;
+      return `${label} ${item.value}`;
+    });
+    document.getElementById('mult-line').textContent = multParts.join(' × ');
+    return;
+  }
+
   const fireFromDiscs = (ev.discs || []).reduce(
     (sum, d) => sum + (d.mainStat?.type === 'fire_dmg' ? Number(d.mainStat.value || 0) / 100 : 0),
     0
@@ -1205,10 +1540,11 @@ function renderStatGrid(ev) {
   }, 0);
   const outFireDmg = fireFromDiscs + fireFromSets;
   const overflow = ev.critOverflow > 1e-6;
-  const baseSelfDef = CONFIG?.agent?.baseDef || 0;
-  const baseSelfCritDmg = CONFIG?.agent?.baseOutCritDmg || 0;
+  const activeAg = agentCfg?.agent || {};
+  const baseSelfDef = activeAg.baseDef || 0;
+  const baseSelfCritDmg = activeAg.baseOutCritDmg || 0;
   const baseSelfEffCr =
-    (CONFIG?.agent?.baseOutCritRate || 0) + baseSelfCritDmg * (CONFIG?.agent?.passiveCritDmgToCritRate || 0);
+    (activeAg.baseOutCritRate || 0) + baseSelfCritDmg * (activeAg.passiveCritDmgToCritRate || 0);
 
   const inCritCell = {
     k: t('stage.statInCrit'),
@@ -1282,7 +1618,7 @@ function renderStatGrid(ev) {
 function renderWheel(ev) {
   const wheel = document.getElementById('disc-wheel');
   const bySlot = new Map((ev.discs || []).map((d) => [d.slot, d]));
-  const weapon = CONFIG.weapons.find((w) => w.id === ev.weaponId);
+  const weapon = (getActiveAgentCfg()?.weapons || []).find((w) => w.id === ev.weaponId);
   const hubText = weapon?.hasRefinement ? t('stage.hubRefine', { n: ev.refinement || 1 }) : t('stage.hubLevel');
 
   const nodes = [1, 2, 3, 4, 5, 6]
@@ -1330,7 +1666,9 @@ function renderWheel(ev) {
 function renderDiscDetails(ev) {
   const grid = document.getElementById('disc-detail-grid');
   const bySlot = new Map((ev.discs || []).map((d) => [d.slot, d]));
-  const highlightMains = new Set(['fire_dmg', 'crit_rate', 'def_pct', 'pen_ratio']);
+  const agentCfg = getActiveAgentCfg();
+  const recMains = agentCfg?.recommendedMainStats || {};
+  const highlightMains = new Set(Object.values(recMains).flat().filter(Boolean));
 
   grid.innerHTML = [1, 2, 3, 4, 5, 6]
     .map((slot) => {
@@ -1339,7 +1677,7 @@ function renderDiscDetails(ev) {
       if (!d) {
         return `<div class="detail-card${selected}" data-slot="${slot}"><div class="detail-title">${escapeHtml(t('common.slot', { n: slot }))}</div><div class="muted">${escapeHtml(t('stage.noDiscCard'))}</div></div>`;
       }
-      const meta = computeDiscSubstatMeta(d, ev.baseDef, CONFIG);
+      const meta = computeDiscSubstatMeta(d, ev, agentCfg, DISCS_CONFIG);
       const rows = [...meta.substats].slice(0, 4);
       while (rows.length < 4) rows.push(null);
       const mainIsCore = highlightMains.has(d.mainStat?.type);
@@ -1448,6 +1786,17 @@ function renderStage() {
 
 function formatTargetRollsText(target) {
   if (!target) return '';
+  if (target.rollsByStat && typeof target.rollsByStat === 'object') {
+    const parts = [];
+    for (const [statType, count] of Object.entries(target.rollsByStat)) {
+      if (!count || count <= 0) continue;
+      if (statType === 'crit_rate') parts.push(t('upgrade.targetCr', { n: count }));
+      else if (statType === 'def_pct') parts.push(t('upgrade.targetDef', { n: count }));
+      else if (statType === 'crit_dmg') parts.push(t('upgrade.targetCd', { n: count }));
+      else parts.push(`${statShortLabel(statType)} ${count}`);
+    }
+    return parts.length > 0 ? listJoin(parts) : t('upgrade.zeroSubs');
+  }
   const parts = [];
   if (target.crRolls > 0) parts.push(t('upgrade.targetCr', { n: target.crRolls }));
   if (target.defPctRolls > 0) parts.push(t('upgrade.targetDef', { n: target.defPctRolls }));
@@ -1469,7 +1818,7 @@ function renderUpgradeSection(searchRes) {
     return;
   }
 
-  const diag = analyzeUpgradePriorities(targetEval, state.options, CONFIG);
+  const diag = analyzeUpgradePriorities(targetEval, state.options, getActiveAgentCfg(), DISCS_CONFIG);
   if (!diag.ok) {
     section.classList.add('hidden');
     container.innerHTML = '';
@@ -1622,11 +1971,15 @@ function renderSwapSection(searchRes) {
   const topBuilds = searchRes?.topBuilds || [];
   const equippedEval = searchRes?.equippedEval || null;
 
+  const agentCfg = getActiveAgentCfg();
+  const defaultSet4Id = normalizeSetOptionId(agentCfg?.fourPieceOptions?.[0]);
+  const recSet2Id = agentCfg?.recommendedTwoPieceId || normalizeSetOptionId(agentCfg?.twoPieceOptions?.[0]);
   const top1Set2 = topBuilds[0]?.secondarySet2Id;
   const shouldShowSwap =
-    state.options.set4Id === '34200' ||
-    (state.options.set2Id !== '31000' &&
-      (state.options.set2Id !== 'auto' || (top1Set2 && top1Set2 !== '31000')));
+    (defaultSet4Id && state.options.set4Id !== defaultSet4Id) ||
+    (recSet2Id &&
+      state.options.set2Id !== recSet2Id &&
+      (state.options.set2Id !== 'auto' || (top1Set2 && top1Set2 !== recSet2Id)));
 
   if (!shouldShowSwap) {
     state.diagTab = 'upgrade';
@@ -1639,9 +1992,8 @@ function renderSwapSection(searchRes) {
   if (swapTabBtn) swapTabBtn.classList.remove('hidden');
   swapSection.classList.remove('hidden');
 
-  // Baseline damage: prefer "currently equipped", otherwise a star-monument build from inventory.
-  // Cache the expensive reverse-lookup across renders when inventory/options/language are unchanged.
-  const swapSig = `${buildComputeSignature(state.discs, state.options)}|${shouldShowSwap}|${getLang()}`;
+  const equippedIds = getActiveEquippedIds();
+  const swapSig = `${buildComputeSignature(state.discs, state.options, state.activeAgentId, equippedIds)}|${shouldShowSwap}|${getLang()}`;
   let baselineEval;
   let baselineLabel;
   let swapRes;
@@ -1653,9 +2005,15 @@ function renderSwapSection(searchRes) {
     if (!baselineEval) {
       const refRes = findTopBuilds(
         state.discs,
-        { ...state.options, set4Id: '34300', set2Id: '31000' },
-        CONFIG,
-        1
+        {
+          ...state.options,
+          set4Id: defaultSet4Id || '34300',
+          set2Id: recSet2Id || '31000',
+        },
+        agentCfg,
+        DISCS_CONFIG,
+        1,
+        equippedIds
       );
       if (refRes.ok) {
         baselineEval = refRes.topBuilds[0];
@@ -1669,7 +2027,7 @@ function renderSwapSection(searchRes) {
       swapContainer.innerHTML = `<p class="muted">${escapeHtml(t('swap.noBaselineHint'))}</p>`;
       return;
     }
-    swapRes = computeSwapSubstatTargets(state.discs, state.options, baselineEval, CONFIG);
+    swapRes = computeSwapSubstatTargets(state.discs, state.options, baselineEval, agentCfg, DISCS_CONFIG);
     lastSwapSig = swapSig;
     lastSwapCache = { baselineEval, baselineLabel, swapRes };
   }
@@ -1680,25 +2038,40 @@ function renderSwapSection(searchRes) {
   });
 
   const eq = swapRes.equivalents || {};
-  const equivalentsHtml = `
-    <div class="muted" style="margin-top:8px;">
-      <strong>${escapeHtml(t('swap.equivalents'))}</strong>
-      <code>${escapeHtml(t('swap.equivCr', { n: eq.critDmgRollsPerCritRateRoll ?? 1.43 }))}</code>
-      ${eq.flatPenRollsPerDefPctRoll ? `<code>${escapeHtml(t('swap.equivPen', { n: eq.flatPenRollsPerDefPctRoll }))}</code>` : ''}
-      ${eq.defFlatRollsPerDefPctRoll ? `<code>${escapeHtml(t('swap.equivDef', { n: eq.defFlatRollsPerDefPctRoll }))}</code>` : ''}
-    </div>
-  `;
+  const equivParts = [];
+  if (eq.critDmgRollsPerCritRateRoll) {
+    equivParts.push(`<code>${escapeHtml(t('swap.equivCr', { n: eq.critDmgRollsPerCritRateRoll }))}</code>`);
+  }
+  if (eq.flatPenRollsPerDefPctRoll) {
+    equivParts.push(`<code>${escapeHtml(t('swap.equivPen', { n: eq.flatPenRollsPerDefPctRoll }))}</code>`);
+  }
+  if (eq.defFlatRollsPerDefPctRoll) {
+    equivParts.push(`<code>${escapeHtml(t('swap.equivDef', { n: eq.defFlatRollsPerDefPctRoll }))}</code>`);
+  }
+  const equivalentsHtml = equivParts.length > 0
+    ? `<div class="muted" style="margin-top:8px;"><strong>${escapeHtml(t('swap.equivalents'))}</strong> ${equivParts.join(' ')}</div>`
+    : '';
 
   const formatRollSummaryHtml = (plan) => {
     const parts = [];
-    if (plan.crRolls > 0) {
-      parts.push(`<strong>${escapeHtml(t('swap.rollCr', { n: plan.crRolls, pct: (plan.crRolls * 2.4).toFixed(1) }))}</strong>`);
-    }
-    if (plan.defPctRolls > 0) {
-      parts.push(`<strong>${escapeHtml(t('swap.rollDef', { n: plan.defPctRolls, pct: (plan.defPctRolls * 4.8).toFixed(1) }))}</strong>`);
-    }
-    if (plan.cdRolls > 0) {
-      parts.push(`<strong>${escapeHtml(t('swap.rollCd', { n: plan.cdRolls, pct: (plan.cdRolls * 4.8).toFixed(1) }))}</strong>`);
+    const rollsMap = plan.rollsByStat || {
+      crit_rate: plan.crRolls || 0,
+      def_pct: plan.defPctRolls || 0,
+      crit_dmg: plan.cdRolls || 0,
+    };
+    for (const [statType, count] of Object.entries(rollsMap)) {
+      if (!count || count <= 0) continue;
+      const step = CONFIG?.substatRolls?.S?.[statType] || 0;
+      const pct = (count * step).toFixed(1);
+      if (statType === 'crit_rate') {
+        parts.push(`<strong>${escapeHtml(t('swap.rollCr', { n: count, pct }))}</strong>`);
+      } else if (statType === 'def_pct') {
+        parts.push(`<strong>${escapeHtml(t('swap.rollDef', { n: count, pct }))}</strong>`);
+      } else if (statType === 'crit_dmg') {
+        parts.push(`<strong>${escapeHtml(t('swap.rollCd', { n: count, pct }))}</strong>`);
+      } else {
+        parts.push(`<strong>${escapeHtml(`${statLabel(statType)} ${t('common.rolls', { n: count })} (+${pct}%)`)}</strong>`);
+      }
     }
     if (parts.length === 0) {
       return escapeHtml(t('swap.noExtra')).replace(/0/, '<strong>0</strong>');
@@ -1754,9 +2127,32 @@ function renderSwapSection(searchRes) {
       })
     );
 
+  const archKey = agentCfg?.archetype || 'sharp';
+  const primaryLabel =
+    archKey === 'sheer' ? t('metrics.sheerForce') : t('metrics.inAtk');
+  const formatVerifyText = (verified, gapStr) => {
+    const verifyPrimary = verified.outDef ?? verified.inAtk ?? verified.sheerForce ?? 0;
+    const verifyCrit = verified.inCritRateRaw ?? verified.rawInCritRate ?? 0;
+    if (archKey === 'sharp') {
+      return t('swap.verify', {
+        def: fmtNum(verifyPrimary, 1),
+        crit: fmtPct(verifyCrit, 1),
+        score: fmtNum(verified.expectedDamage, 1),
+        gap: gapStr,
+      });
+    }
+    return t('swap.verifyGeneric', {
+      primaryLabel,
+      primary: fmtNum(verifyPrimary, 1),
+      crit: fmtPct(verifyCrit, 1),
+      score: fmtNum(verified.expectedDamage, 1),
+      gap: gapStr,
+    });
+  };
+
   const renderSlot4ComparisonHtml = (res) => {
     if (!res?.slot4Comparisons) return '';
-    const routes = [res.slot4Comparisons.crit_rate, res.slot4Comparisons.def_pct].filter(Boolean);
+    const routes = Object.values(res.slot4Comparisons).filter(Boolean);
     if (routes.length === 0) return '';
 
     const mainRecSlot4Type = res.planB?.mainPlan?.find((m) => m.slot === 4)?.mainStat?.type || null;
@@ -1765,7 +2161,7 @@ function renderSwapSection(searchRes) {
       .map((route) => {
         const isRec = Boolean(mainRecSlot4Type && mainRecSlot4Type === route.mainType);
         const recBadge = isRec ? `<span class="badge badge-accent">${escapeHtml(t('swap.recBadge'))}</span>` : '';
-        const routeTitle = `${t('swap.slot4Route', { stat: resolveMsg(route.mainMsg, route.mainLabel) })}`;
+        const routeTitle = `${t('swap.slot4Route', { stat: route.mainMsg ? resolveMsg(route.mainMsg, route.mainLabel) : statLabel(route.mainType) })}`;
 
         if (route.ok) {
           const rp = route.planB || route.planA;
@@ -1782,14 +2178,7 @@ function renderSwapSection(searchRes) {
               <div style="margin-top:4px;">${renderRollLine('swap.atLeast', rp)}</div>
               ${formatDiscAllocationLine(rp)}
               <div class="muted" style="margin-top:4px;">
-                ${escapeHtml(
-                  t('swap.verify', {
-                    def: fmtNum(rp.verified.outDef, 1),
-                    crit: fmtPct(rp.verified.inCritRateRaw, 1),
-                    score: fmtNum(rp.verified.expectedDamage, 1),
-                    gap: `${Number(gapPct) >= 0 ? '+' : ''}${gapPct}`,
-                  })
-                )}
+                ${escapeHtml(formatVerifyText(rp.verified, `${Number(gapPct) >= 0 ? '+' : ''}${gapPct}`))}
               </div>
             </div>
           `;
@@ -1808,6 +2197,8 @@ function renderSwapSection(searchRes) {
           `;
         }
         const gapPct = (((m.verified.expectedDamage - res.baselineDamage) / res.baselineDamage) * 100).toFixed(2);
+        const maxPrimary = m.verified.outDef ?? m.verified.inAtk ?? m.verified.sheerForce ?? 0;
+        const maxCrit = m.verified.inCritRateRaw ?? m.verified.rawInCritRate ?? 0;
         return `
           <div class="swap-slot4-card">
             <h5>
@@ -1820,8 +2211,8 @@ function renderSwapSection(searchRes) {
             <div class="muted" style="margin-top:4px;">
               ${escapeHtml(
                 t('swap.maxScore', {
-                  def: fmtNum(m.verified.outDef, 1),
-                  crit: fmtPct(m.verified.inCritRateRaw, 1),
+                  def: fmtNum(maxPrimary, 1),
+                  crit: fmtPct(maxCrit, 1),
                   score: fmtNum(m.verified.expectedDamage, 1),
                   gap: gapPct,
                 })
@@ -1832,9 +2223,15 @@ function renderSwapSection(searchRes) {
       })
       .join('');
 
+    const routeLabels = routes.map((r) => (r.mainMsg ? resolveMsg(r.mainMsg, r.mainLabel) : statLabel(r.mainType)));
+    const slot4TitleText =
+      archKey === 'sharp'
+        ? t('swap.slot4Title')
+        : t('swap.slot4TitleGeneric', { a: routeLabels[0] || '', b: routeLabels[1] || '' });
+
     return `
       <div class="swap-slot4-section">
-        <div class="swap-slot4-title">${escapeHtml(t('swap.slot4Title'))}</div>
+        <div class="swap-slot4-title">${escapeHtml(slot4TitleText)}</div>
         <div class="swap-slot4-grid">${cardsHtml}</div>
       </div>
     `;
@@ -1849,6 +2246,8 @@ function renderSwapSection(searchRes) {
           .map((item) => t('swap.mainHintItem', { slot: item.slot, stat: statLabel(item.mainStat.type) }))
       );
       const gapPct = (((m.verified.expectedDamage - swapRes.baselineDamage) / swapRes.baselineDamage) * 100).toFixed(2);
+      const maxPrimary = m.verified.outDef ?? m.verified.inAtk ?? m.verified.sheerForce ?? 0;
+      const maxCrit = m.verified.inCritRateRaw ?? m.verified.rawInCritRate ?? 0;
       swapContainer.innerHTML = `
         <div class="swap-plan">
           <h4>${escapeHtml(t('swap.unreachable'))} <span class="badge badge-warn">${escapeHtml(t('swap.theoryBelow'))}</span></h4>
@@ -1861,8 +2260,8 @@ function renderSwapSection(searchRes) {
           <div class="muted" style="margin-top:4px;">
             ${escapeHtml(
               t('swap.maxScore', {
-                def: fmtNum(m.verified.outDef, 1),
-                crit: fmtPct(m.verified.inCritRateRaw, 1),
+                def: fmtNum(maxPrimary, 1),
+                crit: fmtPct(maxCrit, 1),
                 score: fmtNum(m.verified.expectedDamage, 1),
                 gap: gapPct,
               })
@@ -1896,14 +2295,7 @@ function renderSwapSection(searchRes) {
         </div>
         ${formatDiscAllocationLine(plan)}
         <div class="muted" style="margin-top:4px;">
-          ${escapeHtml(
-            t('swap.verify', {
-              def: fmtNum(plan.verified.outDef, 1),
-              crit: fmtPct(plan.verified.inCritRateRaw, 1),
-              score: fmtNum(plan.verified.expectedDamage, 1),
-              gap: `${Number(gapPct) >= 0 ? '+' : ''}${gapPct}`,
-            })
-          )}
+          ${escapeHtml(formatVerifyText(plan.verified, `${Number(gapPct) >= 0 ? '+' : ''}${gapPct}`))}
         </div>
       </div>
     `;
@@ -1926,6 +2318,10 @@ function renderDiagnostics() {
 function updateDrawerCount() {
   const count = document.getElementById('drawer-disc-count');
   if (count) count.textContent = String(state.discs.length);
+  const removeSamplesBtn = document.getElementById('btn-remove-samples');
+  if (removeSamplesBtn) {
+    removeSamplesBtn.disabled = !state.discs.some(isSampleDisc);
+  }
 }
 
 function renderOcrTasks() {
@@ -1962,6 +2358,94 @@ function renderOcrTasks() {
   renderOcrToast();
 }
 
+let sampleToastMessage = '';
+let sampleToastTimer = null;
+
+function showSampleLoadFeedback(message) {
+  sampleToastMessage = message || '';
+  const inlineEl = document.getElementById('sample-load-feedback');
+  if (inlineEl) {
+    inlineEl.textContent = sampleToastMessage;
+    inlineEl.classList.toggle('hidden', !sampleToastMessage);
+  }
+  renderOcrToast();
+  if (sampleToastTimer) clearTimeout(sampleToastTimer);
+  if (sampleToastMessage) {
+    sampleToastTimer = setTimeout(() => {
+      sampleToastTimer = null;
+      sampleToastMessage = '';
+      const el = document.getElementById('sample-load-feedback');
+      if (el) {
+        el.textContent = '';
+        el.classList.add('hidden');
+      }
+      renderOcrToast();
+    }, 5000);
+  }
+}
+
+function isSampleDisc(disc) {
+  return Boolean(disc && (disc.source === 'sample' || String(disc.id || '').startsWith('sample-')));
+}
+
+async function loadSampleDiscs() {
+  try {
+    const resp = await fetch('./config/sample_discs.json', { cache: 'no-store' });
+    if (!resp.ok) throw new Error(`sample_discs.json HTTP ${resp.status}`);
+    const samples = await resp.json();
+    if (!Array.isArray(samples)) throw new Error('Invalid sample_discs.json');
+
+    const existingIds = new Set(state.discs.map((d) => d?.id).filter(Boolean));
+    let added = 0;
+    let skipped = 0;
+
+    for (const raw of samples) {
+      const id = typeof raw?.id === 'string' ? raw.id.trim() : '';
+      if (id && existingIds.has(id)) {
+        skipped += 1;
+        continue;
+      }
+      const norm = normalizeDisc(raw, CONFIG);
+      norm.source = 'sample';
+      norm.validation = validateDisc(norm, CONFIG);
+      state.discs.push(norm);
+      if (norm.id) existingIds.add(norm.id);
+      added += 1;
+    }
+
+    persistAndRender();
+    showSampleLoadFeedback(t('drawer.loadSamplesDone', { added, skipped }));
+  } catch (err) {
+    alert(t('dialog.importFail', { error: err?.message || err }));
+  }
+}
+
+function removeSampleDiscs() {
+  const removedIds = new Set(state.discs.filter(isSampleDisc).map((d) => d.id));
+  if (removedIds.size === 0) {
+    showSampleLoadFeedback(t('drawer.removeSamplesNone'));
+    return;
+  }
+
+  state.discs = state.discs.filter((d) => !isSampleDisc(d));
+  for (const agState of Object.values(state.agentStates || {})) {
+    if (!agState?.equippedIds) continue;
+    for (const [slot, id] of Object.entries(agState.equippedIds)) {
+      if (removedIds.has(id)) {
+        delete agState.equippedIds[slot];
+      }
+    }
+  }
+  if (removedIds.has(state.expandedId)) state.expandedId = null;
+  if (removedIds.has(state.editDraftDiscId)) {
+    state.editDraft = null;
+    state.editDraftDiscId = null;
+  }
+
+  persistAndRender();
+  showSampleLoadFeedback(t('drawer.removeSamplesDone', { removed: removedIds.size }));
+}
+
 function renderOcrToast() {
   const toast = document.getElementById('ocr-toast');
   if (!toast) return;
@@ -1970,9 +2454,15 @@ function renderOcrToast() {
   const recent = Date.now() - lastOcrDoneAt < 5000;
   const hasDup = state.duplicateQueue.length > 0;
 
-  if (drawer?.open || (!active && !recent && !hasDup)) {
+  if (drawer?.open || (!active && !recent && !hasDup && !sampleToastMessage)) {
     toast.classList.add('hidden');
     toast.innerHTML = '';
+    return;
+  }
+
+  if (!active && !recent && !hasDup && sampleToastMessage) {
+    toast.innerHTML = `<span>${escapeHtml(sampleToastMessage)}</span>`;
+    toast.classList.remove('hidden');
     return;
   }
 
@@ -2275,7 +2765,6 @@ async function rescanDiscWithFile(discId, file) {
       {
         ...res.disc,
         id: prev.id,
-        equipped: Boolean(prev.equipped),
       },
       CONFIG
     );
@@ -2348,16 +2837,36 @@ function bindEvents() {
     state.options.set2Id = e.target.value;
     persistAndRender();
   });
-  document.getElementById('chk-robin').addEventListener('change', (e) => {
-    state.options.hasRobin = e.target.checked;
-    persistAndRender();
+  document.getElementById('agent-switcher')?.addEventListener('click', (e) => {
+    const btn = e.target.closest('.agent-switch-btn');
+    if (!btn) return;
+    const agentId = btn.getAttribute('data-agent-id');
+    if (agentId) switchActiveAgent(agentId);
   });
-  document.getElementById('chk-robin-sig').addEventListener('change', (e) => {
-    state.options.robinSig = e.target.checked;
-    persistAndRender();
-  });
-  document.getElementById('chk-robin-m1').addEventListener('change', (e) => {
-    state.options.robinM1 = e.target.checked;
+  document.getElementById('teammate-controls')?.addEventListener('change', (e) => {
+    const agentOptInput = e.target.closest('input[data-agent-opt]');
+    if (agentOptInput) {
+      const optId = agentOptInput.getAttribute('data-agent-opt');
+      const opts = getActiveOptions();
+      if (!opts.agentOptions) opts.agentOptions = {};
+      if (optId) opts.agentOptions[optId] = agentOptInput.checked;
+      persistAndRender();
+      return;
+    }
+    const input = e.target.closest('input[data-tm-id]');
+    if (!input) return;
+    const tmId = input.getAttribute('data-tm-id');
+    const opts = getActiveOptions();
+    if (!opts.teammates) opts.teammates = {};
+    if (!opts.teammates[tmId]) opts.teammates[tmId] = { enabled: false, subOptions: {} };
+    if (!opts.teammates[tmId].subOptions) opts.teammates[tmId].subOptions = {};
+    if (input.hasAttribute('data-tm-main')) {
+      opts.teammates[tmId].enabled = input.checked;
+      renderTeammateControls();
+    } else {
+      const subId = input.getAttribute('data-tm-sub');
+      if (subId) opts.teammates[tmId].subOptions[subId] = input.checked;
+    }
     persistAndRender();
   });
 
@@ -2662,6 +3171,11 @@ function bindEvents() {
       const id = delBtn.dataset.deleteDisc;
       deleteSessionFile(id);
       state.discs = state.discs.filter((d) => d.id !== id);
+      for (const agState of Object.values(state.agentStates || {})) {
+        for (const [slotKey, eqId] of Object.entries(agState?.equippedIds || {})) {
+          if (eqId === id) delete agState.equippedIds[slotKey];
+        }
+      }
       if (state.expandedId === id) {
         state.expandedId = null;
         state.editDraft = null;
@@ -2676,14 +3190,14 @@ function bindEvents() {
       e.stopPropagation();
       const id = eqBtn.dataset.toggleEquipped;
       const target = state.discs.find((d) => d.id === id);
-      if (target) {
-        const nextVal = !target.equipped;
-        if (nextVal) {
-          for (const d of state.discs) {
-            if (d.slot === target.slot) d.equipped = false;
-          }
+      if (target && target.slot >= 1 && target.slot <= 6) {
+        const eqIds = getActiveEquippedIds();
+        const slotKey = String(target.slot);
+        if (eqIds[slotKey] === id) {
+          delete eqIds[slotKey];
+        } else {
+          eqIds[slotKey] = id;
         }
-        target.equipped = nextVal;
         persistAndRender();
       }
       return;
@@ -2855,10 +3369,16 @@ function bindEvents() {
     }
   });
 
+  document.getElementById('btn-load-samples')?.addEventListener('click', loadSampleDiscs);
+  document.getElementById('btn-remove-samples')?.addEventListener('click', removeSampleDiscs);
+
   document.getElementById('btn-clear-all').addEventListener('click', () => {
     if (!window.confirm(t('dialog.clearConfirm'))) return;
     clearSessionFiles();
     state.discs = [];
+    for (const agState of Object.values(state.agentStates || {})) {
+      if (agState) agState.equippedIds = {};
+    }
     state.duplicateQueue = [];
     state.expandedId = null;
     state.editDraft = null;
@@ -2942,43 +3462,110 @@ async function switchLanguageUI(nextLang) {
     localStorage.setItem(LANG_KEY, getLang());
   } catch {}
   applyStaticI18n();
+  renderAgentSwitcher();
   populateConditionSelects();
+  renderTeammateControls();
   renderLanguageMenu();
   renderAll({ recompute: false });
 }
 
-/** Clamp persisted/imported options to values that exist in the current config. */
-function sanitizeOptions(rawOptions, config) {
+/** Clamp persisted/imported options to values that exist in the current agent config. */
+function sanitizeOptions(rawOptions, agentCfg) {
+  const defaults = createDefaultAgentState(agentCfg).options;
   const src = rawOptions && typeof rawOptions === 'object' ? rawOptions : {};
-  const opts = { ...DEFAULT_OPTIONS, ...src };
+  const opts = { ...defaults, ...src };
 
-  const weaponIds = (config.weapons || []).map((w) => w.id);
-  if (!weaponIds.includes(opts.weaponId)) {
-    opts.weaponId = weaponIds.includes(DEFAULT_OPTIONS.weaponId) ? DEFAULT_OPTIONS.weaponId : weaponIds[0];
+  const weaponIds = (agentCfg?.weapons || []).map((w) => w.id);
+  if (weaponIds.length > 0 && !weaponIds.includes(opts.weaponId)) {
+    opts.weaponId = weaponIds.includes(defaults.weaponId) ? defaults.weaponId : weaponIds[0];
   }
 
   const refinement = Math.trunc(Number(opts.refinement));
   opts.refinement = Number.isFinite(refinement) ? Math.min(5, Math.max(1, refinement)) : 1;
 
-  const fourPieceIds = config.fourPieceOptions || [];
-  if (!fourPieceIds.includes(opts.set4Id)) {
-    opts.set4Id = fourPieceIds.includes(DEFAULT_OPTIONS.set4Id) ? DEFAULT_OPTIONS.set4Id : fourPieceIds[0];
+  const fourPieceIds = (agentCfg?.fourPieceOptions || []).map(normalizeSetOptionId).filter(Boolean);
+  if (fourPieceIds.length > 0 && !fourPieceIds.includes(opts.set4Id)) {
+    opts.set4Id = fourPieceIds.includes(defaults.set4Id) ? defaults.set4Id : fourPieceIds[0];
   }
 
-  const twoPieceAllowed = new Set(['auto', ...(config.twoPieceOptions || [])]);
+  const twoPieceIds = (agentCfg?.twoPieceOptions || []).map(normalizeSetOptionId).filter(Boolean);
+  const twoPieceAllowed = new Set(['auto', ...twoPieceIds]);
   if (!twoPieceAllowed.has(opts.set2Id)) {
-    opts.set2Id = config.recommendedTwoPieceId || '31000';
+    opts.set2Id = defaults.set2Id || 'auto';
   }
 
-  opts.hasRobin = Boolean(opts.hasRobin);
-  opts.robinSig = Boolean(opts.robinSig);
-  opts.robinM1 = Boolean(opts.robinM1);
+  const nextTeammates = { ...(defaults.teammates || {}) };
+  if (src.teammates && typeof src.teammates === 'object') {
+    for (const [tmId, tmVal] of Object.entries(src.teammates)) {
+      if (nextTeammates[tmId] && tmVal && typeof tmVal === 'object') {
+        nextTeammates[tmId] = { ...nextTeammates[tmId], ...tmVal };
+      }
+    }
+  }
+  opts.teammates = nextTeammates;
+
+  const nextAgentOptions = {};
+  for (const opt of agentCfg?.agentOptions || []) {
+    const rawVal = src.agentOptions?.[opt.id];
+    nextAgentOptions[opt.id] = rawVal !== undefined ? Boolean(rawVal) : Boolean(opt.defaultEnabled);
+  }
+  opts.agentOptions = nextAgentOptions;
   return opts;
 }
 
+function initTopbarAutoCollapse() {
+  const topbar = document.querySelector('.topbar');
+  if (!topbar) return;
+  const COLLAPSE_Y = 120;
+  const EXPAND_Y = 24;
+  let ticking = false;
+
+  const update = () => {
+    ticking = false;
+    const y = window.scrollY;
+    const collapsed = topbar.classList.contains('is-collapsed');
+    if (!collapsed && y > COLLAPSE_Y) {
+      topbar.classList.add('is-collapsed');
+    } else if (collapsed && y < EXPAND_Y) {
+      topbar.classList.remove('is-collapsed');
+    }
+  };
+
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (!ticking) {
+        ticking = true;
+        requestAnimationFrame(update);
+      }
+    },
+    { passive: true }
+  );
+}
+
 async function init() {
-  const resp = await fetch('./config/sunbringer.json', { cache: 'no-store' });
-  CONFIG = await resp.json();
+  const [discsResp, regResp] = await Promise.all([
+    fetch('./config/discs.json', { cache: 'no-store' }),
+    fetch('./config/registry.json', { cache: 'no-store' }),
+  ]);
+  if (!discsResp.ok) throw new Error(`discs.json HTTP ${discsResp.status}`);
+  if (!regResp.ok) throw new Error(`registry.json HTTP ${regResp.status}`);
+
+  DISCS_CONFIG = await discsResp.json();
+  REGISTRY = await regResp.json();
+  CONFIG = DISCS_CONFIG;
+
+  const entries = REGISTRY.agents || [];
+  const loadedAgents = await Promise.all(
+    entries.map(async (entry) => {
+      const resp = await fetch(entry.configPath, { cache: 'no-store' });
+      if (!resp.ok) throw new Error(`${entry.configPath} HTTP ${resp.status}`);
+      return [entry.id, await resp.json()];
+    })
+  );
+  for (const [id, cfg] of loadedAgents) {
+    AGENT_CONFIGS[id] = cfg;
+  }
 
   const initialLang = detectInitialLang({
     search: window.location.search,
@@ -2989,14 +3576,31 @@ async function init() {
   await initI18n(initialLang);
   applyStaticI18n();
 
-  const loaded = loadState();
-  state.options = sanitizeOptions(loaded.options, CONFIG);
-  state.discs = loaded.discs;
+  const loaded = loadState(REGISTRY, AGENT_CONFIGS);
+  state.version = loaded.version || 2;
+  state.activeAgentId = AGENT_CONFIGS[loaded.activeAgentId]
+    ? loaded.activeAgentId
+    : (REGISTRY.defaultAgentId || entries[0]?.id);
+  state.inventoryFilterMode = loaded.inventoryFilterMode || 'all';
+  state.agentStates = {};
+  for (const entry of entries) {
+    const cfg = AGENT_CONFIGS[entry.id];
+    const rawAg = loaded.agentStates?.[entry.id] || {};
+    const defAg = createDefaultAgentState(cfg);
+    state.agentStates[entry.id] = {
+      options: sanitizeOptions(rawAg.options, cfg),
+      equippedIds: { ...defAg.equippedIds, ...(rawAg.equippedIds || {}) },
+    };
+  }
+  state.discs = Array.isArray(loaded.discs) ? loaded.discs : [];
   revalidateAllDiscs();
 
+  renderAgentSwitcher();
   populateConditionSelects();
+  renderTeammateControls();
   renderLanguageMenu();
   bindEvents();
+  initTopbarAutoCollapse();
   renderAll();
 
   if (state.discs.length === 0) {

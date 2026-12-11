@@ -1,0 +1,24 @@
+{
+  "version": 2,
+  "defaultAgentId": "1601-sunbringer",
+  "agents": [
+    {
+      "id": "1601-sunbringer",
+      "slug": "1601-sunbringer",
+      "archetype": "sharp",
+      "configPath": "./config/agents/1601-sunbringer.json"
+    },
+    {
+      "id": "1431-ye-shunguang",
+      "slug": "1431-ye-shunguang",
+      "archetype": "direct",
+      "configPath": "./config/agents/1431-ye-shunguang.json"
+    },
+    {
+      "id": "1371-yixuan",
+      "slug": "1371-yixuan",
+      "archetype": "sheer",
+      "configPath": "./config/agents/1371-yixuan.json"
+    }
+  ]
+}

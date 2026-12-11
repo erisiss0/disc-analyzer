@@ -1,0 +1,155 @@
+{
+  "version": 2,
+  "archetype": "sharp",
+  "agent": {
+    "id": "1601",
+    "name": "挽晝",
+    "specialty": "鋒御",
+    "element": "燎源",
+    "level": 60,
+    "baseDef": 441,
+    "baseOutCritRate": 0.338,
+    "baseOutCritDmg": 0.5,
+    "baseRuiCritDmg": 1.5,
+    "additionalRuiCritDmg": 0.25,
+    "passiveCritDmgToCritRate": 0.35,
+    "coreInCritRate": 0.4,
+    "coreDefIgnore": 0.2,
+    "inCritRateCap": 2,
+    "slug": "1601-sunbringer",
+    "elementKey": "fire"
+  },
+  "teammates": [
+    {
+      "id": "robin",
+      "agentId": "1661",
+      "name": "知更鳥",
+      "defaultEnabled": true,
+      "effects": {
+        "inDefFlat": 1000,
+        "inDmg": 0.38
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "labelKey": "topbar.robinSig",
+          "name": "專武",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.17,
+            "additionalRuiCritDmg": 0.15
+          }
+        },
+        {
+          "id": "m1",
+          "labelKey": "topbar.robinM1",
+          "name": "1命",
+          "defaultEnabled": false,
+          "effects": {
+            "defIgnore": 0.2
+          }
+        }
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "id": "13021",
+      "name": "血髓秘匣",
+      "shortName": "大月卡《血髓秘匣》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseDef": 356,
+      "outDefPct": 0,
+      "outCritRate": 0.2,
+      "inCritRate": 0,
+      "inFireDmg": 0,
+      "inFireRuiDmg": 0,
+      "refinements": {
+        "1": {
+          "ratePer1Pct": 0.0048,
+          "cap": 0.24
+        },
+        "2": {
+          "ratePer1Pct": 0.0056,
+          "cap": 0.28
+        },
+        "3": {
+          "ratePer1Pct": 0.0064,
+          "cap": 0.32
+        },
+        "4": {
+          "ratePer1Pct": 0.0072,
+          "cap": 0.36
+        },
+        "5": {
+          "ratePer1Pct": 0.008,
+          "cap": 0.4
+        }
+      }
+    },
+    {
+      "id": "14160",
+      "name": "蜃炎夢火",
+      "shortName": "挽晝專武《蜃炎夢火》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseDef": 446,
+      "outDefPct": 0.48,
+      "outCritRate": 0,
+      "inCritRate": 0.2,
+      "inFireDmg": 0.2,
+      "inFireRuiDmg": 0.1,
+      "refinements": null
+    },
+    {
+      "id": "14161",
+      "name": "猩紅渴望",
+      "shortName": "克拉蕾專武《猩紅渴望》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseDef": 431,
+      "outDefPct": 0.48,
+      "outCritRate": 0,
+      "inCritRate": 0.25,
+      "inFireDmg": 0,
+      "inFireRuiDmg": 0,
+      "refinements": null
+    }
+  ],
+  "fourPieceOptions": [
+    "34300",
+    "34200"
+  ],
+  "twoPieceOptions": [
+    "31000",
+    "32200",
+    "31500",
+    "34300",
+    "34200",
+    "31100"
+  ],
+  "recommendedTwoPieceId": "31000",
+  "recommendedMainStats": {
+    "4": [
+      "def_pct",
+      "crit_rate",
+      "crit_dmg"
+    ],
+    "5": [
+      "fire_dmg",
+      "pen_ratio",
+      "def_pct"
+    ],
+    "6": [
+      "def_pct"
+    ]
+  },
+  "substatPriority": [
+    "crit_rate",
+    "crit_dmg",
+    "def_pct",
+    "def_flat",
+    "pen_flat"
+  ]
+}

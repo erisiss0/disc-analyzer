@@ -1,0 +1,410 @@
+[
+  {
+    "id": "sample-1601-1",
+    "isDisc": true,
+    "setId": "34300",
+    "setName": "星之碑",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "def_flat", "value": 15 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-2",
+    "isDisc": true,
+    "setId": "34300",
+    "setName": "星之碑",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-3",
+    "isDisc": true,
+    "setId": "34300",
+    "setName": "星之碑",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_pct", "value": 14.4 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-4",
+    "isDisc": true,
+    "setId": "34300",
+    "setName": "星之碑",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_pct", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_flat", "value": 15 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-5",
+    "isDisc": true,
+    "setId": "34300",
+    "setName": "星之碑",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "fire_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "def_flat", "value": 30 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-6",
+    "isDisc": true,
+    "setId": "34300",
+    "setName": "星之碑",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_pct", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_flat", "value": 30 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-7",
+    "isDisc": true,
+    "setId": "31000",
+    "setName": "啄木鳥電音",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "def_flat", "value": 30 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1601-8",
+    "isDisc": true,
+    "setId": "31000",
+    "setName": "啄木鳥電音",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "fire_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 14.4 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-1",
+    "isDisc": true,
+    "setId": "33500",
+    "setName": "滄浪行歌",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-2",
+    "isDisc": true,
+    "setId": "33500",
+    "setName": "滄浪行歌",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-3",
+    "isDisc": true,
+    "setId": "33500",
+    "setName": "滄浪行歌",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "atk_flat", "value": 38 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-4",
+    "isDisc": true,
+    "setId": "33500",
+    "setName": "滄浪行歌",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "crit_dmg", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 19 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-5",
+    "isDisc": true,
+    "setId": "33500",
+    "setName": "滄浪行歌",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "phys_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "atk_flat", "value": 38 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-6",
+    "isDisc": true,
+    "setId": "33500",
+    "setName": "滄浪行歌",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_pct", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_flat", "value": 38 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-7",
+    "isDisc": true,
+    "setId": "32700",
+    "setName": "折枝劍歌",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1431-8",
+    "isDisc": true,
+    "setId": "32700",
+    "setName": "折枝劍歌",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "pen_ratio", "value": 24 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-1",
+    "isDisc": true,
+    "setId": "33100",
+    "setName": "雲巋如我",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "hp_pct", "value": 6 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-2",
+    "isDisc": true,
+    "setId": "33100",
+    "setName": "雲巋如我",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "hp_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-3",
+    "isDisc": true,
+    "setId": "33100",
+    "setName": "雲巋如我",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "hp_pct", "value": 9 },
+      { "type": "hp_flat", "value": 112 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-4",
+    "isDisc": true,
+    "setId": "33100",
+    "setName": "雲巋如我",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "crit_dmg", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "hp_pct", "value": 9 },
+      { "type": "hp_flat", "value": 112 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-5",
+    "isDisc": true,
+    "setId": "33100",
+    "setName": "雲巋如我",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "ether_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "hp_pct", "value": 9 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-6",
+    "isDisc": true,
+    "setId": "33100",
+    "setName": "雲巋如我",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_pct", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "hp_flat", "value": 224 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-7",
+    "isDisc": true,
+    "setId": "31000",
+    "setName": "啄木鳥電音",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "hp_pct", "value": 9 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "manual"
+  },
+  {
+    "id": "sample-1371-8",
+    "isDisc": true,
+    "setId": "31000",
+    "setName": "啄木鳥電音",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_pct", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "hp_flat", "value": 224 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "manual"
+  }
+]

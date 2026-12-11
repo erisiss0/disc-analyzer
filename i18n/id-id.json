@@ -55,12 +55,35 @@
       "other_elem_dmg": "Bonus DMG",
       "pen_flat": "PEN",
       "pen_ratio": "PEN Ratio",
-      "sharp_crit_dmg": "Laceration DMG"
+      "sharp_crit_dmg": "Laceration DMG",
+      "phys_dmg": "Bonus Physical DMG",
+      "ether_dmg": "Bonus Ether DMG"
     },
     "weapons": {
+      "13012": "Puzzle Sphere",
+      "13014": "Radiowave Journey",
+      "13019": "Cauldron of Clarity",
       "13021": "Bloodmarrow Coffer",
+      "14102": "Steel Cushion",
+      "14104": "The Brimstone",
+      "14134": "Half-Sugar Bunny",
+      "14137": "Qingming Birdcage",
+      "14138": "Severed Innocence",
+      "14143": "Cloudcleave Radiance",
+      "14145": "Dreamlit Hearth",
+      "14149": "Thoughtbop",
       "14160": "Dragonfire Mirage",
       "14161": "Crimson Thirst"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucia",
+      "1491": "Sunna",
+      "1601": "Sunbringer",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "Sub-stat (per langkah roll; persen contoh 9.6, nilai pasti contoh 15)",
       "title": "Manajemen Disc & Impor Screenshot",
       "valuePlaceholder": "Nilai",
-      "warningBadge": "Anomali perlu diperbaiki"
+      "warningBadge": "Anomali perlu diperbaiki",
+      "loadSamples": "Muat Disc Contoh",
+      "loadSamplesDone": "Berhasil mengimpor {added} disc contoh ({skipped} sudah ada dilewati)",
+      "removeSamples": "Hapus Disc Contoh",
+      "removeSamplesDone": "{removed} disc contoh telah dihapus",
+      "removeSamplesNone": "Tidak ada disc contoh di inventaris"
     },
     "engine": {
       "CANNOT_CATCH_UP": "Tidak bisa menyamai damage baseline.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "Slot Def S · Lv.60",
-      "appName": "Analyzis Disc Sunbringer",
+      "appName": "Analisator Drive Disc ZZZ",
       "buildNote": "Skor ekspektasi adalah skor relatif (makin tinggi makin kuat), tidak sama dengan angka dalam game.",
       "eligible": "{count} disc memenuhi syarat",
-      "title": "Analisis Disc Sunbringer — Slot Def S · Lv.60"
+      "title": "Analisator Drive Disc ZZZ"
     },
     "ocr": {
       "cacheHit": "Cache kena",
@@ -325,7 +353,9 @@
       "impact": "Impact",
       "other_elem_dmg": "DMG Elemen",
       "pen_flat": "Nilai PEN",
-      "pen_ratio": "PEN Rate"
+      "pen_ratio": "PEN Rate",
+      "phys_dmg": "Fisik DMG",
+      "ether_dmg": "Ether DMG"
     },
     "storage": {
       "invalidBackup": "Format file cadangan tidak valid (array discs hilang)"
@@ -370,7 +400,9 @@
       "totalRolls": " (total {n})",
       "unreachable": "Tidak bisa melampaui yang terbaik di koleksi hanya dengan ganti set",
       "verify": "Verifikasi balik: DEF luar {def}｜Crit Rate dalam {crit}｜skor ekspektasi {score} (vs baseline {gap}%)",
-      "zeroEff": "0 sub-stat efektif"
+      "zeroEff": "0 sub-stat efektif",
+      "slot4TitleGeneric": "Perbandingan stat utama slot 4 ({a} vs {b})",
+      "verifyGeneric": "Verifikasi balik: {primaryLabel} {primary}｜Crit Rate dalam {crit}｜skor ekspektasi {score} (vs baseline {gap}%)"
     },
     "topbar": {
       "autoSet2": "Otomatis pilih 2-Pieces terbaik",
@@ -394,7 +426,10 @@
       "targetCrShort": "Target CRIT",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "Ganti Tema Terang/Gelap",
-      "weapon": "Senjata"
+      "weapon": "Senjata",
+      "targetCrGeneric": "Target CRIT Rate luar pertempuran (100% dalam pertempuran)",
+      "agentM1": "M1 (+10% CRIT Rate)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "6 disc sedang dipasang",
@@ -440,6 +475,35 @@
       "subSameAsMain": "Sub-stat «{stat}» tidak boleh sama persis dengan stat utama",
       "tooManySubs": "Jumlah sub-stat melebihi {max}",
       "totalRollsOver": "Total roll sub-stat +{level} adalah {total}, melebihi batas {max}"
+    },
+    "archetypes": {
+      "sharp": "Armorer",
+      "direct": "Attack",
+      "sheer": "Rupture"
+    },
+    "app": {
+      "agentLabel": "Agen",
+      "teammatesLabel": "Rekan Tim"
+    },
+    "inventory": {
+      "filterAll": "Semua Disc",
+      "filterRelevant": "Set Relevan Saja",
+      "equippedBy": "Dipakai oleh {agent}"
+    },
+    "metrics": {
+      "outAtk": "ATK Luar Pertarungan",
+      "inAtk": "ATK Dalam Pertarungan",
+      "outHp": "HP Luar Pertarungan",
+      "sheerForce": "Sheer Force",
+      "sheerDmgMultiplier": "Pengali Sheer DMG",
+      "outDef": "DEF Luar Pertarungan",
+      "inDef": "DEF Dalam Pertarungan",
+      "outCritRate": "CRIT Rate Luar",
+      "outCritDmg": "CRIT DMG Luar",
+      "effectiveInCritRate": "CRIT Rate Efektif",
+      "critMultiplier": "Pengali CRIT",
+      "dmgMultiplier": "Pengali DMG",
+      "defMultiplier": "Pengali DEF"
     }
   }
 }

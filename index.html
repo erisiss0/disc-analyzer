@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="color-scheme" content="light dark">
-  <title>挽晝驅動盤分析器 — S 級鋒御 · Lv.60</title>
+  <title>絕區零驅動盤分析器</title>
   <script>
     (function () {
       try {
@@ -17,7 +17,7 @@
       } catch (_) {}
     })();
   </script>
-  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./styles.css?v=4">
 </head>
 <body>
   <div class="app-shell">
@@ -29,7 +29,7 @@
             <path d="M14 4 L18.3 11.3 L25 14 L18.3 16.7 L14 24 L9.7 16.7 L3 14 L9.7 11.3 Z" fill="currentColor" opacity="0.8"></path>
             <circle cx="14" cy="14" r="3" fill="var(--surface)"></circle>
           </svg>
-          <h1 data-i18n="meta.appName">挽晝驅動盤分析器</h1>
+          <h1 data-i18n="meta.appName">絕區零驅動盤分析器</h1>
           <span class="agent-pill" data-i18n="meta.agentPill">S 級鋒御 · Lv.60</span>
         </div>
 
@@ -62,61 +62,52 @@
         </div>
       </div>
 
-      <div class="topbar-row topbar-row-conditions">
-        <div class="topbar-conditions">
-          <label class="cond-field" for="sel-weapon">
-            <span data-i18n="topbar.weapon">音擎</span>
-            <select id="sel-weapon"></select>
-            <select id="sel-refinement" class="hidden" aria-label="大月卡精煉階級" data-i18n-aria="topbar.refineAria">
-              <option value="1">精 1</option>
-              <option value="2">精 2</option>
-              <option value="3">精 3</option>
-              <option value="4">精 4</option>
-              <option value="5">精 5</option>
-            </select>
-          </label>
-          <label class="cond-field" for="sel-set4">
-            <span data-i18n="topbar.set4">4 件套</span>
-            <select id="sel-set4"></select>
-          </label>
-          <label class="cond-field" for="sel-set2">
-            <span data-i18n="topbar.set2">2 件套</span>
-            <select id="sel-set2"></select>
-          </label>
-          <div id="robin-controls" class="cond-field robin-controls">
-            <label class="cond-check" for="chk-robin">
-              <input id="chk-robin" type="checkbox" title="知更鳥" data-i18n-title="topbar.hasRobin">
-              <span data-i18n="topbar.hasRobin">知更鳥</span>
-            </label>
-            <div id="robin-sub-opts" class="robin-sub-opts hidden">
-              <label class="cond-check" for="chk-robin-sig">
-                <input id="chk-robin-sig" type="checkbox" title="星韻流彩（精1：全隊增傷+17%、銳暴傷害+15%）" data-i18n-title="topbar.robinSigTip">
-                <span data-i18n="topbar.robinSig">專武</span>
+      <div id="topbar-collapsible" class="topbar-collapsible">
+        <div class="topbar-collapsible-inner">
+          <nav id="agent-switcher" class="agent-switcher" role="tablist" aria-label="切換分析角色"></nav>
+
+          <div class="topbar-row topbar-row-conditions">
+            <div class="topbar-conditions">
+              <label class="cond-field" for="sel-weapon">
+                <span data-i18n="topbar.weapon">音擎</span>
+                <select id="sel-weapon"></select>
+                <select id="sel-refinement" class="hidden" aria-label="大月卡精煉階級" data-i18n-aria="topbar.refineAria">
+                  <option value="1">精 1</option>
+                  <option value="2">精 2</option>
+                  <option value="3">精 3</option>
+                  <option value="4">精 4</option>
+                  <option value="5">精 5</option>
+                </select>
               </label>
-              <label class="cond-check" for="chk-robin-m1">
-                <input id="chk-robin-m1" type="checkbox" title="影畫1（全隊無視防禦+20%）" data-i18n-title="topbar.robinM1Tip">
-                <span data-i18n="topbar.robinM1">M1</span>
+              <label class="cond-field" for="sel-set4">
+                <span data-i18n="topbar.set4">4 件套</span>
+                <select id="sel-set4"></select>
               </label>
+              <label class="cond-field" for="sel-set2">
+                <span data-i18n="topbar.set2">2 件套</span>
+                <select id="sel-set2"></select>
+              </label>
+              <div id="teammate-controls" class="cond-field robin-controls"></div>
             </div>
-          </div>
-        </div>
-        <div class="target-cr-wrap" id="target-cr-box">
-          <div class="target-cr-pill" tabindex="0" aria-describedby="target-cr-tooltip">
-            <span class="target-cr-dot" aria-hidden="true"></span>
-            <span data-i18n="topbar.targetCrShort">目標滿暴線</span>
-            <strong id="target-cr-value">128.0%</strong>
-            <svg class="target-cr-info-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-              <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
-              <line x1="8" y1="7" x2="8" y2="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
-              <circle cx="8" cy="4.7" r="0.85" fill="currentColor"></circle>
-            </svg>
-          </div>
-          <div id="target-cr-tooltip" class="target-cr-tooltip" role="tooltip">
-            <div class="target-cr-tooltip-main">
-              <span data-i18n="topbar.targetCr">目標局外滿暴線（含初始暴傷轉化）</span>
-              <strong id="target-cr-tooltip-val">128.0%</strong>
+            <div class="target-cr-wrap" id="target-cr-box">
+              <div class="target-cr-pill" tabindex="0" aria-describedby="target-cr-tooltip">
+                <span class="target-cr-dot" aria-hidden="true"></span>
+                <span data-i18n="topbar.targetCrShort">目標滿暴線</span>
+                <strong id="target-cr-value">128.0%</strong>
+                <svg class="target-cr-info-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"></circle>
+                  <line x1="8" y1="7" x2="8" y2="11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></line>
+                  <circle cx="8" cy="4.7" r="0.85" fill="currentColor"></circle>
+                </svg>
+              </div>
+              <div id="target-cr-tooltip" class="target-cr-tooltip" role="tooltip">
+                <div class="target-cr-tooltip-main">
+                  <span id="target-cr-tooltip-label" data-i18n="topbar.targetCr">目標局外滿暴線（含初始暴傷轉化）</span>
+                  <strong id="target-cr-tooltip-val">128.0%</strong>
+                </div>
+                <div class="target-cr-tooltip-note" id="target-cr-note">星之碑 4｜蜃炎夢火</div>
+              </div>
             </div>
-            <div class="target-cr-tooltip-note" id="target-cr-note">星之碑 4｜蜃炎夢火</div>
           </div>
         </div>
       </div>
@@ -233,7 +224,10 @@
         </h2>
         <div id="slot-tabs" class="slot-tabs"></div>
         <div id="disc-list" class="disc-list"></div>
-        <div class="drawer-footer">
+        <div class="drawer-footer" style="gap: 8px; flex-wrap: wrap;">
+          <span id="sample-load-feedback" class="muted hidden" style="margin-right: auto; align-self: center;"></span>
+          <button id="btn-load-samples" class="btn btn-sm" type="button" data-i18n="drawer.loadSamples">載入測試範例盤</button>
+          <button id="btn-remove-samples" class="btn btn-sm" type="button" data-i18n="drawer.removeSamples">移除測試範例盤</button>
           <button id="btn-clear-all" class="btn btn-sm btn-danger" type="button" data-i18n="drawer.clearAll">清空盤庫</button>
         </div>
       </section>
@@ -248,6 +242,6 @@
   </dialog>
 
   <div id="ocr-toast" class="ocr-toast hidden" aria-live="polite"></div>
-  <script type="module" src="./js/app.js"></script>
+  <script type="module" src="./js/app.js?v=4"></script>
 </body>
 </html>

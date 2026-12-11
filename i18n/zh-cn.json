@@ -55,12 +55,35 @@
       "other_elem_dmg": "伤害加成",
       "pen_flat": "穿透值",
       "pen_ratio": "穿透率",
-      "sharp_crit_dmg": "锐暴伤害"
+      "sharp_crit_dmg": "锐暴伤害",
+      "phys_dmg": "物理伤害加成",
+      "ether_dmg": "以太伤害加成"
     },
     "weapons": {
+      "13012": "幻变魔方",
+      "13014": "电波漫步",
+      "13019": "青漪灵鼎",
       "13021": "血髓秘匣",
+      "14102": "钢铁肉垫",
+      "14104": "硫磺石",
+      "14134": "半糖雪兔",
+      "14137": "青溟笼舍",
+      "14138": "牺牲洁纯",
+      "14143": "云霓孤光",
+      "14145": "铸梦炉歌",
+      "14149": "思络成歌",
       "14160": "蜃炎梦火",
       "14161": "猩红渴望"
+    },
+    "agents": {
+      "1341": "照",
+      "1371": "仪玄",
+      "1421": "潘引壶",
+      "1431": "叶瞬光",
+      "1451": "卢西娅",
+      "1491": "千夏",
+      "1601": "挽昼",
+      "1661": "知更鸟"
     }
   },
   "ui": {
@@ -143,7 +166,7 @@
       "rescanWithOriginal": "使用原截图重新识别",
       "set": "套装",
       "slot": "槽位",
-      "subGroupEffective": "挽昼有效副词条",
+      "subGroupEffective": "有效副词条",
       "subGroupOther": "其他副词条（可省略）",
       "subPickedEmpty": "点选上方词条加入（最多 4 条，无效词条可省略）",
       "subRollsCounter": "已强化 {used} / {max}",
@@ -152,7 +175,12 @@
       "substatsEditor": "副词条（按单跳步进调整；百分比填如 9.6，固定值填如 15）",
       "title": "盘库管理与截图导入",
       "valuePlaceholder": "数值",
-      "warningBadge": "异常待修"
+      "warningBadge": "异常待修",
+      "loadSamples": "载入测试示例盘",
+      "loadSamplesDone": "已导入 {added} 颗示例盘（跳过 {skipped} 颗已存在）",
+      "removeSamples": "移除测试示例盘",
+      "removeSamplesDone": "已移除 {removed} 颗测试示例盘",
+      "removeSamplesNone": "当前盘库中没有测试示例盘"
     },
     "engine": {
       "CANNOT_CATCH_UP": "无法追平基准伤害。",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "S级锋御 · Lv.60",
-      "appName": "挽昼驱动盘分析器",
+      "appName": "绝区零驱动盘分析器",
       "buildNote": "期望值分数为相对比较分数（越高越强），与游戏内跳字无直接对应。",
       "eligible": "有效盘 {count} 颗",
-      "title": "挽昼驱动盘分析器 — S级锋御 · Lv.60"
+      "title": "绝区零驱动盘分析器"
     },
     "ocr": {
       "cacheHit": "缓存命中",
@@ -325,7 +353,9 @@
       "impact": "冲击",
       "other_elem_dmg": "他属伤",
       "pen_flat": "穿透值",
-      "pen_ratio": "穿透率"
+      "pen_ratio": "穿透率",
+      "phys_dmg": "物伤",
+      "ether_dmg": "以太伤"
     },
     "storage": {
       "invalidBackup": "备份档格式无效（缺少 discs 数组）"
@@ -370,7 +400,9 @@
       "totalRolls": "（合计 {n} 条）",
       "unreachable": "无法仅靠换套反超目前盘库最优",
       "verify": "代回验证：局外防御 {def}｜局内暴率 {crit}｜期望值分数 {score}（较基准 {gap}%）",
-      "zeroEff": "0 有效词条"
+      "zeroEff": "0 有效词条",
+      "slot4TitleGeneric": "4 号位主词条路线对比（{a} vs {b}）",
+      "verifyGeneric": "代回验证：{primaryLabel} {primary}｜局内暴率 {crit}｜期望值分数 {score}（较基准 {gap}%）"
     },
     "topbar": {
       "autoSet2": "自动挑选最优 2 件套",
@@ -394,7 +426,10 @@
       "targetCrShort": "目标满暴线",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "切换明暗主题",
-      "weapon": "音擎"
+      "weapon": "音擎",
+      "targetCrGeneric": "目标局外满暴线（局内 100% 满暴）",
+      "agentM1": "M1（暴率+10%）",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "目前已装备 6 盘",
@@ -440,6 +475,35 @@
       "subSameAsMain": "副词条「{stat}」不可与主词条完全相同",
       "tooManySubs": "副词条数量超过 {max} 条",
       "totalRollsOver": "+{level} 副词条总跳数为 {total} 跳，超过上限 {max} 跳"
+    },
+    "archetypes": {
+      "sharp": "锋御",
+      "direct": "强攻",
+      "sheer": "命破"
+    },
+    "app": {
+      "agentLabel": "角色",
+      "teammatesLabel": "队友增益"
+    },
+    "inventory": {
+      "filterAll": "全部盘库",
+      "filterRelevant": "仅显示适用套装",
+      "equippedBy": "已由 {agent} 装备"
+    },
+    "metrics": {
+      "outAtk": "局外攻击力",
+      "inAtk": "局内攻击力",
+      "outHp": "局外生命值",
+      "sheerForce": "贯穿力",
+      "sheerDmgMultiplier": "贯穿伤害乘区",
+      "outDef": "局外防御力",
+      "inDef": "局内防御力",
+      "outCritRate": "局外暴击率",
+      "outCritDmg": "局外暴击伤害",
+      "effectiveInCritRate": "有效局内暴击率",
+      "critMultiplier": "暴击乘区",
+      "dmgMultiplier": "增伤乘区",
+      "defMultiplier": "防御乘区"
     }
   }
 }

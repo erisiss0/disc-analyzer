@@ -55,12 +55,35 @@
       "other_elem_dmg": "傷害加成",
       "pen_flat": "穿透值",
       "pen_ratio": "穿透率",
-      "sharp_crit_dmg": "銳暴傷害"
+      "sharp_crit_dmg": "銳暴傷害",
+      "phys_dmg": "物理傷害加成",
+      "ether_dmg": "以太傷害加成"
     },
     "weapons": {
+      "13012": "幻變魔方",
+      "13014": "電波漫步",
+      "13019": "青漪靈鼎",
       "13021": "血髓秘匣",
+      "14102": "鋼鐵肉墊",
+      "14104": "硫磺石",
+      "14134": "半糖雪兔",
+      "14137": "青溟籠舍",
+      "14138": "犧牲潔純",
+      "14143": "雲霓孤光",
+      "14145": "鑄夢爐歌",
+      "14149": "思絡成歌",
       "14160": "蜃炎夢火",
       "14161": "猩紅渴望"
+    },
+    "agents": {
+      "1341": "照",
+      "1371": "儀玄",
+      "1421": "潘引壺",
+      "1431": "葉瞬光",
+      "1451": "盧西婭",
+      "1491": "千夏",
+      "1601": "挽晝",
+      "1661": "知更鳥"
     }
   },
   "ui": {
@@ -143,7 +166,7 @@
       "rescanWithOriginal": "使用原截圖重新辨識",
       "set": "套裝",
       "slot": "槽位",
-      "subGroupEffective": "挽晝有效副詞條",
+      "subGroupEffective": "有效副詞條",
       "subGroupOther": "其他副詞條（可省略）",
       "subPickedEmpty": "點選上方詞條加入（最多 4 條，無效詞條可省略）",
       "subRollsCounter": "已強化 {used} / {max}",
@@ -152,7 +175,12 @@
       "substatsEditor": "副詞條（按單跳步進調整；百分比填如 9.6，固定值填如 15）",
       "title": "盤庫管理與截圖匯入",
       "valuePlaceholder": "數值",
-      "warningBadge": "異常待修"
+      "warningBadge": "異常待修",
+      "loadSamples": "載入測試範例盤",
+      "loadSamplesDone": "已匯入 {added} 顆範例盤（略過 {skipped} 顆已存在）",
+      "removeSamples": "移除測試範例盤",
+      "removeSamplesDone": "已移除 {removed} 顆測試範例盤",
+      "removeSamplesNone": "目前盤庫中沒有測試範例盤"
     },
     "engine": {
       "CANNOT_CATCH_UP": "無法追平基準傷害。",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "S 級鋒御 · Lv.60",
-      "appName": "挽晝驅動盤分析器",
+      "appName": "絕區零驅動盤分析器",
       "buildNote": "期望值分數為相對比較分數（越高越強），與遊戲內跳字無直接對應。",
       "eligible": "有效盤 {count} 顆",
-      "title": "挽晝驅動盤分析器 — S 級鋒御 · Lv.60"
+      "title": "絕區零驅動盤分析器"
     },
     "ocr": {
       "cacheHit": "快取命中",
@@ -325,7 +353,9 @@
       "impact": "衝擊",
       "other_elem_dmg": "他屬傷",
       "pen_flat": "穿透值",
-      "pen_ratio": "穿透率"
+      "pen_ratio": "穿透率",
+      "phys_dmg": "物傷",
+      "ether_dmg": "以太傷"
     },
     "storage": {
       "invalidBackup": "備份檔格式無效（缺少 discs 陣列）"
@@ -370,7 +400,9 @@
       "totalRolls": "（合計 {n} 條）",
       "unreachable": "無法僅靠換套反超目前盤庫最優",
       "verify": "代回驗證：局外防禦 {def}｜局內暴率 {crit}｜期望值分數 {score}（較基準 {gap}%）",
-      "zeroEff": "0 有效詞條"
+      "zeroEff": "0 有效詞條",
+      "slot4TitleGeneric": "4 號位主詞條路線對比（{a} vs {b}）",
+      "verifyGeneric": "代回驗證：{primaryLabel} {primary}｜局內暴率 {crit}｜期望值分數 {score}（較基準 {gap}%）"
     },
     "topbar": {
       "autoSet2": "自動挑選最優 2 件套",
@@ -394,7 +426,10 @@
       "targetCrShort": "目標滿暴線",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "切換明暗主題",
-      "weapon": "音擎"
+      "weapon": "音擎",
+      "targetCrGeneric": "目標局外滿暴線（局內 100% 滿暴）",
+      "agentM1": "M1（暴率+10%）",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "目前已裝備 6 盤",
@@ -440,6 +475,35 @@
       "subSameAsMain": "副詞條「{stat}」不可與主詞條完全相同",
       "tooManySubs": "副詞條數量超過 {max} 條",
       "totalRollsOver": "+{level} 副詞條總跳數為 {total} 跳，超過上限 {max} 跳"
+    },
+    "archetypes": {
+      "sharp": "鋒御",
+      "direct": "強攻",
+      "sheer": "命破"
+    },
+    "app": {
+      "agentLabel": "角色",
+      "teammatesLabel": "隊友增益"
+    },
+    "inventory": {
+      "filterAll": "全部盤庫",
+      "filterRelevant": "僅顯示適用套裝",
+      "equippedBy": "已由 {agent} 裝備"
+    },
+    "metrics": {
+      "outAtk": "局外攻擊力",
+      "inAtk": "局內攻擊力",
+      "outHp": "局外生命值",
+      "sheerForce": "貫穿力",
+      "sheerDmgMultiplier": "貫穿傷害乘區",
+      "outDef": "局外防禦力",
+      "inDef": "局內防禦力",
+      "outCritRate": "局外暴擊率",
+      "outCritDmg": "局外暴擊傷害",
+      "effectiveInCritRate": "有效局內暴擊率",
+      "critMultiplier": "暴擊乘區",
+      "dmgMultiplier": "增傷乘區",
+      "defMultiplier": "防禦乘區"
     }
   }
 }

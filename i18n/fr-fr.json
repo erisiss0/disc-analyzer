@@ -55,12 +55,35 @@
       "other_elem_dmg": "Bonus de DGT",
       "pen_flat": "PÉN",
       "pen_ratio": "Taux de PÉN",
-      "sharp_crit_dmg": "DGT de Lacération"
+      "sharp_crit_dmg": "DGT de Lacération",
+      "phys_dmg": "Augm. des DGT physiques",
+      "ether_dmg": "Augm. des DGT éthériques"
     },
     "weapons": {
+      "13012": "Casse-tête sphérique",
+      "13014": "Radio-baladeur",
+      "13019": "Chaudron d'émeraude",
       "13021": "Coffre de moelle sanguine",
+      "14102": "Coussinets d'acier",
+      "14104": "Soufre",
+      "14134": "Lapin givré allégé",
+      "14137": "Cage à oiseau Qingming",
+      "14138": "Innocence brisée",
+      "14143": "Éclat fend-nuages",
+      "14145": "Fourneau des rêves",
+      "14149": "Ballade au fil des pensées",
       "14160": "Mirage draconique",
       "14161": "Soif écarlate"
+    },
+    "agents": {
+      "1341": "Zhao",
+      "1371": "Yixuan",
+      "1421": "Pan Yinhu",
+      "1431": "Ye Shunguang",
+      "1451": "Lucia",
+      "1491": "Sunniva",
+      "1601": "Dame de l'Aurore",
+      "1661": "Robin"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "Sub-stats (ajustées par pas de roll ; pour les pourcentages, saisis par ex. 9.6, pour les valeurs fixes, par ex. 15)",
       "title": "Gestion de l'inventaire et import de captures",
       "valuePlaceholder": "Valeur",
-      "warningBadge": "Anomalie à corriger"
+      "warningBadge": "Anomalie à corriger",
+      "loadSamples": "Charger disques d'exemple",
+      "loadSamplesDone": "{added} disques d'exemple importés ({skipped} déjà présents ignorés)",
+      "removeSamples": "Supprimer les disques d'exemple",
+      "removeSamplesDone": "{removed} disques d'exemple supprimés",
+      "removeSamplesNone": "Aucun disque d'exemple dans l'inventaire"
     },
     "engine": {
       "CANNOT_CATCH_UP": "Impossible de rattraper les dégâts de base.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "Défenseur S · Niv. 60",
-      "appName": "Analyseur de Disques Annihilation",
+      "appName": "Analyseur de Disques ZZZ",
       "buildNote": "Le score de valeur espérée est un score comparatif relatif (plus il est élevé, plus c'est fort) et ne correspond pas directement aux chiffres de dégâts en jeu.",
       "eligible": "{count} Disques valides",
-      "title": "Analyseur de Disques Annihilation — Défenseur S · Niv. 60"
+      "title": "Analyseur de Disques ZZZ"
     },
     "ocr": {
       "cacheHit": "Cache atteint",
@@ -325,7 +353,9 @@
       "impact": "Impact",
       "other_elem_dmg": "Dégâts d'un autre élément",
       "pen_flat": "Valeur PÉN",
-      "pen_ratio": "Taux PÉN"
+      "pen_ratio": "Taux PÉN",
+      "phys_dmg": "DGT Physiques",
+      "ether_dmg": "DGT Éther"
     },
     "storage": {
       "invalidBackup": "Format de sauvegarde invalide (tableau discs manquant)"
@@ -370,7 +400,9 @@
       "totalRolls": "(au total {n} sub-stats)",
       "unreachable": "Impossible de dépasser le meilleur de l'inventaire en changeant uniquement d'ensemble",
       "verify": "Vérification inverse : DEF hors combat {def} | taux CRIT en combat {crit} | score de valeur espérée {score} ({gap}% par rapport à la base)",
-      "zeroEff": "0 sub-stat effective"
+      "zeroEff": "0 sub-stat effective",
+      "slot4TitleGeneric": "Comparaison des routes de Stat principal de l'emplacement 4 ({a} vs. {b})",
+      "verifyGeneric": "Vérification inverse : {primaryLabel} {primary} | taux CRIT en combat {crit} | score de valeur espérée {score} ({gap}% par rapport à la base)"
     },
     "topbar": {
       "autoSet2": "Choisir automatiquement le meilleur Ensemble de 2",
@@ -394,7 +426,10 @@
       "targetCrShort": "Cible CRIT",
       "targetNote": "{set} 4 | {weapon}",
       "themeToggle": "Basculer le thème clair/sombre",
-      "weapon": "Arme"
+      "weapon": "Arme",
+      "targetCrGeneric": "Taux CRIT cible hors combat (100 % en combat)",
+      "agentM1": "M1 (+10 % Taux CRIT)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "6 Disques actuellement équipés",
@@ -440,6 +475,35 @@
       "subSameAsMain": "La sub-stat «{stat} » ne peut pas être identique au Stat principal",
       "tooManySubs": "Le nombre de sub-stats dépasse {max}",
       "totalRollsOver": "Le total des rolls à +{level} est de {total}, dépasse le maximum de {max} rolls"
+    },
+    "archetypes": {
+      "sharp": "Forge",
+      "direct": "Attaque",
+      "sheer": "Rupture"
+    },
+    "app": {
+      "agentLabel": "Agent",
+      "teammatesLabel": "Coéquipiers"
+    },
+    "inventory": {
+      "filterAll": "Tous les disques",
+      "filterRelevant": "Sets pertinents uniquement",
+      "equippedBy": "Équipé par {agent}"
+    },
+    "metrics": {
+      "outAtk": "ATQ hors combat",
+      "inAtk": "ATQ en combat",
+      "outHp": "PV hors combat",
+      "sheerForce": "Force pure",
+      "sheerDmgMultiplier": "Mult. DGT purs",
+      "outDef": "DÉF hors combat",
+      "inDef": "DÉF en combat",
+      "outCritRate": "Taux CRIT hors combat",
+      "outCritDmg": "DGT CRIT hors combat",
+      "effectiveInCritRate": "Taux CRIT effectif",
+      "critMultiplier": "Multiplicateur CRIT",
+      "dmgMultiplier": "Multiplicateur DGT",
+      "defMultiplier": "Multiplicateur DÉF"
     }
   }
 }

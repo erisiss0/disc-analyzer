@@ -16,6 +16,8 @@ const STAT_ALIAS_MAP = {
   anomaly_prof: 'anomaly_prof',
   pen_ratio: 'pen_ratio',
   fire_dmg: 'fire_dmg',
+  phys_dmg: 'phys_dmg',
+  ether_dmg: 'ether_dmg',
   other_elem_dmg: 'other_elem_dmg',
   anomaly_mastery: 'anomaly_mastery',
   impact: 'impact',
@@ -58,10 +60,18 @@ const STAT_ALIAS_MAP = {
   '火傷': 'fire_dmg',
   '火傷加成': 'fire_dmg',
   '其他屬性傷害加成': 'other_elem_dmg',
-  '物理傷害加成': 'other_elem_dmg',
+  '物理傷害加成': 'phys_dmg',
+  '物理傷害': 'phys_dmg',
+  '物理属性伤害加成': 'phys_dmg',
+  '物傷': 'phys_dmg',
+  '物伤': 'phys_dmg',
   '冰屬性傷害加成': 'other_elem_dmg',
   '電屬性傷害加成': 'other_elem_dmg',
-  '以太傷害加成': 'other_elem_dmg',
+  '以太傷害加成': 'ether_dmg',
+  '以太傷害': 'ether_dmg',
+  '以太属性伤害加成': 'ether_dmg',
+  '以太傷': 'ether_dmg',
+  '以太伤': 'ether_dmg',
   '風屬性傷害加成': 'other_elem_dmg',
   '流明傷害加成': 'other_elem_dmg',
   '異常掌控': 'anomaly_mastery',
@@ -122,7 +132,13 @@ export function canonicalStatKey(rawType, isPct = null) {
     return null;
   }
 
-  if (/(?:物理|冰|電|电|以太|乙太|風|风|流明).{0,4}傷害/.test(cleaned)) {
+  if (/物理.{0,4}傷害/.test(cleaned)) {
+    return 'phys_dmg';
+  }
+  if (/(?:以太|乙太).{0,4}傷害/.test(cleaned)) {
+    return 'ether_dmg';
+  }
+  if (/(?:冰|電|电|風|风|流明).{0,4}傷害/.test(cleaned)) {
     return 'other_elem_dmg';
   }
   if (/火.{0,4}傷害/.test(cleaned)) {

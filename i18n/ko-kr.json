@@ -55,12 +55,35 @@
       "other_elem_dmg": "피해 보너스",
       "pen_flat": "관통 수치",
       "pen_ratio": "관통률",
-      "sharp_crit_dmg": "절상 피해"
+      "sharp_crit_dmg": "절상 피해",
+      "phys_dmg": "물리 피해 보너스",
+      "ether_dmg": "에테르 피해 보너스"
     },
     "weapons": {
+      "13012": "기변의 큐브",
+      "13014": "일렉트로 워크",
+      "13019": "푸른 물결의 솥",
       "13021": "진혈의 비갑",
+      "14102": "스틸 쿠션",
+      "14104": "유황석",
+      "14134": "당도 50% 눈토끼",
+      "14137": "청명의 보금자리",
+      "14138": "순결한 희생",
+      "14143": "구름을 헤친 빛",
+      "14145": "꿈을 빚는 용광로의 노래",
+      "14149": "사유로 빚은 노래",
       "14160": "몽환의 흑염",
       "14161": "핏빛 갈망"
+    },
+    "agents": {
+      "1341": "자오",
+      "1371": "의현",
+      "1421": "반인호",
+      "1431": "엽빛나",
+      "1451": "루시아",
+      "1491": "수나",
+      "1601": "태양을 가져온 자",
+      "1661": "로빈"
     }
   },
   "ui": {
@@ -152,7 +175,12 @@
       "substatsEditor": "서브 옵션(1롤 단위 조정. 퍼센트는 9.6, 고정값은 15처럼 입력)",
       "title": "디스크 관리 및 스크린샷 가져오기",
       "valuePlaceholder": "수치",
-      "warningBadge": "이상·수정 필요"
+      "warningBadge": "이상·수정 필요",
+      "loadSamples": "샘플 디스크 불러오기",
+      "loadSamplesDone": "샘플 디스크 {added}개 가져오기 완료 (기존 {skipped}개 건너뜀)",
+      "removeSamples": "샘플 디스크 제거",
+      "removeSamplesDone": "샘플 디스크 {removed}개를 제거했습니다",
+      "removeSamplesNone": "보관함에 샘플 디스크가 없습니다"
     },
     "engine": {
       "CANNOT_CATCH_UP": "기준 데미지에 못 미칩니다.",
@@ -179,10 +207,10 @@
     },
     "meta": {
       "agentPill": "S급 스트라이크 가드 · Lv.60",
-      "appName": "선브링어 드라이브 디스크 분석기",
+      "appName": "젠레스 드라이브 디스크 분석기",
       "buildNote": "기대값 점수는 상대 비교 지표(높을수록 강함)이며, 게임 내 데미지 수치와 직접 대응되지 않습니다.",
       "eligible": "유효 디스크 {count}개",
-      "title": "선브링어 드라이브 디스크 분석기 - S급 스트라이크 가드 · Lv.60"
+      "title": "젠레스 드라이브 디스크 분석기"
     },
     "ocr": {
       "cacheHit": "캐시 히트",
@@ -325,7 +353,9 @@
       "impact": "충격",
       "other_elem_dmg": "속성피",
       "pen_flat": "관통",
-      "pen_ratio": "관통률"
+      "pen_ratio": "관통률",
+      "phys_dmg": "물리피",
+      "ether_dmg": "에테르피"
     },
     "storage": {
       "invalidBackup": "백업 파일 형식이 잘못되었습니다(discs 배열 없음)"
@@ -370,7 +400,9 @@
       "totalRolls": "(합계 {n}개)",
       "unreachable": "세트 교체만으로는 현재 보관함 최적을 넘을 수 없습니다",
       "verify": "검증: 전투 외 방어 {def}｜전투 내 치명타 {crit}｜기대값 점수 {score}(기준 대비 {gap}%)",
-      "zeroEff": "실효 0개"
+      "zeroEff": "실효 0개",
+      "slot4TitleGeneric": "4번 메인 옵션 루트 비교({a} vs {b})",
+      "verifyGeneric": "검증: {primaryLabel} {primary}｜전투 내 치명타 {crit}｜기대값 점수 {score}(기준 대비 {gap}%)"
     },
     "topbar": {
       "autoSet2": "최적 2세트 자동 선택",
@@ -394,7 +426,10 @@
       "targetCrShort": "목표 치확",
       "targetNote": "{set} 4｜{weapon}",
       "themeToggle": "라이트/다크 테마 전환",
-      "weapon": "W 엔진"
+      "weapon": "W 엔진",
+      "targetCrGeneric": "목표 전투 외 치명타 확률 (전투 내 100% 치명타)",
+      "agentM1": "M1 (치명타 확률+10%)",
+      "teammateM6": "M6"
     },
     "upgrade": {
       "baseEquipped": "현재 장착 6개",
@@ -440,6 +475,35 @@
       "subSameAsMain": "서브 옵션 \"{stat}\"은(는) 메인 옵션과 동일할 수 없음",
       "tooManySubs": "서브 옵션 수가 {max}개 초과",
       "totalRollsOver": "+{level} 서브 옵션 총 롤 수 {total}은(는) 상한 {max}롤 초과"
+    },
+    "archetypes": {
+      "sharp": "단조",
+      "direct": "강공",
+      "sheer": "명파"
+    },
+    "app": {
+      "agentLabel": "에이전트",
+      "teammatesLabel": "파티 버프"
+    },
+    "inventory": {
+      "filterAll": "전체 디스크",
+      "filterRelevant": "적합 세트만",
+      "equippedBy": "{agent} 장착 중"
+    },
+    "metrics": {
+      "outAtk": "전투 외 공격력",
+      "inAtk": "전투 내 공격력",
+      "outHp": "전투 외 HP",
+      "sheerForce": "관통력",
+      "sheerDmgMultiplier": "관통 피해 계수",
+      "outDef": "전투 외 방어력",
+      "inDef": "전투 내 방어력",
+      "outCritRate": "전투 외 치명타 확률",
+      "outCritDmg": "전투 외 치명타 피해",
+      "effectiveInCritRate": "유효 전투 내 치명타 확률",
+      "critMultiplier": "치명타 계수",
+      "dmgMultiplier": "피해 증가 계수",
+      "defMultiplier": "방어 계수"
     }
   }
 }

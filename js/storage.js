@@ -1,57 +1,146 @@
-/**
- * 挽晝驅動盤分析器 — localStorage 自動持久化與 JSON 匯入／匯出備份。
- */
-
-export const STORAGE_KEY = 'zzz_sunbringer_analyzer_v1';
+export const STORAGE_KEY = 'zzz_disc_analyzer_v2';
+export const LEGACY_STORAGE_KEY = 'zzz_sunbringer_analyzer_v1';
 export const THEME_KEY = 'zzz_sunbringer_theme_v1';
-export { LANG_KEY } from './i18n.js';
+export const LANG_KEY = 'zzz_sunbringer_lang_v1';
 
-export const DEFAULT_OPTIONS = {
-  weaponId: '14160',
-  refinement: 1,
-  set4Id: '34300',
-  set2Id: '31000',
-  hasRobin: false,
-  robinSig: false,
-  robinM1: false,
-};
-
-export function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
-      return { options: { ...DEFAULT_OPTIONS }, discs: [] };
+export function createDefaultAgentState(agentCfg) {
+  const defaultWeapon = agentCfg?.weapons?.find((w) => w.rank === 'S') || agentCfg?.weapons?.[0] || {};
+  const defaultSet4 = agentCfg?.fourPieceOptions?.[0]?.setId || '';
+  const defaultSet2 = agentCfg?.recommendedTwoPieceId || agentCfg?.twoPieceOptions?.[0]?.setId || '';
+  const teammates = {};
+  for (const tm of agentCfg?.teammates || []) {
+    const subOptions = {};
+    for (const sub of tm.subOptions || []) {
+      subOptions[sub.id] = Boolean(sub.defaultEnabled);
     }
-    const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== 'object') {
-      return { options: { ...DEFAULT_OPTIONS }, discs: [] };
-    }
-    return {
-      options: {
-        ...DEFAULT_OPTIONS,
-        ...(parsed.options && typeof parsed.options === 'object' ? parsed.options : {}),
-      },
-      discs: Array.isArray(parsed.discs) ? parsed.discs : [],
+    teammates[tm.id] = {
+      enabled: Boolean(tm.defaultEnabled),
+      subOptions,
     };
-  } catch {
-    return { options: { ...DEFAULT_OPTIONS }, discs: [] };
   }
+  return {
+    options: {
+      weaponId: defaultWeapon.id || '',
+      refinement: 1,
+      set4Id: defaultSet4,
+      set2Id: defaultSet2,
+      teammates,
+    },
+    equippedIds: {},
+  };
+}
+
+function stripEquippedField(disc) {
+  if (!disc || typeof disc !== 'object') return disc;
+  const { equipped: _ignored, ...rest } = disc;
+  return rest;
+}
+
+export function migrateV1ToV2(v1Payload) {
+  const rawDiscs = Array.isArray(v1Payload?.discs) ? v1Payload.discs : [];
+  const equippedIds = {};
+  const discs = rawDiscs.map((d) => {
+    if (d && d.equipped === true && d.slot >= 1 && d.slot <= 6 && d.id) {
+      equippedIds[String(d.slot)] = d.id;
+    }
+    return stripEquippedField(d);
+  });
+
+  const v1Opts = v1Payload?.options || {};
+  const sunbringerOptions = {
+    weaponId: v1Opts.weaponId || '14160',
+    refinement: Number(v1Opts.refinement) || 1,
+    set4Id: v1Opts.set4Id || '34400',
+    set2Id: v1Opts.set2Id || '31000',
+    teammates: {
+      robin: {
+        enabled: v1Opts.hasRobin !== undefined ? Boolean(v1Opts.hasRobin) : true,
+        subOptions: {
+          signature: Boolean(v1Opts.robinSig),
+          m1: Boolean(v1Opts.robinM1),
+        },
+      },
+    },
+  };
+
+  return {
+    version: 2,
+    activeAgentId: '1601-sunbringer',
+    inventoryFilterMode: 'all',
+    discs,
+    agentStates: {
+      '1601-sunbringer': {
+        options: sunbringerOptions,
+        equippedIds,
+      },
+    },
+  };
+}
+
+function normalizeStateWithRegistry(state, registry, agentConfigs) {
+  const agents = registry?.agents || [];
+  const defaultAgentId = registry?.defaultAgentId || agents[0]?.id || '1601-sunbringer';
+  const activeAgentId = agents.some((a) => a.id === state?.activeAgentId)
+    ? state.activeAgentId
+    : defaultAgentId;
+
+  const agentStates = {};
+  for (const entry of agents) {
+    const cfg = agentConfigs?.[entry.id];
+    const defaults = createDefaultAgentState(cfg);
+    const existing = state?.agentStates?.[entry.id];
+    if (existing) {
+      agentStates[entry.id] = {
+        options: {
+          ...defaults.options,
+          ...(existing.options || {}),
+          teammates: {
+            ...defaults.options.teammates,
+            ...(existing.options?.teammates || {}),
+          },
+        },
+        equippedIds: { ...(existing.equippedIds || {}) },
+      };
+    } else {
+      agentStates[entry.id] = defaults;
+    }
+  }
+
+  return {
+    version: 2,
+    activeAgentId,
+    inventoryFilterMode: state?.inventoryFilterMode === 'relevant' ? 'relevant' : 'all',
+    discs: Array.isArray(state?.discs) ? state.discs.map(stripEquippedField) : [],
+    agentStates,
+  };
+}
+
+export function loadState(registry, agentConfigs) {
+  try {
+    const rawV2 = localStorage.getItem(STORAGE_KEY);
+    if (rawV2) {
+      const parsed = JSON.parse(rawV2);
+      if (parsed && typeof parsed === 'object') {
+        return normalizeStateWithRegistry(parsed, registry, agentConfigs);
+      }
+    }
+    const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+    if (rawV1) {
+      const parsedV1 = JSON.parse(rawV1);
+      if (parsedV1 && typeof parsedV1 === 'object') {
+        const migrated = migrateV1ToV2(parsedV1);
+        return normalizeStateWithRegistry(migrated, registry, agentConfigs);
+      }
+    }
+  } catch {
+    // ignore corrupted storage
+  }
+  return normalizeStateWithRegistry({ version: 2, discs: [], agentStates: {} }, registry, agentConfigs);
 }
 
 export function saveState(state) {
   try {
-    const payload = {
-      version: 1,
-      updatedAt: new Date().toISOString(),
-      options: state.options,
-      discs: state.discs.map((d) => {
-        const clean = { ...d };
-        delete clean.validation;
-        delete clean._cachedTotals;
-        return clean;
-      }),
-    };
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch {
     return false;
@@ -59,33 +148,44 @@ export function saveState(state) {
 }
 
 export function exportBackupJson(state) {
-  const payload = {
-    app: 'zzz_sunbringer_analyzer',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    options: state.options,
-    discs: state.discs.map((d) => {
-      const clean = { ...d };
-      delete clean.validation;
-      delete clean._cachedTotals;
-      return clean;
-    }),
-  };
-  return JSON.stringify(payload, null, 2);
+  return JSON.stringify(
+    {
+      version: 2,
+      exportedAt: new Date().toISOString(),
+      activeAgentId: state.activeAgentId,
+      inventoryFilterMode: state.inventoryFilterMode || 'all',
+      discs: state.discs || [],
+      agentStates: state.agentStates || {},
+    },
+    null,
+    2
+  );
 }
 
 export function parseBackupJson(jsonText) {
   const parsed = JSON.parse(jsonText);
   if (Array.isArray(parsed)) {
-    return { options: null, discs: parsed };
+    return {
+      version: 2,
+      activeAgentId: '1601-sunbringer',
+      inventoryFilterMode: 'all',
+      discs: parsed.map(stripEquippedField),
+      agentStates: {},
+    };
   }
-  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.discs)) {
-    const err = new Error('備份檔格式無效（缺少 discs 陣列）');
-    err.code = 'STORAGE_INVALID_BACKUP';
-    throw err;
+  if (parsed && typeof parsed === 'object') {
+    if (parsed.version === 2 && parsed.agentStates) {
+      return {
+        version: 2,
+        activeAgentId: parsed.activeAgentId || '1601-sunbringer',
+        inventoryFilterMode: parsed.inventoryFilterMode === 'relevant' ? 'relevant' : 'all',
+        discs: Array.isArray(parsed.discs) ? parsed.discs.map(stripEquippedField) : [],
+        agentStates: parsed.agentStates,
+      };
+    }
+    if (Array.isArray(parsed.discs)) {
+      return migrateV1ToV2(parsed);
+    }
   }
-  return {
-    options: parsed.options && typeof parsed.options === 'object' ? parsed.options : null,
-    discs: parsed.discs,
-  };
+  throw new Error('INVALID_BACKUP_FORMAT');
 }

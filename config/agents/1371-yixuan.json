@@ -1,0 +1,173 @@
+{
+  "version": 2,
+  "archetype": "sheer",
+  "agent": {
+    "id": "1371",
+    "slug": "1371-yixuan",
+    "name": "儀玄",
+    "specialty": "命破",
+    "element": "以太",
+    "elementKey": "ether",
+    "level": 60,
+    "baseHp": 8373,
+    "baseAtk": 872,
+    "baseDef": 441,
+    "baseOutCritRate": 0.194,
+    "baseOutCritDmg": 0.50,
+    "atkToSheerRatio": 0.30,
+    "hpToSheerRatio": 0.10,
+    "coreInCritDmg": 0.40,
+    "coreInDmg": 0.60,
+    "inCritRateCap": 1.0
+  },
+  "agentOptions": [
+    {
+      "id": "m1",
+      "labelKey": "topbar.agentM1",
+      "name": "M1",
+      "defaultEnabled": false,
+      "effects": {
+        "inCritRate": 0.10
+      }
+    }
+  ],
+  "teammates": [
+    {
+      "id": "pan_yinhu",
+      "agentId": "1421",
+      "name": "潘引壺",
+      "defaultEnabled": false,
+      "effects": {
+        "inSheerForce": 540,
+        "inDmg": 0.20
+      },
+      "subOptions": [
+        {
+          "id": "m1",
+          "labelKey": "topbar.robinM1",
+          "name": "M1",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.10
+          }
+        },
+        {
+          "id": "m6",
+          "labelKey": "topbar.teammateM6",
+          "name": "M6",
+          "defaultEnabled": false,
+          "effects": {
+            "inSheerForce": 180
+          }
+        }
+      ]
+    },
+    {
+      "id": "lucia",
+      "agentId": "1451",
+      "name": "盧西婭",
+      "defaultEnabled": false,
+      "effects": {
+        "inSheerForce": 900,
+        "inHpPct": 0.05,
+        "inDmg": 0.20,
+        "inCritDmg": 0.30
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14145",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《鑄夢爐歌》",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.25,
+            "inHpPct": 0.15
+          }
+        }
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "id": "14137",
+      "name": "青溟籠舍",
+      "shortName": "專武《青溟籠舍》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 743,
+      "outHpPct": 0.30,
+      "inCritRate": 0.20,
+      "inElemDmg": 0.16,
+      "inSheerDmg": 0.20,
+      "refinements": null
+    },
+    {
+      "id": "13019",
+      "name": "青漪靈鼎",
+      "shortName": "A 級《青漪靈鼎》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseAtk": 594,
+      "outHpPct": 0.25,
+      "refinements": {
+        "1": { "inDmg": 0.12, "inCritRate": 0.065 },
+        "2": { "inDmg": 0.138, "inCritRate": 0.07475 },
+        "3": { "inDmg": 0.156, "inCritRate": 0.0845 },
+        "4": { "inDmg": 0.174, "inCritRate": 0.09425 },
+        "5": { "inDmg": 0.192, "inCritRate": 0.104 }
+      }
+    },
+    {
+      "id": "13014",
+      "name": "電波漫步",
+      "shortName": "大月卡《電波漫步》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseAtk": 594,
+      "outHpPct": 0.25,
+      "refinements": {
+        "1": { "inSheerForce": 240 },
+        "2": { "inSheerForce": 276 },
+        "3": { "inSheerForce": 312 },
+        "4": { "inSheerForce": 348 },
+        "5": { "inSheerForce": 384 }
+      }
+    }
+  ],
+  "fourPieceOptions": [
+    {
+      "setId": "33100",
+      "name": "雲巋如我",
+      "effects": {
+        "outHpPct": 0.10,
+        "inCritRate": 0.12,
+        "inSheerDmg": 0.10
+      },
+      "note": "2件生命+10%；4件滿3層局內暴率+12%、貫穿傷害+10%"
+    }
+  ],
+  "twoPieceOptions": [
+    {
+      "setId": "31000",
+      "name": "啄木鳥電音",
+      "effects": {
+        "outCritRate": 0.08
+      }
+    },
+    {
+      "setId": "32700",
+      "name": "折枝劍歌",
+      "effects": {
+        "outCritDmg": 0.16
+      }
+    }
+  ],
+  "recommendedTwoPieceId": "31000",
+  "recommendedMainStats": {
+    "4": ["crit_dmg", "crit_rate", "hp_pct"],
+    "5": ["ether_dmg", "hp_pct"],
+    "6": ["hp_pct"]
+  },
+  "substatPriority": ["crit_rate", "crit_dmg", "hp_pct", "atk_pct", "hp_flat", "atk_flat"]
+}
