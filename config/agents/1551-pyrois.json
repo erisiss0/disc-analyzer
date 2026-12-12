@@ -1,0 +1,216 @@
+{
+  "version": 2,
+  "archetype": "direct",
+  "agent": {
+    "id": "1551",
+    "slug": "1551-pyrois",
+    "name": "佩洛伊斯",
+    "specialty": "強攻",
+    "element": "以太",
+    "elementKey": "ether",
+    "level": 60,
+    "baseHp": 7673,
+    "baseAtk": 924,
+    "baseDef": 612,
+    "baseOutCritRate": 0.194,
+    "baseOutCritDmg": 0.50,
+    "coreInDmg": 0.40,
+    "coreInCritDmg": 0.40,
+    "inCritRateCap": 1.0
+  },
+  "agentOptions": [
+    {
+      "id": "m1",
+      "labelKey": "topbar.agentM1",
+      "name": "M1",
+      "defaultEnabled": true,
+      "effects": {
+        "inCritRate": 0.08
+      }
+    }
+  ],
+  "teammates": [
+    {
+      "id": "nicole",
+      "agentId": "1031",
+      "name": "妮可",
+      "defaultEnabled": false,
+      "effects": {
+        "defIgnore": 0.40,
+        "inDmg": 0.25
+      },
+      "subOptions": [
+        {
+          "id": "m6",
+          "labelKey": "topbar.teammateM6",
+          "name": "M6",
+          "defaultEnabled": false,
+          "effects": {
+            "inCritRate": 0.15
+          }
+        }
+      ]
+    },
+    {
+      "id": "astra",
+      "agentId": "1311",
+      "name": "耀嘉音",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1200,
+        "inDmg": 0.20,
+        "inCritDmg": 0.25
+      },
+      "subOptions": []
+    },
+    {
+      "id": "sunna",
+      "agentId": "1491",
+      "name": "千夏",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1100
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14149",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《思絡成歌》",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.25,
+            "inAtkPct": 0.10
+          }
+        }
+      ]
+    },
+    {
+      "id": "zhao",
+      "agentId": "1341",
+      "name": "照",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1000,
+        "inDmg": 0.40
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14134",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《半糖雪兔》",
+          "defaultEnabled": false,
+          "effects": {
+            "inAtkPct": 0.10,
+            "inCritDmg": 0.30
+          }
+        }
+      ]
+    }
+  ],
+  "weapons": [
+    {
+      "id": "14155",
+      "name": "日冕遺蛻",
+      "shortName": "專武《日冕遺蛻》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 713,
+      "outAtkPct": 0.30,
+      "inCritRate": 0.20,
+      "resIgnore": 0.16,
+      "refinements": null
+    },
+    {
+      "id": "14104",
+      "name": "硫磺石",
+      "shortName": "常駐 S《硫磺石》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 684,
+      "outAtkPct": 0.30,
+      "inAtkPct": 0.28,
+      "refinements": null
+    },
+    {
+      "id": "13015",
+      "name": "強音熱望",
+      "shortName": "A 級《強音熱望》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseAtk": 594,
+      "outCritRate": 0.20,
+      "refinements": {
+        "1": { "inAtkPct": 0.06 },
+        "2": { "inAtkPct": 0.069 },
+        "3": { "inAtkPct": 0.078 },
+        "4": { "inAtkPct": 0.087 },
+        "5": { "inAtkPct": 0.096 }
+      }
+    },
+    {
+      "id": "13001",
+      "name": "街頭巨星",
+      "shortName": "A 級《街頭巨星》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseAtk": 594,
+      "outAtkPct": 0.25,
+      "refinements": {
+        "1": { "inDmg": 0.15 },
+        "2": { "inDmg": 0.1725 },
+        "3": { "inDmg": 0.195 },
+        "4": { "inDmg": 0.2175 },
+        "5": { "inDmg": 0.24 }
+      }
+    }
+  ],
+  "fourPieceOptions": [
+    {
+      "setId": "34000",
+      "name": "拂曉行紀",
+      "effects": {
+        "outElemDmg": 0.10,
+        "inCritDmg": 0.30,
+        "inAtkPct": 0.10
+      },
+      "note": "2件以太傷+10%；4件局內暴傷+30%、攻擊+10%"
+    },
+    {
+      "setId": "31100",
+      "name": "河豚電音",
+      "effects": {
+        "penRatio": 0.08,
+        "inDmg": 0.20
+      },
+      "note": "2件穿透+8%；4件終結技/連攜增傷+20%"
+    },
+    {
+      "setId": "32300",
+      "name": "混沌重金屬",
+      "effects": {
+        "outElemDmg": 0.10,
+        "inCritDmg": 0.20
+      },
+      "note": "2件以太傷+10%；4件暴傷+20%"
+    }
+  ],
+  "twoPieceOptions": [
+    { "setId": "31000", "name": "啄木鳥電音", "effects": { "outCritRate": 0.08 } },
+    { "setId": "32700", "name": "折枝劍歌", "effects": { "outCritDmg": 0.16 } },
+    { "setId": "34000", "name": "拂曉行紀", "effects": { "outElemDmg": 0.10 } },
+    { "setId": "32300", "name": "混沌重金屬", "effects": { "outElemDmg": 0.10 } },
+    { "setId": "31100", "name": "河豚電音", "effects": { "penRatio": 0.08 } },
+    { "setId": "31400", "name": "激素龐克", "effects": { "outAtkPct": 0.10 } },
+    { "setId": "32800", "name": "靜聽嘉音", "effects": { "outAtkPct": 0.10 } },
+    { "setId": "33600", "name": "流光詠嘆", "effects": { "outElemDmg": 0.10 } }
+  ],
+  "recommendedTwoPieceId": "31000",
+  "recommendedMainStats": {
+    "4": ["crit_dmg", "crit_rate", "atk_pct"],
+    "5": ["ether_dmg", "pen_ratio", "atk_pct"],
+    "6": ["atk_pct"]
+  },
+  "substatPriority": ["crit_rate", "crit_dmg", "atk_pct", "pen_flat", "atk_flat"]
+}

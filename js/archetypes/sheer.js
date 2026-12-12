@@ -16,6 +16,7 @@ export function resolveAgentOptionBuffs(options, agentCfg) {
     inDmg: 0,
     inSheerDmg: 0,
     inSheerForce: 0,
+    resIgnore: 0,
   };
   const optState = options?.agentOptions || {};
   for (const opt of agentCfg?.agentOptions || []) {
@@ -28,6 +29,7 @@ export function resolveAgentOptionBuffs(options, agentCfg) {
     acc.inDmg += opt.effects?.inDmg || 0;
     acc.inSheerDmg += opt.effects?.inSheerDmg || 0;
     acc.inSheerForce += opt.effects?.inSheerForce || 0;
+    acc.resIgnore += opt.effects?.resIgnore || 0;
   }
   return acc;
 }
@@ -59,6 +61,7 @@ export function resolveTeamBuffs(options, agentCfg) {
     inCritDmg: 0,
     inDmg: 0,
     inSheerDmg: 0,
+    resIgnore: 0,
   };
   const teammatesState = options?.teammates || {};
   for (const tm of agentCfg?.teammates || []) {
@@ -71,6 +74,7 @@ export function resolveTeamBuffs(options, agentCfg) {
     acc.inCritDmg += tm.effects?.inCritDmg || 0;
     acc.inDmg += tm.effects?.inDmg || 0;
     acc.inSheerDmg += tm.effects?.inSheerDmg || 0;
+    acc.resIgnore += tm.effects?.resIgnore || 0;
 
     for (const sub of tm.subOptions || []) {
       if (!st.subOptions?.[sub.id]) continue;
@@ -81,6 +85,7 @@ export function resolveTeamBuffs(options, agentCfg) {
       acc.inCritDmg += sub.effects?.inCritDmg || 0;
       acc.inDmg += sub.effects?.inDmg || 0;
       acc.inSheerDmg += sub.effects?.inSheerDmg || 0;
+      acc.resIgnore += sub.effects?.resIgnore || 0;
     }
   }
   return acc;
@@ -195,21 +200,22 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
   const activeTwoPieceIds = [];
 
   for (const [setId, count] of setCounts.entries()) {
+    if (count >= 4 && (!activeSet4Id || options.set4Id === setId)) {
+      activeSet4Id = setId;
+    }
+  }
+
+  for (const [setId, count] of setCounts.entries()) {
     const twoOpt = agentCfg.twoPieceOptions?.find((o) => o.setId === setId);
     if (count >= 2) {
       activeTwoPieceIds.push(setId);
-      if (twoOpt) {
+      if (twoOpt && setId !== activeSet4Id) {
         const eff = twoOpt.effects || {};
         twoOutHpPct += eff.outHpPct || 0;
         twoOutAtkPct += eff.outAtkPct || 0;
         twoOutCr += eff.outCritRate || 0;
         twoOutCd += eff.outCritDmg || 0;
         activeTwoPieces.push({ setId, name: twoOpt.name, ...eff });
-      }
-    }
-    if (count >= 4) {
-      if (!activeSet4Id || options.set4Id === setId) {
-        activeSet4Id = setId;
       }
     }
   }
@@ -289,8 +295,10 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
     teamBuffs.inSheerDmg +
     agentOptBuffs.inSheerDmg;
   const defMultiplier = 1.0;
+  const resIgnore = (weapon.resIgnore || 0) + (refEff.resIgnore || 0) + teamBuffs.resIgnore + agentOptBuffs.resIgnore;
+  const resMultiplier = 1 + resIgnore;
 
-  const expectedDamage = sheerForce * critMultiplier * dmgMultiplier * sheerDmgMultiplier * defMultiplier;
+  const expectedDamage = sheerForce * critMultiplier * dmgMultiplier * sheerDmgMultiplier * defMultiplier * resMultiplier;
   const secondarySet2Id = activeTwoPieceIds.find((sid) => sid !== activeSet4Id) || null;
 
   return {
@@ -324,6 +332,8 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
     dmgMultiplier,
     sheerDmgMultiplier,
     defMultiplier,
+    resIgnore,
+    resMultiplier,
     teamBuffs,
     agentOptBuffs,
     activeTwoPieces,

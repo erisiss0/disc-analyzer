@@ -2,6 +2,42 @@ function getWeapon(weaponId, agentCfg) {
   return agentCfg.weapons.find((w) => w.id === weaponId) || agentCfg.weapons[0];
 }
 
+function getWeaponRefinementEffects(weapon, refinement) {
+  if (weapon?.hasRefinement && weapon.refinements) {
+    return weapon.refinements[String(refinement || 1)] || weapon.refinements['1'] || {};
+  }
+  return {};
+}
+
+export function resolveAgentOptionBuffs(options, agentCfg) {
+  const acc = {
+    inAtkPct: 0,
+    inAtkFlat: 0,
+    inCritRate: 0,
+    inCritDmg: 0,
+    inDmg: 0,
+    defIgnore: 0,
+    inPenRatio: 0,
+    resIgnore: 0,
+  };
+  const optState = options?.agentOptions || {};
+  for (const opt of agentCfg?.agentOptions || []) {
+    const enabled = Object.prototype.hasOwnProperty.call(optState, opt.id)
+      ? Boolean(optState[opt.id])
+      : Boolean(opt.defaultEnabled);
+    if (!enabled) continue;
+    acc.inAtkPct += opt.effects?.inAtkPct || 0;
+    acc.inAtkFlat += opt.effects?.inAtkFlat || 0;
+    acc.inCritRate += opt.effects?.inCritRate || 0;
+    acc.inCritDmg += opt.effects?.inCritDmg || 0;
+    acc.inDmg += opt.effects?.inDmg || 0;
+    acc.defIgnore += opt.effects?.defIgnore || 0;
+    acc.inPenRatio += opt.effects?.inPenRatio || 0;
+    acc.resIgnore += opt.effects?.resIgnore || 0;
+  }
+  return acc;
+}
+
 function getOptionEffects(options, agentCfg) {
   const set4 = agentCfg.fourPieceOptions?.find((o) => o.setId === options.set4Id);
   const set2 = agentCfg.twoPieceOptions?.find((o) => o.setId === options.set2Id);
@@ -28,6 +64,7 @@ export function resolveTeamBuffs(options, agentCfg) {
     inCritDmg: 0,
     inDmg: 0,
     defIgnore: 0,
+    inPenRatio: 0,
     resIgnore: 0,
   };
   const teammatesState = options?.teammates || {};
@@ -40,6 +77,7 @@ export function resolveTeamBuffs(options, agentCfg) {
     acc.inCritDmg += tm.effects?.inCritDmg || 0;
     acc.inDmg += tm.effects?.inDmg || 0;
     acc.defIgnore += tm.effects?.defIgnore || 0;
+    acc.inPenRatio += tm.effects?.inPenRatio || 0;
     acc.resIgnore += tm.effects?.resIgnore || 0;
 
     for (const sub of tm.subOptions || []) {
@@ -50,6 +88,7 @@ export function resolveTeamBuffs(options, agentCfg) {
       acc.inCritDmg += sub.effects?.inCritDmg || 0;
       acc.inDmg += sub.effects?.inDmg || 0;
       acc.defIgnore += sub.effects?.defIgnore || 0;
+      acc.inPenRatio += sub.effects?.inPenRatio || 0;
       acc.resIgnore += sub.effects?.resIgnore || 0;
     }
   }
@@ -59,11 +98,21 @@ export function resolveTeamBuffs(options, agentCfg) {
 export function computeTargetOutCritRate(options, agentCfg, discsCfg, explicitSet4InCr = null) {
   const { agent } = agentCfg;
   const weapon = getWeapon(options.weaponId, agentCfg);
+  const refEff = getWeaponRefinementEffects(weapon, options.refinement);
   const { set4Effects } = getOptionEffects(options, agentCfg);
   const teamBuffs = resolveTeamBuffs(options, agentCfg);
+  const agentOptBuffs = resolveAgentOptionBuffs(options, agentCfg);
   const set4InCr = typeof explicitSet4InCr === 'number' ? explicitSet4InCr : (set4Effects.inCritRate || 0);
   const cap = agent.inCritRateCap ?? 1.0;
-  return cap - (agent.coreInCritRate || 0) - (weapon.inCritRate || 0) - set4InCr - teamBuffs.inCritRate;
+  return (
+    cap -
+    (agent.coreInCritRate || 0) -
+    (weapon.inCritRate || 0) -
+    (refEff.inCritRate || 0) -
+    agentOptBuffs.inCritRate -
+    set4InCr -
+    teamBuffs.inCritRate
+  );
 }
 
 function extractDiscStatTotals(disc, elementKey) {
@@ -115,7 +164,9 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
   const { agent } = agentCfg;
   const { enemy } = discsCfg;
   const weapon = getWeapon(options.weaponId, agentCfg);
+  const refEff = getWeaponRefinementEffects(weapon, options.refinement);
   const teamBuffs = resolveTeamBuffs(options, agentCfg);
+  const agentOptBuffs = resolveAgentOptionBuffs(options, agentCfg);
 
   const statTotals = {
     atkPct: 0,
@@ -147,19 +198,27 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
   let twoOutElemDmg = 0;
   let twoPenRatio = 0;
   let set4InCr = 0;
+  let set4InCd = 0;
   let set4InAtkPct = 0;
   let set4InDmg = 0;
+  let set4DefIgnore = 0;
+  let set4ResIgnore = 0;
   let activeFourPiece = null;
   let activeSet4Id = null;
   const activeTwoPieces = [];
   const activeTwoPieceIds = [];
 
   for (const [setId, count] of setCounts.entries()) {
+    if (count >= 4 && (!activeSet4Id || options.set4Id === setId)) {
+      activeSet4Id = setId;
+    }
+  }
+
+  for (const [setId, count] of setCounts.entries()) {
     const twoOpt = agentCfg.twoPieceOptions?.find((o) => o.setId === setId);
-    const fourOpt = agentCfg.fourPieceOptions?.find((o) => o.setId === setId);
     if (count >= 2) {
       activeTwoPieceIds.push(setId);
-      if (twoOpt) {
+      if (twoOpt && setId !== activeSet4Id) {
         const eff = twoOpt.effects || {};
         twoOutAtkPct += eff.outAtkPct || 0;
         twoOutCr += eff.outCritRate || 0;
@@ -169,11 +228,6 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
         activeTwoPieces.push({ setId, name: twoOpt.name, ...eff });
       }
     }
-    if (count >= 4) {
-      if (!activeSet4Id || options.set4Id === setId) {
-        activeSet4Id = setId;
-      }
-    }
   }
 
   if (activeSet4Id) {
@@ -181,37 +235,86 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
     if (fourOpt) {
       const eff = fourOpt.effects || {};
       set4InCr = eff.inCritRate || 0;
+      set4InCd = eff.inCritDmg || 0;
       set4InAtkPct = eff.inAtkPct || 0;
       set4InDmg = eff.inDmg || 0;
+      set4DefIgnore = eff.defIgnore || 0;
+      set4ResIgnore = eff.resIgnore || 0;
+      twoOutAtkPct += eff.outAtkPct || 0;
+      twoOutCr += eff.outCritRate || 0;
+      twoOutCd += eff.outCritDmg || 0;
       twoOutElemDmg += eff.outElemDmg || 0;
       twoPenRatio += eff.penRatio || 0;
       activeFourPiece = { setId: activeSet4Id, name: fourOpt.name, ...eff };
     }
   }
 
-  const baseAtk = agent.baseAtk + (weapon.baseAtk || 0);
-  const outAtkPct = (weapon.outAtkPct || 0) + twoOutAtkPct + statTotals.atkPct;
-  const outAtk = baseAtk * (1 + outAtkPct) + statTotals.atkFlat;
-  const inAtkPct = (weapon.inAtkPct || 0) + set4InAtkPct + teamBuffs.inAtkPct;
-  const inAtk = outAtk * (1 + inAtkPct) + teamBuffs.inAtkFlat;
-
   const outCritRate = agent.baseOutCritRate + (weapon.outCritRate || 0) + twoOutCr + statTotals.critRate;
   const outCritDmg = agent.baseOutCritDmg + (weapon.outCritDmg || 0) + twoOutCd + statTotals.critDmg;
 
   const cap = agent.inCritRateCap ?? 1.0;
-  const rawInCritRate = outCritRate + (agent.coreInCritRate || 0) + (weapon.inCritRate || 0) + set4InCr + teamBuffs.inCritRate;
+  const rawInCritRate =
+    outCritRate +
+    (agent.coreInCritRate || 0) +
+    (weapon.inCritRate || 0) +
+    (refEff.inCritRate || 0) +
+    set4InCr +
+    teamBuffs.inCritRate +
+    agentOptBuffs.inCritRate;
   const effectiveInCritRate = Math.min(cap, Math.max(0, rawInCritRate));
   const critOverflow = Math.max(0, rawInCritRate - cap);
 
-  const totalCritDmg = outCritDmg + (weapon.inCritDmg || 0) + teamBuffs.inCritDmg;
+  let critToAtkBonus = 0;
+  if (agent.critRateToInAtkFlat) {
+    const perPct = agent.critRateToInAtkFlat.perPct || 0;
+    const maxCritRate = agent.critRateToInAtkFlat.maxCritRate ?? 1.0;
+    const cappedCrForAtk = Math.min(Math.max(0, rawInCritRate), maxCritRate);
+    critToAtkBonus = cappedCrForAtk * 100 * perPct;
+  }
+
+  const baseAtk = agent.baseAtk + (weapon.baseAtk || 0);
+  const outAtkPct = (weapon.outAtkPct || 0) + twoOutAtkPct + statTotals.atkPct;
+  const outAtk = baseAtk * (1 + outAtkPct) + statTotals.atkFlat;
+  const inAtkPct =
+    (weapon.inAtkPct || 0) +
+    (refEff.inAtkPct || 0) +
+    set4InAtkPct +
+    teamBuffs.inAtkPct +
+    agentOptBuffs.inAtkPct;
+  const inAtk =
+    outAtk * (1 + inAtkPct) +
+    (agent.coreInAtkFlat || 0) +
+    teamBuffs.inAtkFlat +
+    agentOptBuffs.inAtkFlat +
+    critToAtkBonus;
+
+  const totalCritDmg =
+    outCritDmg +
+    (agent.coreInCritDmg || 0) +
+    (weapon.inCritDmg || 0) +
+    (refEff.inCritDmg || 0) +
+    set4InCd +
+    teamBuffs.inCritDmg +
+    agentOptBuffs.inCritDmg;
   const critMultiplier = 1 + effectiveInCritRate * totalCritDmg;
 
   const targetOutCritRate = computeTargetOutCritRate(options, agentCfg, discsCfg, set4InCr);
   const critRateGapToCap = rawInCritRate - cap;
 
-  const penRatio = twoPenRatio + statTotals.penRatio;
+  const penRatio = Math.min(1, Math.max(0, twoPenRatio + statTotals.penRatio + teamBuffs.inPenRatio + agentOptBuffs.inPenRatio));
   const flatPen = statTotals.penFlat;
-  const totalDefIgnore = (agent.coreDefIgnore || 0) + (weapon.defIgnore || 0) + teamBuffs.defIgnore;
+  const totalDefIgnore = Math.min(
+    1,
+    Math.max(
+      0,
+      (agent.coreDefIgnore || 0) +
+        (weapon.defIgnore || 0) +
+        (refEff.defIgnore || 0) +
+        set4DefIgnore +
+        teamBuffs.defIgnore +
+        agentOptBuffs.defIgnore
+    )
+  );
   const effectiveEnemyDef = Math.max(0, enemy.enemyBaseDef * (1 - totalDefIgnore) * (1 - penRatio) - flatPen);
   const defMultiplier = enemy.attackerLevelFactor / (enemy.attackerLevelFactor + effectiveEnemyDef);
 
@@ -219,13 +322,20 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
     (agent.coreInDmg || 0) +
     (weapon.inDmg || 0) +
     (weapon.inElemDmg || 0) +
+    (refEff.inDmg || 0) +
     twoOutElemDmg +
     statTotals.elemDmg +
     set4InDmg +
-    teamBuffs.inDmg;
+    teamBuffs.inDmg +
+    agentOptBuffs.inDmg;
   const dmgMultiplier = 1 + dmgPct;
 
-  const resIgnore = (weapon.resIgnore || 0) + teamBuffs.resIgnore;
+  const resIgnore =
+    (weapon.resIgnore || 0) +
+    (refEff.resIgnore || 0) +
+    set4ResIgnore +
+    teamBuffs.resIgnore +
+    agentOptBuffs.resIgnore;
   const resMultiplier = 1 + resIgnore;
 
   const expectedDamage = inAtk * critMultiplier * dmgMultiplier * defMultiplier * resMultiplier;
@@ -242,6 +352,7 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
     baseAtk,
     outAtk,
     inAtk,
+    critToAtkBonus,
     outCritRate,
     outCritDmg,
     totalCritDmg,
@@ -258,10 +369,12 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
     dmgMultiplier,
     penRatio,
     flatPen,
+    totalDefIgnore,
     defMultiplier,
     resIgnore,
     resMultiplier,
     teamBuffs,
+    agentOptBuffs,
     activeTwoPieces,
     activeFourPiece,
     setCounts: Object.fromEntries(setCounts),

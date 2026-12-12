@@ -57,32 +57,54 @@
       "pen_ratio": "Taux de PÉN",
       "sharp_crit_dmg": "DGT de Lacération",
       "phys_dmg": "Augm. des DGT physiques",
-      "ether_dmg": "Augm. des DGT éthériques"
+      "ether_dmg": "Augm. des DGT éthériques",
+      "elec_dmg": "Augm. des DGT électriques",
+      "ice_dmg": "Augm. des DGT de glace",
+      "wind_dmg": "Bonus de DGT de vent"
     },
     "weapons": {
+      "13001": "Star de la rue",
       "13012": "Casse-tête sphérique",
+      "13013": "Floraison dorée",
       "13014": "Radio-baladeur",
+      "13015": "Capriccio marcato",
+      "13017": "Felis Fortuna",
       "13019": "Chaudron d'émeraude",
       "13021": "Coffre de moelle sanguine",
+      "13022": "Complot aux chandelles",
       "14102": "Coussinets d'acier",
       "14104": "Soufre",
+      "14121": "Berceau des sanglots",
+      "14132": "Appassionato nocturne",
       "14134": "Lapin givré allégé",
       "14137": "Cage à oiseau Qingming",
       "14138": "Innocence brisée",
       "14143": "Éclat fend-nuages",
       "14145": "Fourneau des rêves",
       "14149": "Ballade au fil des pensées",
+      "14155": "Sol Exuvia",
+      "14159": "Éloge du cavalier",
       "14160": "Mirage draconique",
-      "14161": "Soif écarlate"
+      "14161": "Soif écarlate",
+      "14163": "Poigne d'incarcération",
+      "14166": "Stellaria iridescente"
     },
     "agents": {
+      "1031": "Nicole",
+      "1211": "Rina",
+      "1311": "Astra Yao",
       "1341": "Zhao",
       "1371": "Yixuan",
       "1421": "Pan Yinhu",
       "1431": "Ye Shunguang",
       "1451": "Lucia",
       "1491": "Sunniva",
+      "1551": "Pyroïs",
+      "1591": "Sigrid",
       "1601": "Dame de l'Aurore",
+      "1611": "Clarette",
+      "1621": "Roxy",
+      "1631": "Severian",
       "1661": "Robin"
     }
   },
@@ -270,7 +292,27 @@
       "2_34200": "DEF +16%",
       "2_34300": "DEF +16%",
       "4_34200": "Bonus de dégâts +15 % ; avec DEF initiale ≥1000/1800, taux CRIT +8 %/16 %",
-      "4_34300": "Taux CRIT +12 %, acération de Feu ignore 20 % de DEF"
+      "4_34300": "Taux CRIT +12 %, acération de Feu ignore 20 % de DEF",
+      "2_31400": "ATQ +10 %",
+      "2_32300": "DGT d’Éther +10 %",
+      "2_32400": "DGT Électriques +10 %",
+      "2_32500": "DGT de Glace +10 %",
+      "2_32700": "DGT CRIT +16 %",
+      "2_33800": "DGT de Glace +10 %",
+      "2_33900": "DGT de Vent +10 %",
+      "2_34000": "DGT d’Éther +10 %",
+      "4_31000": "Taux CRIT +8 % ; ATQ en combat +18 %",
+      "4_31100": "Taux de PÉN +8 % ; DGT Ultime/Enchaînement +20 %",
+      "4_31400": "ATQ +10 % ; ATQ à l’entrée +25 %",
+      "4_32300": "DGT d’Éther +10 % ; DGT CRIT +20 %",
+      "4_33100": "PV +10 % ; Taux CRIT +12 %, DGT de Force +10 %",
+      "4_33300": "DGT d’Attaque Normale +55 % (2+4 pcs)",
+      "4_33500": "DGT Physiques +10 % ; Taux CRIT +20 %, ATQ +10 %",
+      "4_34000": "DGT d’Éther +10 % ; DGT CRIT +30 %, ATQ +10 %",
+      "2_32800": "ATQ +10 %",
+      "2_33600": "DGT d’Éther +10 %",
+      "2_33700": "PV +10%",
+      "2_32600": "DGT physiques +10%"
     },
     "stage": {
       "attrHeading": "Statistiques de l'agent",
@@ -335,7 +377,9 @@
       "wasteZero": "Aucun dépassement",
       "weaponFallback": "Arme",
       "wheelAria": "Roue d'équipement de Disques",
-      "wheelTitle": "DRIVER // Roue d'équipement de Disques"
+      "wheelTitle": "DRIVER // Roue d'équipement de Disques",
+      "statElemDmg": "{stat}",
+      "statBonusElemDmg": "{stat}"
     },
     "statShort": {
       "anomaly_mastery": "Contrôle",
@@ -355,7 +399,10 @@
       "pen_flat": "Valeur PÉN",
       "pen_ratio": "Taux PÉN",
       "phys_dmg": "DGT Physiques",
-      "ether_dmg": "DGT Éther"
+      "ether_dmg": "DGT Éther",
+      "elec_dmg": "DGT Électriques",
+      "ice_dmg": "DGT Glace",
+      "wind_dmg": "DGT Vent"
     },
     "storage": {
       "invalidBackup": "Format de sauvegarde invalide (tableau discs manquant)"
@@ -428,8 +475,9 @@
       "themeToggle": "Basculer le thème clair/sombre",
       "weapon": "Arme",
       "targetCrGeneric": "Taux CRIT cible hors combat (100 % en combat)",
-      "agentM1": "M1 (+10 % Taux CRIT)",
-      "teammateM6": "M6"
+      "agentM1": "M1",
+      "teammateM6": "M6",
+      "agentM2": "M2"
     },
     "upgrade": {
       "baseEquipped": "6 Disques actuellement équipés",

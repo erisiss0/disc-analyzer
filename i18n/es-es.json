@@ -57,32 +57,54 @@
       "pen_ratio": "Tasa de Perforación",
       "sharp_crit_dmg": "Daño de laceración",
       "phys_dmg": "Bono de daño físico",
-      "ether_dmg": "Bono de daño etéreo"
+      "ether_dmg": "Bono de daño etéreo",
+      "elec_dmg": "Bono de daño eléctrico",
+      "ice_dmg": "Bono de daño glacial",
+      "wind_dmg": "Bono de daño aéreo"
     },
     "weapons": {
+      "13001": "Estrella callejera",
       "13012": "Rompecabezas ilusorio",
+      "13013": "Florescencia aurífera",
       "13014": "Tránsito herciano",
+      "13015": "Anhelo marcato",
+      "13017": "Fortuna felina",
       "13019": "Caldero de la claridad",
       "13021": "Arca de médula ósea",
+      "13022": "Truco de las velas",
       "14102": "Almohadillas férreas",
       "14104": "Petrazufre",
+      "14121": "Cuna plañidera",
+      "14132": "Acordes del corazón nocturno",
       "14134": "Conejita semiazucarada",
       "14137": "Nidal Qingming",
       "14138": "Inocencia sacrificada",
       "14143": "Esplendor surcanimbos",
       "14145": "Hogar de ensueño",
       "14149": "Pensamientos hechos canción",
+      "14155": "Sol exuvia",
+      "14159": "Exaltación de caballería",
       "14160": "Miraje draconiano",
-      "14161": "Sed escarlata"
+      "14161": "Sed escarlata",
+      "14163": "Agarre de encarcelación",
+      "14166": "Astraria iridiscente"
     },
     "agents": {
+      "1031": "Nicole",
+      "1211": "Rina",
+      "1311": "Astra Yao",
       "1341": "Zhao",
       "1371": "Yixuan",
       "1421": "Pan Yinhu",
       "1431": "Ye Shunguang",
       "1451": "Lucía",
       "1491": "Sunna",
+      "1551": "Pyrois",
+      "1591": "Sigrid",
       "1601": "Dama del Albor",
+      "1611": "Claret",
+      "1621": "Roxy",
+      "1631": "Severian",
       "1661": "Robin"
     }
   },
@@ -270,7 +292,27 @@
       "2_34200": "DEF +16%",
       "2_34300": "DEF +16%",
       "4_34200": "Bonus de daño +15%; con DEF inicial ≥1000/1800, tasa de CRIT +8%/16%",
-      "4_34300": "Tasa CRIT +12%, afilado de Fuego ignora 20% de DEF"
+      "4_34300": "Tasa CRIT +12%, afilado de Fuego ignora 20% de DEF",
+      "2_31400": "ATQ +10%",
+      "2_32300": "Daño Etéreo +10%",
+      "2_32400": "Daño Eléctrico +10%",
+      "2_32500": "Daño Glacial +10%",
+      "2_32700": "Daño Crítico +16%",
+      "2_33800": "Daño Glacial +10%",
+      "2_33900": "Daño Aéreo +10%",
+      "2_34000": "Daño Etéreo +10%",
+      "4_31000": "Prob. Crítica +8%; ATQ en combate +18%",
+      "4_31100": "Tasa de Perforación +8%; Daño Def./Cadena +20%",
+      "4_31400": "ATQ +10%; ATQ al entrar +25%",
+      "4_32300": "Daño Etéreo +10%; Daño Crítico +20%",
+      "4_33100": "PV +10%; Prob. Crítica +12%, Daño de Fuerza +10%",
+      "4_33300": "Daño de Ataque Básico +55% (2+4 pzas.)",
+      "4_33500": "Daño Físico +10%; Prob. Crítica +20%, ATQ +10%",
+      "4_34000": "Daño Etéreo +10%; Daño Crítico +30%, ATQ +10%",
+      "2_32800": "ATQ +10%",
+      "2_33600": "Daño Etéreo +10%",
+      "2_33700": "PV +10%",
+      "2_32600": "Daño físico +10%"
     },
     "stage": {
       "attrHeading": "Estadísticas del agente",
@@ -335,7 +377,9 @@
       "wasteZero": "Sin desbordamiento",
       "weaponFallback": "Arma",
       "wheelAria": "Rueda de equipamiento de Discos",
-      "wheelTitle": "DRIVER // Rueda de equipamiento de Discos"
+      "wheelTitle": "DRIVER // Rueda de equipamiento de Discos",
+      "statElemDmg": "{stat}",
+      "statBonusElemDmg": "{stat}"
     },
     "statShort": {
       "anomaly_mastery": "Dominio",
@@ -355,7 +399,10 @@
       "pen_flat": "Valor PEN",
       "pen_ratio": "Tasa PEN",
       "phys_dmg": "Daño Físico",
-      "ether_dmg": "Daño Etéreo"
+      "ether_dmg": "Daño Etéreo",
+      "elec_dmg": "Daño Eléctrico",
+      "ice_dmg": "Daño Glacial",
+      "wind_dmg": "Daño Aéreo"
     },
     "storage": {
       "invalidBackup": "Formato de copia de seguridad no válido (falta la matriz discs)"
@@ -428,8 +475,9 @@
       "themeToggle": "Cambiar entre tema claro y oscuro",
       "weapon": "Arma",
       "targetCrGeneric": "Probabilidad de Crítico objetivo fuera de combate (100 % en combate)",
-      "agentM1": "M1 (+10 % Prob. Crítico)",
-      "teammateM6": "M6"
+      "agentM1": "M1",
+      "teammateM6": "M6",
+      "agentM2": "M2"
     },
     "upgrade": {
       "baseEquipped": "6 Discos equipados actualmente",

@@ -57,32 +57,54 @@
       "pen_ratio": "Taxa de Perfuração",
       "sharp_crit_dmg": "Dano de Laceração",
       "phys_dmg": "Bônus de Dano Físico",
-      "ether_dmg": "Bônus de Dano de Éter"
+      "ether_dmg": "Bônus de Dano de Éter",
+      "elec_dmg": "Bônus de Dano Elétrico",
+      "ice_dmg": "Bônus de Dano de Gelo",
+      "wind_dmg": "Bônus de Dano de Vento"
     },
     "weapons": {
+      "13001": "Superestrela das Ruas",
       "13012": "Cubo Mágico",
+      "13013": "Florescer Dourado",
       "13014": "Passeio Eletromagnético",
+      "13015": "Desejo Irreprimível",
+      "13017": "Sorte Felina",
       "13019": "Caldeirão da Lucidez",
       "13021": "Arca de Medula Sangrenta",
+      "13022": "Travessuras à Luz de Vela",
       "14102": "Almofada de Aço",
       "14104": "O Enxofre",
+      "14121": "Berço Choroso",
+      "14132": "Soar do Coração Noturno",
       "14134": "Coelhinha Meio Açucarada",
       "14137": "Abrigo de Qingming",
       "14138": "Sacrifício da Pureza",
       "14143": "Radiância das Nuvens",
       "14145": "Forja dos Sonhos",
       "14149": "Pensamentos em Canção",
+      "14155": "Exúvia Solar",
+      "14159": "Exaltação do Cavaleiro",
       "14160": "Miragem Incendiária",
-      "14161": "Sede Escarlate"
+      "14161": "Sede Escarlate",
+      "14163": "Garra Aprisionadora",
+      "14166": "Gramofonia Estelar"
     },
     "agents": {
+      "1031": "Nicole",
+      "1211": "Rina",
+      "1311": "Astra Yao",
       "1341": "Zhao",
       "1371": "Yixuan",
       "1421": "Pan Yinhu",
       "1431": "Ye Shunguang",
       "1451": "Lúcia",
       "1491": "Sunna",
+      "1551": "Pyrois",
+      "1591": "Sigrid",
       "1601": "Alvorada",
+      "1611": "Claret",
+      "1621": "Roxy",
+      "1631": "Severian",
       "1661": "Robin"
     }
   },
@@ -270,7 +292,27 @@
       "2_34200": "DEF +16%",
       "2_34300": "DEF +16%",
       "4_34200": "Bónus de dano +15%; com DEF inicial ≥1000/1800, taxa de CRIT +8%/16%",
-      "4_34300": "Taxa CRIT +12%, afiação de Fogo ignora 20% de DEF"
+      "4_34300": "Taxa CRIT +12%, afiação de Fogo ignora 20% de DEF",
+      "2_31400": "ATQ +10%",
+      "2_32300": "Dano Éter +10%",
+      "2_32400": "Dano Elétrico +10%",
+      "2_32500": "Dano de Gelo +10%",
+      "2_32700": "Dano CRIT +16%",
+      "2_33800": "Dano de Gelo +10%",
+      "2_33900": "Dano de Vento +10%",
+      "2_34000": "Dano Éter +10%",
+      "4_31000": "Taxa CRIT +8%; ATQ em combate +18%",
+      "4_31100": "Taxa de PEN +8%; Dano Sup./Cadeia +20%",
+      "4_31400": "ATQ +10%; ATQ ao entrar +25%",
+      "4_32300": "Dano Éter +10%; Dano CRIT +20%",
+      "4_33100": "PV +10%; Taxa CRIT +12%, Dano de Força +10%",
+      "4_33300": "Dano de Ataque Básico +55% (2+4 pçs)",
+      "4_33500": "Dano Físico +10%; Taxa CRIT +20%, ATQ +10%",
+      "4_34000": "Dano Éter +10%; Dano CRIT +30%, ATQ +10%",
+      "2_32800": "ATQ +10%",
+      "2_33600": "Dano Éter +10%",
+      "2_33700": "PV +10%",
+      "2_32600": "Dano Físico +10%"
     },
     "stage": {
       "attrHeading": "Estatísticas do agente",
@@ -335,7 +377,9 @@
       "wasteZero": "Sem excedente",
       "weaponFallback": "Arma",
       "wheelAria": "Roda de equipagem de Discos",
-      "wheelTitle": "DRIVER // Roda de equipagem de Discos"
+      "wheelTitle": "DRIVER // Roda de equipagem de Discos",
+      "statElemDmg": "{stat}",
+      "statBonusElemDmg": "{stat}"
     },
     "statShort": {
       "anomaly_mastery": "Domínio",
@@ -355,7 +399,10 @@
       "pen_flat": "Valor PEN",
       "pen_ratio": "Taxa PEN",
       "phys_dmg": "Dano Físico",
-      "ether_dmg": "Dano Éter"
+      "ether_dmg": "Dano Éter",
+      "elec_dmg": "Dano Elétrico",
+      "ice_dmg": "Dano Gelo",
+      "wind_dmg": "Dano Vento"
     },
     "storage": {
       "invalidBackup": "Formato de cópia de segurança inválido (falta a matriz discs)"
@@ -428,8 +475,9 @@
       "themeToggle": "Alternar tema claro/escuro",
       "weapon": "Arma",
       "targetCrGeneric": "Taxa CRIT alvo fora de combate (100% em combate)",
-      "agentM1": "M1 (+10% Taxa CRIT)",
-      "teammateM6": "M6"
+      "agentM1": "M1",
+      "teammateM6": "M6",
+      "agentM2": "M2"
     },
     "upgrade": {
       "baseEquipped": "6 Discos equipados atualmente",

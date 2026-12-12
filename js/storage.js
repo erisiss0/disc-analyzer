@@ -5,8 +5,13 @@ export const LANG_KEY = 'zzz_sunbringer_lang_v1';
 
 export function createDefaultAgentState(agentCfg) {
   const defaultWeapon = agentCfg?.weapons?.find((w) => w.rank === 'S') || agentCfg?.weapons?.[0] || {};
-  const defaultSet4 = agentCfg?.fourPieceOptions?.[0]?.setId || '';
-  const defaultSet2 = agentCfg?.recommendedTwoPieceId || agentCfg?.twoPieceOptions?.[0]?.setId || '';
+  const firstSet4 = agentCfg?.fourPieceOptions?.[0];
+  const defaultSet4 = typeof firstSet4 === 'string' ? firstSet4 : (firstSet4?.setId || '');
+  const defaultSet2 = agentCfg?.recommendedTwoPieceId || agentCfg?.twoPieceOptions?.[0]?.setId || (typeof agentCfg?.twoPieceOptions?.[0] === 'string' ? agentCfg.twoPieceOptions[0] : '') || '';
+  const agentOptions = {};
+  for (const opt of agentCfg?.agentOptions || []) {
+    agentOptions[opt.id] = Boolean(opt.defaultEnabled);
+  }
   const teammates = {};
   for (const tm of agentCfg?.teammates || []) {
     const subOptions = {};
@@ -24,6 +29,7 @@ export function createDefaultAgentState(agentCfg) {
       refinement: 1,
       set4Id: defaultSet4,
       set2Id: defaultSet2,
+      agentOptions,
       teammates,
     },
     equippedIds: {},
@@ -77,7 +83,7 @@ export function migrateV1ToV2(v1Payload) {
   };
 }
 
-function normalizeStateWithRegistry(state, registry, agentConfigs) {
+export function normalizeStateWithRegistry(state, registry, agentConfigs) {
   const agents = registry?.agents || [];
   const defaultAgentId = registry?.defaultAgentId || agents[0]?.id || '1601-sunbringer';
   const activeAgentId = agents.some((a) => a.id === state?.activeAgentId)
@@ -90,14 +96,40 @@ function normalizeStateWithRegistry(state, registry, agentConfigs) {
     const defaults = createDefaultAgentState(cfg);
     const existing = state?.agentStates?.[entry.id];
     if (existing) {
+      const mergedAgentOptions = {
+        ...(defaults.options.agentOptions || {}),
+        ...(existing.options?.agentOptions || {}),
+      };
+      for (const opt of cfg?.agentOptions || []) {
+        if (mergedAgentOptions[opt.id] && Array.isArray(opt.requires)) {
+          for (const reqId of opt.requires) {
+            if (Object.prototype.hasOwnProperty.call(mergedAgentOptions, reqId)) {
+              mergedAgentOptions[reqId] = true;
+            }
+          }
+        }
+      }
+      const mergedTeammates = { ...(defaults.options.teammates || {}) };
+      for (const [tmId, tmVal] of Object.entries(existing.options?.teammates || {})) {
+        if (mergedTeammates[tmId] && tmVal && typeof tmVal === 'object') {
+          mergedTeammates[tmId] = {
+            ...mergedTeammates[tmId],
+            ...tmVal,
+            subOptions: {
+              ...(mergedTeammates[tmId].subOptions || {}),
+              ...(tmVal.subOptions || {}),
+            },
+          };
+        } else {
+          mergedTeammates[tmId] = tmVal;
+        }
+      }
       agentStates[entry.id] = {
         options: {
           ...defaults.options,
           ...(existing.options || {}),
-          teammates: {
-            ...defaults.options.teammates,
-            ...(existing.options?.teammates || {}),
-          },
+          agentOptions: mergedAgentOptions,
+          teammates: mergedTeammates,
         },
         equippedIds: { ...(existing.equippedIds || {}) },
       };

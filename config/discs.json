@@ -77,6 +77,7 @@
         "Hormone Punk"
       ],
       "twoPiece": {
+        "outAtkPct": 0.1,
         "label": "攻擊力+10%（對挽晝 0 收益）"
       },
       "fourPiece": null
@@ -152,6 +153,7 @@
         "Chaotic Metal"
       ],
       "twoPiece": {
+        "etherDmg": 0.1,
         "label": "以太傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -164,6 +166,7 @@
         "Thunder Metal"
       ],
       "twoPiece": {
+        "elecDmg": 0.1,
         "label": "電屬性傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -176,6 +179,7 @@
         "Polar Metal"
       ],
       "twoPiece": {
+        "iceDmg": 0.1,
         "label": "冰屬性傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -188,6 +192,7 @@
         "Fanged Metal"
       ],
       "twoPiece": {
+        "physDmg": 0.1,
         "label": "物理傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -214,6 +219,7 @@
         "Astral Voice"
       ],
       "twoPiece": {
+        "outAtkPct": 0.1,
         "label": "攻擊力+10%（對挽晝 0 收益）"
       },
       "fourPiece": null
@@ -250,6 +256,7 @@
         "Yunkui Tales"
       ],
       "twoPiece": {
+        "outHpPct": 0.1,
         "label": "生命值+10%（無直接傷害加成）"
       },
       "fourPiece": null
@@ -298,6 +305,7 @@
         "White Water Ballad"
       ],
       "twoPiece": {
+        "physDmg": 0.1,
         "label": "物理傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -310,6 +318,7 @@
         "Shining Aria"
       ],
       "twoPiece": {
+        "etherDmg": 0.1,
         "label": "以太傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -321,6 +330,7 @@
         "雪兔梦游仙境"
       ],
       "twoPiece": {
+        "outHpPct": 0.1,
         "label": "生命值+10%（無直接傷害加成）"
       },
       "fourPiece": null
@@ -332,6 +342,7 @@
         "囚徒手记"
       ],
       "twoPiece": {
+        "iceDmg": 0.1,
         "label": "冰屬性傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -343,6 +354,7 @@
         "呼啸沙龙"
       ],
       "twoPiece": {
+        "windDmg": 0.1,
         "label": "風屬性傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -354,6 +366,7 @@
         "拂晓行纪"
       ],
       "twoPiece": {
+        "etherDmg": 0.1,
         "label": "以太傷害+10%（對燎源無加成）"
       },
       "fourPiece": null
@@ -495,6 +508,21 @@
       "short": "以太傷",
       "isPct": true
     },
+    "elec_dmg": {
+      "label": "電屬性傷害加成",
+      "short": "電傷",
+      "isPct": true
+    },
+    "ice_dmg": {
+      "label": "冰屬性傷害加成",
+      "short": "冰傷",
+      "isPct": true
+    },
+    "wind_dmg": {
+      "label": "風屬性傷害加成",
+      "short": "風傷",
+      "isPct": true
+    },
     "other_elem_dmg": {
       "label": "其他屬性傷害加成",
       "short": "他屬傷",
@@ -567,6 +595,9 @@
         "fire_dmg",
         "phys_dmg",
         "ether_dmg",
+        "elec_dmg",
+        "ice_dmg",
+        "wind_dmg",
         "other_elem_dmg",
         "pen_ratio"
       ],
@@ -577,6 +608,9 @@
         "fire_dmg": 30,
         "phys_dmg": 30,
         "ether_dmg": 30,
+        "elec_dmg": 30,
+        "ice_dmg": 30,
+        "wind_dmg": 30,
         "other_elem_dmg": 30,
         "pen_ratio": 24
       }

@@ -9,10 +9,34 @@
       "configPath": "./config/agents/1601-sunbringer.json"
     },
     {
+      "id": "1611-claret",
+      "slug": "1611-claret",
+      "archetype": "sharp",
+      "configPath": "./config/agents/1611-claret.json"
+    },
+    {
       "id": "1431-ye-shunguang",
       "slug": "1431-ye-shunguang",
       "archetype": "direct",
       "configPath": "./config/agents/1431-ye-shunguang.json"
+    },
+    {
+      "id": "1631-severian",
+      "slug": "1631-severian",
+      "archetype": "direct",
+      "configPath": "./config/agents/1631-severian.json"
+    },
+    {
+      "id": "1591-sigrid",
+      "slug": "1591-sigrid",
+      "archetype": "direct",
+      "configPath": "./config/agents/1591-sigrid.json"
+    },
+    {
+      "id": "1551-pyrois",
+      "slug": "1551-pyrois",
+      "archetype": "direct",
+      "configPath": "./config/agents/1551-pyrois.json"
     },
     {
       "id": "1371-yixuan",

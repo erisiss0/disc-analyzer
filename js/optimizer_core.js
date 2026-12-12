@@ -956,13 +956,15 @@ function searchBestPlansForFilter(topBases, evalGoal, baselineEval, axes, agentC
   };
 }
 
-function quickScoreDiscForBase(disc, axes, elementKey) {
+function quickScoreDiscForBase(disc, axes, elementKey, agentCfg = null) {
   const vec = extractGenericDiscVector(disc, elementKey);
   const p = axes.primarySubstat;
   const s = axes.secondarySubstat;
   const f = axes.fallbackSubstat;
+  const hasCrToAtk = Boolean(agentCfg?.agent?.critRateToInAtkFlat);
+  const pWeight = p === 'crit_rate' && hasCrToAtk ? 135 : 100;
   return (
-    (vec[p] || 0) * 100 +
+    (vec[p] || 0) * pWeight +
     (vec[s] || 0) * 45 +
     (vec[f] || 0) * 50 +
     vec.elem_dmg * 50 +
@@ -971,9 +973,9 @@ function quickScoreDiscForBase(disc, axes, elementKey) {
   );
 }
 
-function pickTopDiscsPerSlot(discs, axes, elementKey, limit = 2) {
+function pickTopDiscsPerSlot(discs, axes, elementKey, limit = 2, agentCfg = null) {
   return [...discs]
-    .sort((a, b) => quickScoreDiscForBase(b, axes, elementKey) - quickScoreDiscForBase(a, axes, elementKey))
+    .sort((a, b) => quickScoreDiscForBase(b, axes, elementKey, agentCfg) - quickScoreDiscForBase(a, axes, elementKey, agentCfg))
     .slice(0, limit);
 }
 
@@ -1036,7 +1038,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, agen
   const targetSet4Id = opts.set4Id;
   const targetSet2Id = opts.set2Id || 'auto';
   const defaultSet4Id = normalizeSetId(agentCfg?.fourPieceOptions?.[0]);
-  let swapKind = (targetSet4Id && defaultSet4Id && targetSet4Id !== defaultSet4Id) || targetSet4Id === '34200'
+  let swapKind = targetSet4Id && defaultSet4Id && targetSet4Id !== defaultSet4Id
     ? 'swap4'
     : 'swap2';
 
@@ -1079,7 +1081,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, agen
     for (const s2Id of s2PoolIds) {
       const s2BySlot = {};
       for (let s = 1; s <= 6; s += 1) {
-        s2BySlot[s] = pickTopDiscsPerSlot(bySlot[s].filter((d) => d.setId === s2Id), axes, elementKey, 2);
+        s2BySlot[s] = pickTopDiscsPerSlot(bySlot[s].filter((d) => d.setId === s2Id), axes, elementKey, 2, agentCfg);
       }
       for (const [p1, p2] of SLOT_PAIRS_15) {
         for (const dA of s2BySlot[p1]) {
@@ -1125,7 +1127,7 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, agen
 
     const s4BySlot = {};
     for (let s = 1; s <= 6; s += 1) {
-      s4BySlot[s] = pickTopDiscsPerSlot(bySlot[s].filter((d) => d.setId === targetSet4Id), axes, elementKey, 2);
+      s4BySlot[s] = pickTopDiscsPerSlot(bySlot[s].filter((d) => d.setId === targetSet4Id), axes, elementKey, 2, agentCfg);
     }
     for (const [p1, p2] of SLOT_PAIRS_15) {
       const fourSlots = [1, 2, 3, 4, 5, 6].filter((s) => s !== p1 && s !== p2);
@@ -1177,8 +1179,8 @@ export function computeSwapSubstatTargets(inventory, options, baselineEval, agen
   const otherBases = baseCandidates
     .filter((b) => !b.isBaselineBase)
     .sort((a, b) => {
-      const scoreA = a.keptDiscs.reduce((acc, d) => acc + quickScoreDiscForBase(d, axes, elementKey), 0);
-      const scoreB = b.keptDiscs.reduce((acc, d) => acc + quickScoreDiscForBase(d, axes, elementKey), 0);
+      const scoreA = a.keptDiscs.reduce((acc, d) => acc + quickScoreDiscForBase(d, axes, elementKey, agentCfg), 0);
+      const scoreB = b.keptDiscs.reduce((acc, d) => acc + quickScoreDiscForBase(d, axes, elementKey, agentCfg), 0);
       return scoreB - scoreA;
     });
 

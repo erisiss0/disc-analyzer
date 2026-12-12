@@ -406,5 +406,515 @@
       { "type": "atk_flat", "value": 19 }
     ],
     "source": "manual"
+  },
+  {
+    "id": "sample-1611-1",
+    "isDisc": true,
+    "setId": "34200",
+    "setName": "荊棘玫瑰",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "def_flat", "value": 15 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-2",
+    "isDisc": true,
+    "setId": "34200",
+    "setName": "荊棘玫瑰",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-3",
+    "isDisc": true,
+    "setId": "34200",
+    "setName": "荊棘玫瑰",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_pct", "value": 14.4 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-4",
+    "isDisc": true,
+    "setId": "34200",
+    "setName": "荊棘玫瑰",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "crit_rate", "value": 24 },
+    "substats": [
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "def_flat", "value": 30 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-5",
+    "isDisc": true,
+    "setId": "34200",
+    "setName": "荊棘玫瑰",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "elec_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "def_flat", "value": 15 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-6",
+    "isDisc": true,
+    "setId": "34200",
+    "setName": "荊棘玫瑰",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_pct", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_flat", "value": 30 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-7",
+    "isDisc": true,
+    "setId": "31100",
+    "setName": "河豚電音",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1611-8",
+    "isDisc": true,
+    "setId": "31100",
+    "setName": "河豚電音",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "pen_ratio", "value": 24 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "def_pct", "value": 9.6 },
+      { "type": "atk_pct", "value": 3 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-1",
+    "isDisc": true,
+    "setId": "33300",
+    "setName": "拂曉生花",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-2",
+    "isDisc": true,
+    "setId": "33300",
+    "setName": "拂曉生花",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-3",
+    "isDisc": true,
+    "setId": "33300",
+    "setName": "拂曉生花",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-4",
+    "isDisc": true,
+    "setId": "33300",
+    "setName": "拂曉生花",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "crit_rate", "value": 24 },
+    "substats": [
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 19 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-5",
+    "isDisc": true,
+    "setId": "33300",
+    "setName": "拂曉生花",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "wind_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "atk_flat", "value": 38 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-6",
+    "isDisc": true,
+    "setId": "33300",
+    "setName": "拂曉生花",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_pct", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_flat", "value": 38 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-7",
+    "isDisc": true,
+    "setId": "33900",
+    "setName": "呼嘯沙龍",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1631-8",
+    "isDisc": true,
+    "setId": "33900",
+    "setName": "呼嘯沙龍",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "wind_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-1",
+    "isDisc": true,
+    "setId": "31400",
+    "setName": "激素龐克",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-2",
+    "isDisc": true,
+    "setId": "31400",
+    "setName": "激素龐克",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 2.4 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-3",
+    "isDisc": true,
+    "setId": "31400",
+    "setName": "激素龐克",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 2.4 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-4",
+    "isDisc": true,
+    "setId": "31400",
+    "setName": "激素龐克",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "crit_dmg", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 38 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-5",
+    "isDisc": true,
+    "setId": "31400",
+    "setName": "激素龐克",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "ice_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 2.4 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-6",
+    "isDisc": true,
+    "setId": "31400",
+    "setName": "激素龐克",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_pct", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_flat", "value": 38 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-7",
+    "isDisc": true,
+    "setId": "32500",
+    "setName": "極地重金屬",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 2.4 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1591-8",
+    "isDisc": true,
+    "setId": "32500",
+    "setName": "極地重金屬",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "ice_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1551-1",
+    "isDisc": true,
+    "setId": "34000",
+    "setName": "拂曉行紀",
+    "slot": 1,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "hp_flat", "value": 2200 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1551-2",
+    "isDisc": true,
+    "setId": "34000",
+    "setName": "拂曉行紀",
+    "slot": 2,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_flat", "value": 316 },
+    "substats": [
+      { "type": "crit_rate", "value": 4.8 },
+      { "type": "crit_dmg", "value": 14.4 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1551-3",
+    "isDisc": true,
+    "setId": "34000",
+    "setName": "拂曉行紀",
+    "slot": 3,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "def_flat", "value": 184 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "atk_flat", "value": 19 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1551-4",
+    "isDisc": true,
+    "setId": "34000",
+    "setName": "拂曉行紀",
+    "slot": 4,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "crit_dmg", "value": 48 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "atk_pct", "value": 9 },
+      { "type": "atk_flat", "value": 19 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1551-5",
+    "isDisc": true,
+    "setId": "34000",
+    "setName": "拂曉行紀",
+    "slot": 5,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "ether_dmg", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_pct", "value": 6 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
+  },
+  {
+    "id": "sample-1551-6",
+    "isDisc": true,
+    "setId": "34000",
+    "setName": "拂曉行紀",
+    "slot": 6,
+    "rank": "S",
+    "level": 15,
+    "mainStat": { "type": "atk_pct", "value": 30 },
+    "substats": [
+      { "type": "crit_rate", "value": 7.2 },
+      { "type": "crit_dmg", "value": 9.6 },
+      { "type": "atk_flat", "value": 38 },
+      { "type": "pen_flat", "value": 9 }
+    ],
+    "source": "sample"
   }
 ]

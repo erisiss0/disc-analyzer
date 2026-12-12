@@ -1,0 +1,219 @@
+{
+  "version": 2,
+  "archetype": "direct",
+  "agent": {
+    "id": "1631",
+    "slug": "1631-severian",
+    "name": "賽維里安",
+    "specialty": "強攻",
+    "element": "風屬性",
+    "elementKey": "wind",
+    "level": 60,
+    "baseHp": 7826,
+    "baseAtk": 933,
+    "baseDef": 606,
+    "baseOutCritRate": 0.05,
+    "baseOutCritDmg": 0.788,
+    "coreInCritDmg": 0.60,
+    "coreInDmg": 0.25,
+    "inCritRateCap": 1.0,
+    "critRateToInAtkFlat": {
+      "perPct": 8.5,
+      "maxCritRate": 1.0
+    }
+  },
+  "agentOptions": [
+    {
+      "id": "m1",
+      "labelKey": "topbar.agentM1",
+      "name": "M1",
+      "defaultEnabled": false,
+      "effects": {
+        "resIgnore": 0.15
+      }
+    },
+    {
+      "id": "m2",
+      "labelKey": "topbar.agentM2",
+      "name": "M2",
+      "defaultEnabled": false,
+      "requires": ["m1"],
+      "effects": {
+        "inPenRatio": 0.20
+      }
+    }
+  ],
+  "teammates": [
+    {
+      "id": "roxie",
+      "agentId": "1621",
+      "name": "洛克茜",
+      "defaultEnabled": false,
+      "effects": {
+        "inCritDmg": 0.40,
+        "inDmg": 0.30
+      },
+      "subOptions": []
+    },
+    {
+      "id": "sunna",
+      "agentId": "1491",
+      "name": "千夏",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1100
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14149",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《思絡成歌》",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.25,
+            "inAtkPct": 0.10
+          }
+        }
+      ]
+    },
+    {
+      "id": "rina",
+      "agentId": "1211",
+      "name": "麗娜",
+      "defaultEnabled": false,
+      "effects": {
+        "inPenRatio": 0.30
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14121",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《啜泣搖籃》",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.10
+          }
+        },
+        {
+          "id": "m1",
+          "labelKey": "topbar.robinM1",
+          "name": "1命",
+          "defaultEnabled": false,
+          "effects": {
+            "inPenRatio": 0.085
+          }
+        }
+      ]
+    },
+    {
+      "id": "astra",
+      "agentId": "1311",
+      "name": "耀嘉音",
+      "defaultEnabled": false,
+      "effects": {
+        "inAtkFlat": 1200,
+        "inDmg": 0.20,
+        "inCritDmg": 0.25
+      },
+      "subOptions": []
+    }
+  ],
+  "weapons": [
+    {
+      "id": "14163",
+      "name": "禁罪囚籠",
+      "shortName": "專武《禁罪囚籠》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 713,
+      "outCritRate": 0.24,
+      "inCritRate": 0.20,
+      "inAtkPct": 0.10,
+      "resIgnore": 0.15,
+      "refinements": null
+    },
+    {
+      "id": "14132",
+      "name": "心弦夜響",
+      "shortName": "S 級《心弦夜響》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 713,
+      "outCritRate": 0.24,
+      "inCritDmg": 0.50,
+      "refinements": null
+    },
+    {
+      "id": "14104",
+      "name": "硫磺石",
+      "shortName": "常駐 S《硫磺石》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseAtk": 684,
+      "outAtkPct": 0.30,
+      "inAtkPct": 0.28,
+      "refinements": null
+    },
+    {
+      "id": "13015",
+      "name": "強音熱望",
+      "shortName": "A 級《強音熱望》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseAtk": 594,
+      "outCritRate": 0.20,
+      "refinements": {
+        "1": { "inAtkPct": 0.06 },
+        "2": { "inAtkPct": 0.069 },
+        "3": { "inAtkPct": 0.078 },
+        "4": { "inAtkPct": 0.087 },
+        "5": { "inAtkPct": 0.096 }
+      }
+    }
+  ],
+  "fourPieceOptions": [
+    {
+      "setId": "33300",
+      "name": "拂曉生花",
+      "effects": {
+        "inDmg": 0.55
+      },
+      "note": "2件普攻傷+15%；4件普攻增傷+40%（合計+55%）"
+    },
+    {
+      "setId": "31100",
+      "name": "河豚電音",
+      "effects": {
+        "penRatio": 0.08,
+        "inDmg": 0.20
+      },
+      "note": "2件穿透+8%；4件終結技/連攜增傷+20%"
+    },
+    {
+      "setId": "31000",
+      "name": "啄木鳥電音",
+      "effects": {
+        "outCritRate": 0.08,
+        "inAtkPct": 0.18
+      },
+      "note": "2件暴率+8%；4件局內攻擊+18%"
+    }
+  ],
+  "twoPieceOptions": [
+    { "setId": "31100", "name": "河豚電音", "effects": { "penRatio": 0.08 } },
+    { "setId": "31000", "name": "啄木鳥電音", "effects": { "outCritRate": 0.08 } },
+    { "setId": "32700", "name": "折枝劍歌", "effects": { "outCritDmg": 0.16 } },
+    { "setId": "33900", "name": "呼嘯沙龍", "effects": { "outElemDmg": 0.10 } },
+    { "setId": "31400", "name": "激素龐克", "effects": { "outAtkPct": 0.10 } },
+    { "setId": "32800", "name": "靜聽嘉音", "effects": { "outAtkPct": 0.10 } }
+  ],
+  "recommendedTwoPieceId": "31100",
+  "recommendedMainStats": {
+    "4": ["crit_rate", "crit_dmg", "atk_pct"],
+    "5": ["pen_ratio", "wind_dmg", "atk_pct"],
+    "6": ["atk_pct"]
+  },
+  "substatPriority": ["crit_rate", "crit_dmg", "atk_pct", "pen_flat", "atk_flat"]
+}

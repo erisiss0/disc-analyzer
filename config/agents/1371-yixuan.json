@@ -29,6 +29,16 @@
       "effects": {
         "inCritRate": 0.10
       }
+    },
+    {
+      "id": "m2",
+      "labelKey": "topbar.agentM2",
+      "name": "M2",
+      "defaultEnabled": false,
+      "requires": ["m1"],
+      "effects": {
+        "resIgnore": 0.15
+      }
     }
   ],
   "teammates": [
@@ -160,6 +170,13 @@
       "name": "折枝劍歌",
       "effects": {
         "outCritDmg": 0.16
+      }
+    },
+    {
+      "setId": "33700",
+      "name": "雪兔夢遊仙境",
+      "effects": {
+        "outHpPct": 0.10
       }
     }
   ],

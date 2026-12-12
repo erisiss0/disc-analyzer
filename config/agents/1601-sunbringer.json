@@ -19,6 +19,17 @@
     "slug": "1601-sunbringer",
     "elementKey": "fire"
   },
+  "agentOptions": [
+    {
+      "id": "m1",
+      "labelKey": "topbar.agentM1",
+      "name": "M1",
+      "defaultEnabled": false,
+      "effects": {
+        "resIgnore": 0.15
+      }
+    }
+  ],
   "teammates": [
     {
       "id": "robin",
@@ -125,6 +136,7 @@
     "31000",
     "32200",
     "31500",
+    "32700",
     "34300",
     "34200",
     "31100"

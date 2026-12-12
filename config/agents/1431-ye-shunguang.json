@@ -15,10 +15,33 @@
     "baseOutCritRate": 0.194,
     "baseOutCritDmg": 0.50,
     "coreInCritRate": 0.30,
-    "coreInDmg": 0.35,
-    "coreDefIgnore": 0.20,
+    "coreInDmg": 0.25,
+    "coreDefIgnore": 0,
     "inCritRateCap": 1.0
   },
+  "agentOptions": [
+    {
+      "id": "m1",
+      "labelKey": "topbar.agentM1",
+      "name": "M1",
+      "defaultEnabled": false,
+      "effects": {
+        "inDmg": 0.10,
+        "defIgnore": 0.20
+      }
+    },
+    {
+      "id": "m2",
+      "labelKey": "topbar.agentM2",
+      "name": "M2",
+      "defaultEnabled": false,
+      "requires": ["m1"],
+      "effects": {
+        "defIgnore": 0.20
+      },
+      "note": "強E/終結技無視40%防禦，折算全軸等效+20%"
+    }
+  ],
   "teammates": [
     {
       "id": "zhao",
@@ -158,6 +181,13 @@
       "name": "靜聽嘉音",
       "effects": {
         "outAtkPct": 0.10
+      }
+    },
+    {
+      "setId": "32600",
+      "name": "獠牙重金屬",
+      "effects": {
+        "outElemDmg": 0.10
       }
     }
   ],

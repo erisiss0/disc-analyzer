@@ -168,3 +168,48 @@ test('sheer 體系（儀玄）：潘引壺 M0/M6 與盧西婭＋專武貫穿力�
   assert.ok(Math.abs(fullTeam.sheerForce - sheerForce) < 1e-6);
   assert.ok(Math.abs(fullTeam.expectedDamage - expected) / expected < 0.001);
 });
+
+test('sheer 體系（儀玄）：M2 無視 15% 以太抗性（resMultiplier = 1.15）驗證', () => {
+  const m1Only = evaluateBuild(makeDiscs(12, 0, 0), {
+    weaponId: '14137',
+    set4Id: '33100',
+    set2Id: '31000',
+    agentOptions: { m1: true, m2: false },
+    teammates: {},
+  }, yixuanCfg, discsCfg);
+
+  const m1AndM2 = evaluateBuild(makeDiscs(12, 0, 0), {
+    weaponId: '14137',
+    set4Id: '33100',
+    set2Id: '31000',
+    agentOptions: { m1: true, m2: true },
+    teammates: {},
+  }, yixuanCfg, discsCfg);
+
+  assert.equal(m1Only.resIgnore, 0);
+  assert.equal(m1Only.resMultiplier, 1);
+  assert.ok(Math.abs(m1AndM2.resIgnore - 0.15) < 1e-9);
+  assert.ok(Math.abs(m1AndM2.resMultiplier - 1.15) < 1e-9);
+  assert.ok(Math.abs(m1AndM2.expectedDamage / m1Only.expectedDamage - 1.15) < 1e-9);
+});
+
+test('sheer 體系（儀玄）：雪兔夢遊仙境 33700 2件套生命+10% 推升生命與貫穿力', () => {
+  const baseDiscs = makeDiscs(12, 0, 0);
+  const snowDiscs = baseDiscs.map((d) => (d.setId === '31000' ? { ...d, setId: '33700' } : d));
+  const no2pc = evaluateBuild(baseDiscs, {
+    weaponId: '14137',
+    set4Id: '33100',
+    set2Id: '33700',
+    teammates: {},
+  }, yixuanCfg, discsCfg);
+  const with33700 = evaluateBuild(snowDiscs, {
+    weaponId: '14137',
+    set4Id: '33100',
+    set2Id: '33700',
+    teammates: {},
+  }, yixuanCfg, discsCfg);
+
+  const expectedHpGain = 8373 * 0.10;
+  assert.ok(Math.abs((with33700.outHp - no2pc.outHp) - expectedHpGain) < 1e-6);
+  assert.ok(Math.abs((with33700.sheerForce - no2pc.sheerForce) - expectedHpGain * 0.10) < 1e-6);
+});

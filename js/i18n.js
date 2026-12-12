@@ -384,11 +384,11 @@ export function getTermStatShort(statType) {
 
 export function getTermAgent(agentId) {
   const id = agentId === null || agentId === undefined ? '' : String(agentId).trim();
-  if (id === '1611') return getBundle().terms?.claret || '';
   if (id) {
     const mapped = termLookup('agents', id);
     if (mapped && mapped !== id) return mapped;
   }
+  if (id === '1611') return getBundle().terms?.claret || '';
   if (!id || id === '1601') return getBundle().terms?.agent || '';
   return '';
 }

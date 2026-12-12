@@ -6,9 +6,9 @@
 https://erisiss0.github.io/disc-analyzer/
 ```
 
-《絕區零》多角色純前端驅動盤辨識與配裝最佳化工具。支援三大體系與角色：**挽晝（鋒御）**、**葉瞬光（強攻）**、**儀玄（命破）**；三人共用同一盤庫，但各自保有獨立裝備狀態與最佳化結果，切換角色不需重複鍵入盤庫。
+《絕區零》多角色純前端驅動盤辨識與配裝最佳化工具。支援三大體系共 7 位角色：**挽晝、克拉蕾（鋒御）**、**葉瞬光、賽維里安、希格莉德、佩洛伊斯（強攻）**、**儀玄（命破）**；所有角色共用同一盤庫，但各自保有獨立裝備狀態與最佳化結果，透過頂欄職業浮層即可一鍵切換角色而不需重複鍵入盤庫。
 
-A purely client-side Zenless Zone Zero drive disc analyzer and optimizer for multiple agents. Supports three archetypes and characters: **Sunbringer (Defense / 鋒御)**, **Ye Shunguang (Attack / 強攻)**, and **Yixuan (Rupture / 命破)**. All agents share one disc pool while keeping independent equipment states; switching agents requires no re-entry.
+A purely client-side Zenless Zone Zero drive disc analyzer and optimizer for multiple agents. Supports three archetypes and 7 characters: **Sunbringer, Claret (Armorer / 鋒御)**, **Ye Shunguang, Severian, Sigrid, Pyrois (Attack / 強攻)**, and **Yixuan (Rupture / 命破)**. All agents share one disc pool while keeping independent equipment states; switching agents via the topbar archetype popover requires no re-entry.
 
 ## 功能特色 / Features
 

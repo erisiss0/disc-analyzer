@@ -1,0 +1,206 @@
+{
+  "version": 2,
+  "archetype": "sharp",
+  "agent": {
+    "id": "1611",
+    "slug": "1611-claret",
+    "name": "克拉蕾",
+    "specialty": "鋒御",
+    "element": "電屬性",
+    "elementKey": "elec",
+    "level": 60,
+    "baseDef": 441,
+    "baseOutCritRate": 0.338,
+    "baseOutCritDmg": 0.50,
+    "baseRuiCritDmg": 1.50,
+    "additionalRuiCritDmg": 0.25,
+    "passiveCritDmgToCritRate": 0.35,
+    "coreInCritRate": 0.30,
+    "coreDefIgnore": 0,
+    "inCritRateCap": 2.0
+  },
+  "agentOptions": [
+    {
+      "id": "m2",
+      "labelKey": "topbar.agentM2",
+      "name": "M2",
+      "defaultEnabled": false,
+      "effects": {
+        "resIgnore": 0.18
+      }
+    }
+  ],
+  "teammates": [
+    {
+      "id": "robin",
+      "agentId": "1661",
+      "name": "知更鳥",
+      "defaultEnabled": false,
+      "effects": {
+        "inDefFlat": 1000,
+        "inDmg": 0.38
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14166",
+          "labelKey": "topbar.robinSig",
+          "name": "專武",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.17,
+            "additionalRuiCritDmg": 0.15
+          }
+        },
+        {
+          "id": "m1",
+          "labelKey": "topbar.robinM1",
+          "name": "1命",
+          "defaultEnabled": false,
+          "effects": {
+            "defIgnore": 0.20
+          }
+        }
+      ]
+    },
+    {
+      "id": "rina",
+      "agentId": "1211",
+      "name": "麗娜",
+      "defaultEnabled": false,
+      "effects": {
+        "inPenRatio": 0.30,
+        "inDmg": 0.10
+      },
+      "subOptions": [
+        {
+          "id": "signature",
+          "weaponId": "14121",
+          "labelKey": "topbar.robinSig",
+          "name": "專武《啜泣搖籃》",
+          "defaultEnabled": false,
+          "effects": {
+            "inDmg": 0.10
+          }
+        },
+        {
+          "id": "m1",
+          "labelKey": "topbar.robinM1",
+          "name": "1命",
+          "defaultEnabled": false,
+          "effects": {
+            "inPenRatio": 0.085
+          }
+        }
+      ]
+    },
+    {
+      "id": "roxie",
+      "agentId": "1621",
+      "name": "洛克茜",
+      "defaultEnabled": false,
+      "effects": {
+        "additionalRuiCritDmg": 0.20
+      },
+      "subOptions": []
+    }
+  ],
+  "weapons": [
+    {
+      "id": "14161",
+      "name": "猩紅渴望",
+      "shortName": "專武《猩紅渴望》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseDef": 431,
+      "outDefPct": 0.48,
+      "outCritRate": 0,
+      "inCritRate": 0.25,
+      "inElemDmg": 0.15,
+      "inElemRuiDmg": 0.10,
+      "refinements": null
+    },
+    {
+      "id": "14160",
+      "name": "蜃炎夢火",
+      "shortName": "S 級《蜃炎夢火》",
+      "rank": "S",
+      "hasRefinement": false,
+      "baseDef": 446,
+      "outDefPct": 0.48,
+      "outCritRate": 0,
+      "inCritRate": 0.20,
+      "inElemDmg": 0,
+      "inElemRuiDmg": 0,
+      "refinements": null
+    },
+    {
+      "id": "13021",
+      "name": "血髓秘匣",
+      "shortName": "大月卡《血髓秘匣》",
+      "rank": "A",
+      "hasRefinement": true,
+      "baseDef": 356,
+      "outDefPct": 0,
+      "outCritRate": 0.20,
+      "inCritRate": 0,
+      "inElemDmg": 0,
+      "inElemRuiDmg": 0,
+      "refinements": {
+        "1": { "ratePer1Pct": 0.0048, "cap": 0.24 },
+        "2": { "ratePer1Pct": 0.0056, "cap": 0.28 },
+        "3": { "ratePer1Pct": 0.0064, "cap": 0.32 },
+        "4": { "ratePer1Pct": 0.0072, "cap": 0.36 },
+        "5": { "ratePer1Pct": 0.008, "cap": 0.40 }
+      }
+    },
+    {
+      "id": "13022",
+      "name": "燭光詭計",
+      "shortName": "A 級《燭光詭計》",
+      "rank": "A",
+      "hasRefinement": false,
+      "baseDef": 356,
+      "outDefPct": 0.40,
+      "outCritRate": 0,
+      "inCritRate": 0.08,
+      "inElemDmg": 0,
+      "inElemRuiDmg": 0,
+      "refinements": null
+    },
+    {
+      "id": "13017",
+      "name": "喵運當頭",
+      "shortName": "A 級《喵運當頭》",
+      "rank": "A",
+      "hasRefinement": false,
+      "baseDef": 356,
+      "outDefPct": 0.40,
+      "outCritRate": 0,
+      "inDefPct": 0.16,
+      "inCritRate": 0,
+      "inElemDmg": 0,
+      "inElemRuiDmg": 0,
+      "refinements": null
+    }
+  ],
+  "fourPieceOptions": [
+    "34200"
+  ],
+  "twoPieceOptions": [
+    "31100",
+    "31000",
+    "32400",
+    "31500",
+    "32700",
+    "34200",
+    "34300"
+  ],
+  "recommendedTwoPieceId": "31100",
+  "recommendedMainStats": {
+    "4": ["crit_rate", "crit_dmg", "def_pct"],
+    "5": ["pen_ratio", "elec_dmg", "def_pct"],
+    "6": ["def_pct"]
+  },
+  "substatPriority": ["crit_rate", "crit_dmg", "def_pct", "def_flat", "pen_flat"]
+}

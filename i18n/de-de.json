@@ -57,32 +57,54 @@
       "pen_ratio": "Durchschlagsrate",
       "sharp_crit_dmg": "Lazeration-SCH",
       "phys_dmg": "Phys. SCH-Bonus",
-      "ether_dmg": "Äther-SCH-Bonus"
+      "ether_dmg": "Äther-SCH-Bonus",
+      "elec_dmg": "Elektro-SCH-Bonus",
+      "ice_dmg": "Eis-SCH-Bonus",
+      "wind_dmg": "Wind-SCH-Bonus"
     },
     "weapons": {
+      "13001": "Straßenstar",
       "13012": "Rätselsphäre",
+      "13013": "Vergoldete Blüte",
       "13014": "Radiowellenreise",
+      "13015": "Sehnsucht in Marcato",
+      "13017": "Enormiaues Glück",
       "13019": "Kessel der Klarheit",
       "13021": "Blutmarktruhe",
+      "13022": "Intrige im Kerzenlicht",
       "14102": "Stahlpfote",
       "14104": "Schwefelstein",
+      "14121": "Weinende Wiege",
+      "14132": "Rührende Nachtmelodie",
       "14134": "Halbzuckerhäschen",
       "14137": "Käfig des Qingming",
       "14138": "Zerrissene Unschuld",
       "14143": "Wolkenspaltglanz",
       "14145": "Traumlichtherd",
       "14149": "Gedankentakt",
+      "14155": "Sol Exuvia",
+      "14159": "Lobpreisung der Ritterin",
       "14160": "Illusion des Drachenfeuers",
-      "14161": "Blutroter Durst"
+      "14161": "Blutroter Durst",
+      "14163": "Eiserne Kerkerhaft",
+      "14166": "Schillernde Sternenmelodie"
     },
     "agents": {
+      "1031": "Nicole",
+      "1211": "Rina",
+      "1311": "Astra Yao",
       "1341": "Zhao",
       "1371": "Yixuan",
       "1421": "Pan Yinhu",
       "1431": "Ye Shunguang",
       "1451": "Lucia",
       "1491": "Sunna",
+      "1551": "Pyrois",
+      "1591": "Sigrid",
       "1601": "Morgenrot",
+      "1611": "Claret",
+      "1621": "Roxy",
+      "1631": "Severian",
       "1661": "Robin"
     }
   },
@@ -270,7 +292,27 @@
       "2_34200": "DEF +16%",
       "2_34300": "DEF +16%",
       "4_34200": "Schadensbonus +15%; bei Anfangs-DEF ≥1000/1800 +8%/16% CRIT-Rate",
-      "4_34300": "CRIT-Rate +12%, Feuer-Schärfung ignoriert 20 % DEF"
+      "4_34300": "CRIT-Rate +12%, Feuer-Schärfung ignoriert 20 % DEF",
+      "2_31400": "ANG +10 %",
+      "2_32300": "Äther-SCH +10 %",
+      "2_32400": "Elektro-SCH +10 %",
+      "2_32500": "Eis-SCH +10 %",
+      "2_32700": "KRIT-SCH +16 %",
+      "2_33800": "Eis-SCH +10 %",
+      "2_33900": "Wind-SCH +10 %",
+      "2_34000": "Äther-SCH +10 %",
+      "4_31000": "KRIT-Rate +8 %; Kampf-ANG +18 %",
+      "4_31100": "Durchdr.-Rate +8 %; Ult/Ketten-SCH +20 %",
+      "4_31400": "ANG +10 %; Einwechsel-ANG +25 %",
+      "4_32300": "Äther-SCH +10 %; KRIT-SCH +20 %",
+      "4_33100": "LP +10 %; KRIT-Rate +12 %, Durchschlags-SCH +10 %",
+      "4_33300": "Standardangriff-SCH +55 % (2+4 Teile)",
+      "4_33500": "Physischer SCH +10 %; KRIT-Rate +20 %, ANG +10 %",
+      "4_34000": "Äther-SCH +10 %; KRIT-SCH +30 %, ANG +10 %",
+      "2_32800": "ANG +10 %",
+      "2_33600": "Äther-SCH +10 %",
+      "2_33700": "LP +10%",
+      "2_32600": "Phys. SCH +10%"
     },
     "stage": {
       "attrHeading": "Agentenstatus",
@@ -335,7 +377,9 @@
       "wasteZero": "Kein Überlauf",
       "weaponFallback": "Waffe",
       "wheelAria": "Laufscheiben-Ausrüstungsrad",
-      "wheelTitle": "DRIVER // Laufscheiben-Ausrüstungsrad"
+      "wheelTitle": "DRIVER // Laufscheiben-Ausrüstungsrad",
+      "statElemDmg": "{stat}",
+      "statBonusElemDmg": "{stat}"
     },
     "statShort": {
       "anomaly_mastery": "Beherrschung",
@@ -355,7 +399,10 @@
       "pen_flat": "PEN-Wert",
       "pen_ratio": "PEN-Rate",
       "phys_dmg": "Phys.-SCH",
-      "ether_dmg": "Äther-SCH"
+      "ether_dmg": "Äther-SCH",
+      "elec_dmg": "Elektro-SCH",
+      "ice_dmg": "Eis-SCH",
+      "wind_dmg": "Wind-SCH"
     },
     "storage": {
       "invalidBackup": "Ungültiges Backup-Format (Array „discs“ fehlt)"
@@ -428,8 +475,9 @@
       "themeToggle": "Helles und dunkles Design umschalten",
       "weapon": "Waffe",
       "targetCrGeneric": "Ziel-KRIT-Rate außerhalb des Kampfes (100 % im Kampf)",
-      "agentM1": "M1 (+10 % KRIT-Rate)",
-      "teammateM6": "M6"
+      "agentM1": "M1",
+      "teammateM6": "M6",
+      "agentM2": "M2"
     },
     "upgrade": {
       "baseEquipped": "Aktuell ausgerüstete 6 Laufscheiben",

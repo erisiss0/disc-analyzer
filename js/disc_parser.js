@@ -216,10 +216,15 @@ const S2T_CHAR_MAP = {
 
 const CANONICAL_STATS = [
   { key: 'fire_dmg', label: '火屬性傷害加成', aliases: ['火屬性傷害', '火傷加成', '火傷'], baseKind: null },
+  { key: 'phys_dmg', label: '物理傷害加成', aliases: ['物理傷害', '物傷加成', '物傷'], baseKind: null },
+  { key: 'ether_dmg', label: '以太傷害加成', aliases: ['以太傷害', '乙太傷害加成', '乙太傷害', '以太傷'], baseKind: null },
+  { key: 'elec_dmg', label: '電屬性傷害加成', aliases: ['電屬性傷害', '電傷加成', '電傷'], baseKind: null },
+  { key: 'ice_dmg', label: '冰屬性傷害加成', aliases: ['冰屬性傷害', '冰傷加成', '冰傷'], baseKind: null },
+  { key: 'wind_dmg', label: '風屬性傷害加成', aliases: ['風屬性傷害', '風傷加成', '風傷'], baseKind: null },
   {
     key: 'other_elem_dmg',
     label: '其他屬性傷害加成',
-    aliases: ['物理傷害加成', '冰屬性傷害加成', '電屬性傷害加成', '以太傷害加成', '風屬性傷害加成', '流明傷害加成'],
+    aliases: ['流明傷害加成', '流明傷害'],
     baseKind: null,
   },
   { key: 'crit_rate', label: '暴擊率', aliases: ['暴率'], baseKind: null },
@@ -515,7 +520,22 @@ function matchStatName(rawName, context = {}) {
   if (/火.{0,4}傷/.test(cleaned)) {
     return { fixedType: 'fire_dmg', baseKind: null, label: '火屬性傷害加成', score: 1 };
   }
-  if (/(?:物理|冰|電|以太|乙太|風|流明).{0,4}傷/.test(cleaned)) {
+  if (/物理.{0,4}傷/.test(cleaned)) {
+    return { fixedType: 'phys_dmg', baseKind: null, label: '物理傷害加成', score: 1 };
+  }
+  if (/(?:以太|乙太).{0,4}傷/.test(cleaned)) {
+    return { fixedType: 'ether_dmg', baseKind: null, label: '以太傷害加成', score: 1 };
+  }
+  if (/(?:電|电).{0,4}傷/.test(cleaned)) {
+    return { fixedType: 'elec_dmg', baseKind: null, label: '電屬性傷害加成', score: 1 };
+  }
+  if (/冰.{0,4}傷/.test(cleaned)) {
+    return { fixedType: 'ice_dmg', baseKind: null, label: '冰屬性傷害加成', score: 1 };
+  }
+  if (/(?:風|风).{0,4}傷/.test(cleaned)) {
+    return { fixedType: 'wind_dmg', baseKind: null, label: '風屬性傷害加成', score: 1 };
+  }
+  if (/流明.{0,4}傷/.test(cleaned)) {
     return { fixedType: 'other_elem_dmg', baseKind: null, label: '其他屬性傷害加成', score: 1 };
   }
 

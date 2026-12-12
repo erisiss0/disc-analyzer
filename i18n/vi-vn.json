@@ -57,32 +57,54 @@
       "pen_ratio": "Tỷ Lệ Xuyên Giáp",
       "sharp_crit_dmg": "DMG Nhuệ Bạo",
       "phys_dmg": "Buff DMG Vật Lý",
-      "ether_dmg": "Buff DMG Ether"
+      "ether_dmg": "Buff DMG Ether",
+      "elec_dmg": "Buff DMG Điện",
+      "ice_dmg": "Buff DMG Băng",
+      "wind_dmg": "Buff DMG Phong"
     },
     "weapons": {
+      "13001": "Siêu Sao Đường Phố",
       "13012": "Rubik Ảo Diệu",
+      "13013": "Mùa Hoa Vàng Rực",
       "13014": "Sóng Âm Rảo Bước",
+      "13015": "Khát Vọng Cường Âm",
+      "13017": "Vận Meow Gõ Cửa",
       "13019": "Thanh Y Linh Đỉnh",
       "13021": "Huyết Tủy Bí Hạp",
+      "13022": "Quỷ Kế Ánh Nến",
       "14102": "Đệm Thịt Thép",
       "14104": "Đá Lưu Huỳnh",
+      "14121": "Chiếc Nôi Nức Nở",
+      "14132": "Tiếng Lòng Trong Đêm",
       "14134": "Thỏ Tuyết Ít Đường",
       "14137": "Thanh Minh Điểu Cư",
       "14138": "Hy Sinh Thuần Khiết",
       "14143": "Tia Sáng Giữa Làn Mây",
       "14145": "Khúc Ca Rèn Mộng",
       "14149": "Tư Duy Hóa Nhạc Khúc",
+      "14155": "Thái Dương Thánh Xác",
+      "14159": "Tán Dương Kỵ Sĩ Dũng Mãnh",
       "14160": "Ảo Diệm Mộng Hỏa",
-      "14161": "Khát Vọng Đỏ Thẫm"
+      "14161": "Khát Vọng Đỏ Thẫm",
+      "14163": "Lồng Giam Tội Lỗi",
+      "14166": "Tinh Vận Lưu Quang"
     },
     "agents": {
+      "1031": "Nicole",
+      "1211": "Rina",
+      "1311": "Astra Yao",
       "1341": "Zhao",
       "1371": "Yixuan",
       "1421": "Pan Yinhu",
       "1431": "Ye Shunguang",
       "1451": "Lucia",
       "1491": "Sunna",
+      "1551": "Pyrois",
+      "1591": "Sigrid",
       "1601": "Sunbringer",
+      "1611": "Claret",
+      "1621": "Roxy",
+      "1631": "Severian",
       "1661": "Robin"
     }
   },
@@ -270,7 +292,27 @@
       "2_34200": "Phòng Thủ +16%",
       "2_34300": "Phòng Thủ +16%",
       "4_34200": "Tăng Thương +15%; Thủ gốc ≥1000/1800 được Bạo Kích +8%/16%",
-      "4_34300": "Bạo Kích +12%, Nhuệ Hóa Hỏa xuyên 20% Phòng Thủ"
+      "4_34300": "Bạo Kích +12%, Nhuệ Hóa Hỏa xuyên 20% Phòng Thủ",
+      "2_31400": "Tấn Công +10%",
+      "2_32300": "DMG Ether +10%",
+      "2_32400": "DMG Điện +10%",
+      "2_32500": "DMG Băng +10%",
+      "2_32700": "Sát Thương Bạo Kích +16%",
+      "2_33800": "DMG Băng +10%",
+      "2_33900": "DMG Phong +10%",
+      "2_34000": "DMG Ether +10%",
+      "4_31000": "Tỷ Lệ Bạo Kích +8%; Tấn Công trong trận +18%",
+      "4_31100": "Tỷ Lệ Xuyên Thấu +8%; DMG Tuyệt Kỹ/Liên Kích +20%",
+      "4_31400": "Tấn Công +10%; Tấn Công khi ra sân +25%",
+      "4_32300": "DMG Ether +10%; Sát Thương Bạo Kích +20%",
+      "4_33100": "HP +10%; Tỷ Lệ Bạo Kích +12%, DMG Xuyên Thấu +10%",
+      "4_33300": "DMG Đánh Thường +55% (2+4 món)",
+      "4_33500": "DMG Vật Lý +10%; Tỷ Lệ Bạo Kích +20%, Tấn Công +10%",
+      "4_34000": "DMG Ether +10%; Sát Thương Bạo Kích +30%, Tấn Công +10%",
+      "2_32800": "Tấn Công +10%",
+      "2_33600": "DMG Ether +10%",
+      "2_33700": "HP +10%",
+      "2_32600": "DMG Vật Lý +10%"
     },
     "stage": {
       "attrHeading": "Chỉ số nhân vật",
@@ -335,7 +377,9 @@
       "wasteZero": "Không dư",
       "weaponFallback": "W-Động Cơ",
       "wheelAria": "Bánh xe bố trí đĩa",
-      "wheelTitle": "DRIVER // Bánh xe bố trí đĩa"
+      "wheelTitle": "DRIVER // Bánh xe bố trí đĩa",
+      "statElemDmg": "{stat}",
+      "statBonusElemDmg": "{stat}"
     },
     "statShort": {
       "anomaly_mastery": "Khống chế",
@@ -355,7 +399,10 @@
       "pen_flat": "Xuyên giáp",
       "pen_ratio": "TL xuyên",
       "phys_dmg": "DMG Vật Lý",
-      "ether_dmg": "DMG Ether"
+      "ether_dmg": "DMG Ether",
+      "elec_dmg": "DMG Điện",
+      "ice_dmg": "DMG Băng",
+      "wind_dmg": "DMG Phong"
     },
     "storage": {
       "invalidBackup": "Định dạng tệp sao lưu không hợp lệ (thiếu mảng discs)"
@@ -428,8 +475,9 @@
       "themeToggle": "Đổi giao diện sáng/tối",
       "weapon": "W-Động Cơ",
       "targetCrGeneric": "Tỷ Lệ Bạo Kích mục tiêu ngoài chiến đấu (100% trong trận)",
-      "agentM1": "M1 (+10% Tỷ Lệ Bạo Kích)",
-      "teammateM6": "M6"
+      "agentM1": "M1",
+      "teammateM6": "M6",
+      "agentM2": "M2"
     },
     "upgrade": {
       "baseEquipped": "Đang trang bị 6 đĩa",

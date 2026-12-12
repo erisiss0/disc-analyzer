@@ -57,32 +57,54 @@
       "pen_ratio": "PEN Ratio",
       "sharp_crit_dmg": "Laceration DMG",
       "phys_dmg": "Physical DMG Bonus",
-      "ether_dmg": "Ether DMG Bonus"
+      "ether_dmg": "Ether DMG Bonus",
+      "elec_dmg": "Electric DMG Bonus",
+      "ice_dmg": "Ice DMG Bonus",
+      "wind_dmg": "Wind DMG Bonus"
     },
     "weapons": {
+      "13001": "Street Superstar",
       "13012": "Puzzle Sphere",
+      "13013": "Gilded Blossom",
       "13014": "Radiowave Journey",
+      "13015": "Marcato Desire",
+      "13017": "Catty Luck",
       "13019": "Cauldron of Clarity",
       "13021": "Bloodmarrow Coffer",
+      "13022": "Candlelit Scheme",
       "14102": "Steel Cushion",
       "14104": "The Brimstone",
+      "14121": "Weeping Cradle",
+      "14132": "Heartstring Nocturne",
       "14134": "Half-Sugar Bunny",
       "14137": "Qingming Birdcage",
       "14138": "Severed Innocence",
       "14143": "Cloudcleave Radiance",
       "14145": "Dreamlit Hearth",
       "14149": "Thoughtbop",
+      "14155": "Sol Exuvia",
+      "14159": "Knight's Extolment",
       "14160": "Dragonfire Mirage",
-      "14161": "Crimson Thirst"
+      "14161": "Crimson Thirst",
+      "14163": "Incarcerating Grip",
+      "14166": "Iridescent Starsong"
     },
     "agents": {
+      "1031": "Nicole",
+      "1211": "Rina",
+      "1311": "Astra Yao",
       "1341": "Zhao",
       "1371": "Yixuan",
       "1421": "Pan Yinhu",
       "1431": "Ye Shunguang",
       "1451": "Lucia",
       "1491": "Sunna",
+      "1551": "Pyrois",
+      "1591": "Sigrid",
       "1601": "Sunbringer",
+      "1611": "Claret",
+      "1621": "Roxy",
+      "1631": "Severian",
       "1661": "Robin"
     }
   },
@@ -270,7 +292,27 @@
       "2_34200": "DEF +16%",
       "2_34300": "DEF +16%",
       "4_34200": "DMG +15%; at base DEF >=1000/1800, CRIT Rate +8%/16%",
-      "4_34300": "CRIT Rate +12%, Fire Empowerment ignores 20% DEF"
+      "4_34300": "CRIT Rate +12%, Fire Empowerment ignores 20% DEF",
+      "2_31400": "ATK +10%",
+      "2_32300": "Ether DMG +10%",
+      "2_32400": "Electric DMG +10%",
+      "2_32500": "Ice DMG +10%",
+      "2_32700": "CRIT DMG +16%",
+      "2_33800": "Ice DMG +10%",
+      "2_33900": "Wind DMG +10%",
+      "2_34000": "Ether DMG +10%",
+      "4_31000": "CRIT Rate +8%; In-combat ATK +18%",
+      "4_31100": "PEN Ratio +8%; Ult/Chain DMG +20%",
+      "4_31400": "ATK +10%; Switch-in ATK +25%",
+      "4_32300": "Ether DMG +10%; CRIT DMG +20%",
+      "4_33100": "HP +10%; In-combat CRIT Rate +12%, Sheer DMG +10%",
+      "4_33300": "Basic Attack DMG +55% (2pc+4pc)",
+      "4_33500": "Physical DMG +10%; CRIT Rate +20%, ATK +10%",
+      "4_34000": "Ether DMG +10%; CRIT DMG +30%, ATK +10%",
+      "2_32800": "ATK +10%",
+      "2_33600": "Ether DMG +10%",
+      "2_33700": "HP +10%",
+      "2_32600": "Physical DMG +10%"
     },
     "stage": {
       "attrHeading": "Agent Stats",
@@ -335,7 +377,9 @@
       "wasteZero": "No overflow",
       "weaponFallback": "W-engine",
       "wheelAria": "Disc build wheel",
-      "wheelTitle": "DRIVER // Disc Build Wheel"
+      "wheelTitle": "DRIVER // Disc Build Wheel",
+      "statElemDmg": "{stat}",
+      "statBonusElemDmg": "{stat}"
     },
     "statShort": {
       "anomaly_mastery": "Anomaly Mastery",
@@ -355,7 +399,10 @@
       "pen_flat": "PEN",
       "pen_ratio": "PEN Ratio",
       "phys_dmg": "Physical DMG",
-      "ether_dmg": "Ether DMG"
+      "ether_dmg": "Ether DMG",
+      "elec_dmg": "Electric DMG",
+      "ice_dmg": "Ice DMG",
+      "wind_dmg": "Wind DMG"
     },
     "storage": {
       "invalidBackup": "Invalid backup file format (missing discs array)"
@@ -428,8 +475,9 @@
       "themeToggle": "Toggle light / dark theme",
       "weapon": "W-engine",
       "targetCrGeneric": "Target Out-of-Combat Crit Rate (100% In-Combat)",
-      "agentM1": "M1 (+10% CRIT Rate)",
-      "teammateM6": "M6"
+      "agentM1": "M1",
+      "teammateM6": "M6",
+      "agentM2": "M2"
     },
     "upgrade": {
       "baseEquipped": "Currently equipped 6 Discs",

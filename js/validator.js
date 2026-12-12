@@ -18,6 +18,9 @@ const STAT_ALIAS_MAP = {
   fire_dmg: 'fire_dmg',
   phys_dmg: 'phys_dmg',
   ether_dmg: 'ether_dmg',
+  elec_dmg: 'elec_dmg',
+  ice_dmg: 'ice_dmg',
+  wind_dmg: 'wind_dmg',
   other_elem_dmg: 'other_elem_dmg',
   anomaly_mastery: 'anomaly_mastery',
   impact: 'impact',
@@ -65,14 +68,29 @@ const STAT_ALIAS_MAP = {
   '物理属性伤害加成': 'phys_dmg',
   '物傷': 'phys_dmg',
   '物伤': 'phys_dmg',
-  '冰屬性傷害加成': 'other_elem_dmg',
-  '電屬性傷害加成': 'other_elem_dmg',
+  '冰屬性傷害加成': 'ice_dmg',
+  '冰屬性傷害': 'ice_dmg',
+  '冰属性伤害加成': 'ice_dmg',
+  '冰傷': 'ice_dmg',
+  '冰伤': 'ice_dmg',
+  '冰傷加成': 'ice_dmg',
+  '電屬性傷害加成': 'elec_dmg',
+  '電屬性傷害': 'elec_dmg',
+  '电属性伤害加成': 'elec_dmg',
+  '電傷': 'elec_dmg',
+  '电伤': 'elec_dmg',
+  '電傷加成': 'elec_dmg',
   '以太傷害加成': 'ether_dmg',
   '以太傷害': 'ether_dmg',
   '以太属性伤害加成': 'ether_dmg',
   '以太傷': 'ether_dmg',
   '以太伤': 'ether_dmg',
-  '風屬性傷害加成': 'other_elem_dmg',
+  '風屬性傷害加成': 'wind_dmg',
+  '風屬性傷害': 'wind_dmg',
+  '风属性伤害加成': 'wind_dmg',
+  '風傷': 'wind_dmg',
+  '风伤': 'wind_dmg',
+  '風傷加成': 'wind_dmg',
   '流明傷害加成': 'other_elem_dmg',
   '異常掌控': 'anomaly_mastery',
   '异常掌控': 'anomaly_mastery',
@@ -138,7 +156,16 @@ export function canonicalStatKey(rawType, isPct = null) {
   if (/(?:以太|乙太).{0,4}傷害/.test(cleaned)) {
     return 'ether_dmg';
   }
-  if (/(?:冰|電|电|風|风|流明).{0,4}傷害/.test(cleaned)) {
+  if (/(?:電|电).{0,4}傷害/.test(cleaned)) {
+    return 'elec_dmg';
+  }
+  if (/冰.{0,4}傷害/.test(cleaned)) {
+    return 'ice_dmg';
+  }
+  if (/(?:風|风).{0,4}傷害/.test(cleaned)) {
+    return 'wind_dmg';
+  }
+  if (/流明.{0,4}傷害/.test(cleaned)) {
     return 'other_elem_dmg';
   }
   if (/火.{0,4}傷害/.test(cleaned)) {

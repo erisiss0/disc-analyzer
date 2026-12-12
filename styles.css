@@ -1364,6 +1364,9 @@ input:focus {
   .disc-detail-grid {
     grid-template-columns: 1fr;
   }
+  .agent-popover {
+    max-width: min(260px, 86vw);
+  }
 }
 
 .detail-card {
@@ -2025,22 +2028,131 @@ dialog#inventory-drawer::backdrop {
 .agent-switcher {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  padding: 6px 0 2px;
-}
-
-.agent-switch-btn {
-  display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 12px 6px 8px;
+  padding: 6px 0 4px;
+  overflow: visible;
+}
+
+.agent-group {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.agent-group-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
   border: 1px solid var(--border);
   border-radius: 999px;
   background: var(--well);
   color: var(--fg);
   font: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.agent-group-trigger:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.agent-group-trigger:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.agent-group-trigger.is-active-group {
+  padding: 3px 11px 3px 6px;
+  background: var(--accent);
+  color: var(--accent-fg);
+  border: 2px solid var(--accent);
+}
+
+.agent-group-trigger.is-active-group * {
+  color: var(--accent-fg);
+}
+
+.agent-group-trigger.is-active-group .agent-avatar-wrap {
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--accent-fg);
+}
+
+.agent-group-trigger.is-active-group .agent-avatar {
+  width: 24px;
+  height: 24px;
+}
+
+.agent-group-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.agent-group-caret {
+  font-size: 0.75rem;
+  opacity: 0.85;
+  transition: transform 0.15s ease;
+}
+
+.agent-group-trigger.is-open .agent-group-caret {
+  transform: rotate(180deg);
+}
+
+.agent-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 60;
+  min-width: 180px;
+  padding: 6px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.agent-popover.hidden {
+  display: none;
+}
+
+.agent-popover .agent-switch-btn {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 9px;
+  padding: 6px 10px;
+}
+
+.agent-switch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--well);
+  color: var(--fg);
+  font: inherit;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.agent-switch-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .agent-switch-btn:hover {
@@ -2064,8 +2176,8 @@ dialog#inventory-drawer::backdrop {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   overflow: hidden;
   background: var(--surface);
@@ -2079,8 +2191,8 @@ dialog#inventory-drawer::backdrop {
 }
 
 .agent-avatar {
-  width: 36px;
-  height: 36px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   object-fit: cover;
   display: block;

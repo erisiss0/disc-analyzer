@@ -340,15 +340,15 @@ function renderTopConditions() {
   const tooltipVal = document.getElementById('target-cr-tooltip-val');
   if (tooltipVal) tooltipVal.textContent = targetOutCrText;
   const targetCrLabelEl = document.getElementById('target-cr-tooltip-label');
+  const archKey = getActiveAgentCfg()?.archetype || 'sharp';
   if (targetCrLabelEl) {
-    const archKey = getActiveAgentCfg()?.archetype || 'sharp';
     targetCrLabelEl.textContent = archKey === 'sharp' ? t('topbar.targetCr') : t('topbar.targetCrGeneric');
   }
 
   const set4Name = getSetName(state.options.set4Id);
   const weaponName = getWeaponName(weapon);
   let noteText = t('topbar.targetNote', { set: set4Name, weapon: weaponName });
-  if (state.options.set4Id === '34200') {
+  if (archKey === 'sharp' && state.options.set4Id === '34200') {
     noteText += `｜${t('topbar.needInitialDef')}`;
   }
   document.getElementById('target-cr-note').textContent = noteText;
@@ -380,33 +380,89 @@ function getArchetypeLabel(archetype, agentCfg = null) {
   return agentCfg?.agent?.specialty || archetype || '';
 }
 
+const ARCHETYPE_GROUP_ORDER = ['sharp', 'direct', 'sheer'];
+let openAgentGroupArch = null;
+
+function closeAgentPopover({ restoreFocus = false } = {}) {
+  const prevArch = openAgentGroupArch;
+  if (openAgentGroupArch === null) return;
+  openAgentGroupArch = null;
+  renderAgentSwitcher();
+  if (restoreFocus && prevArch) {
+    document.querySelector(`#agent-switcher [data-arch-trigger="${prevArch}"]`)?.focus();
+  }
+}
+
+function toggleAgentPopover(arch) {
+  if (!arch) return;
+  openAgentGroupArch = openAgentGroupArch === arch ? null : arch;
+  if (openAgentGroupArch !== null) closeLangMenu();
+  renderAgentSwitcher();
+}
+
 function renderAgentSwitcher() {
   const nav = document.getElementById('agent-switcher');
   if (!nav || !REGISTRY) return;
   const entries = REGISTRY.agents || [];
-  nav.innerHTML = entries
-    .map((entry) => {
-      const cfg = AGENT_CONFIGS[entry.id];
-      const name = getAgentDisplayName(cfg);
-      const arch = getArchetypeLabel(entry.archetype || cfg?.agent?.archetype, cfg);
-      const isActive = state.activeAgentId === entry.id;
-      const avatarUrl = agentAvatarSrc(cfg);
-      const initial = name ? name.slice(0, 1) : '?';
-      return `<button type="button" class="agent-switch-btn${isActive ? ' is-active' : ''}" role="tab" aria-selected="${isActive ? 'true' : 'false'}" data-agent-id="${escapeHtml(entry.id)}">
-        <span class="agent-avatar-wrap">
-          <img class="agent-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.parentElement.classList.add('is-fallback')" />
-          <span class="agent-avatar-fallback" aria-hidden="true">${escapeHtml(initial)}</span>
-        </span>
-        <span class="agent-switch-meta">
-          <span class="agent-switch-name">${escapeHtml(name)}</span>
-          <span class="agent-switch-sub">${escapeHtml(arch)}</span>
-        </span>
-      </button>`;
+  const groups = ARCHETYPE_GROUP_ORDER
+    .map((arch) => ({
+      arch,
+      entries: entries.filter((e) => (e.archetype || AGENT_CONFIGS[e.id]?.archetype) === arch),
+    }))
+    .filter((g) => g.entries.length > 0);
+
+  const activeCfg = getActiveAgentCfg();
+  const activeArch = activeCfg?.archetype || activeCfg?.agent?.archetype;
+
+  nav.innerHTML = groups
+    .map((g) => {
+      const groupLabel = getArchetypeLabel(g.arch);
+      const isActiveGroup = g.arch === activeArch;
+      const isOpen = openAgentGroupArch === g.arch;
+
+      let activeInlineHtml = '';
+      if (isActiveGroup && activeCfg) {
+        const activeName = getAgentDisplayName(activeCfg);
+        const activeAvatarUrl = agentAvatarSrc(activeCfg);
+        const activeInitial = activeName ? activeName.slice(0, 1) : '?';
+        activeInlineHtml = `
+          <span class="agent-avatar-wrap">
+            <img class="agent-avatar" src="${escapeHtml(activeAvatarUrl)}" alt="" loading="lazy" onerror="this.parentElement.classList.add('is-fallback')" />
+            <span class="agent-avatar-fallback" aria-hidden="true">${escapeHtml(activeInitial)}</span>
+          </span>
+          <span class="agent-switch-name">${escapeHtml(activeName)}</span>`;
+      }
+
+      const buttonsHtml = g.entries
+        .map((entry) => {
+          const cfg = AGENT_CONFIGS[entry.id];
+          const name = getAgentDisplayName(cfg);
+          const isActive = state.activeAgentId === entry.id;
+          const avatarUrl = agentAvatarSrc(cfg);
+          const initial = name ? name.slice(0, 1) : '?';
+          return `<button type="button" class="agent-switch-btn${isActive ? ' is-active' : ''}" role="menuitemradio" aria-checked="${isActive ? 'true' : 'false'}" data-agent-id="${escapeHtml(entry.id)}">
+            <span class="agent-avatar-wrap">
+              <img class="agent-avatar" src="${escapeHtml(avatarUrl)}" alt="${escapeHtml(name)}" loading="lazy" onerror="this.parentElement.classList.add('is-fallback')" />
+              <span class="agent-avatar-fallback" aria-hidden="true">${escapeHtml(initial)}</span>
+            </span>
+            <span class="agent-switch-name">${escapeHtml(name)}</span>
+          </button>`;
+        })
+        .join('');
+
+      return `<div class="agent-group" data-archetype="${escapeHtml(g.arch)}">
+        <button type="button" class="agent-group-trigger${isActiveGroup ? ' is-active-group' : ''}${isOpen ? ' is-open' : ''}" data-arch-trigger="${escapeHtml(g.arch)}" aria-haspopup="menu" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <span class="agent-group-label">${escapeHtml(groupLabel)}</span>${activeInlineHtml}
+          <span class="agent-group-caret" aria-hidden="true">▾</span>
+        </button>
+        <div class="agent-popover${isOpen ? '' : ' hidden'}" role="menu" data-arch-menu="${escapeHtml(g.arch)}">
+          ${buttonsHtml}
+        </div>
+      </div>`;
     })
     .join('');
 
   const pill = document.querySelector('.agent-pill');
-  const activeCfg = getActiveAgentCfg();
   if (pill && activeCfg) {
     const specialty = getArchetypeLabel(activeCfg.archetype || activeCfg.agent?.archetype, activeCfg);
     const level = activeCfg.agent?.level ?? 60;
@@ -436,7 +492,8 @@ function renderTeammateControls() {
         .map((opt) => {
           const optLabel = opt.labelKey && hasUi(opt.labelKey) ? t(opt.labelKey) : (opt.name || opt.id);
           const checked = agOptState[opt.id] ? 'checked' : '';
-          return `<label class="inline-check"><input type="checkbox" data-agent-opt="${escapeHtml(opt.id)}" ${checked} /><span>${escapeHtml(optLabel)}</span></label>`;
+          const titleAttr = opt.note ? ` title="${escapeHtml(opt.note)}"` : '';
+          return `<label class="inline-check"${titleAttr}><input type="checkbox" data-agent-opt="${escapeHtml(opt.id)}" ${checked} /><span>${escapeHtml(optLabel)}</span></label>`;
         })
         .join('')}</div>`
     : '';
@@ -473,6 +530,7 @@ function renderTeammateControls() {
 
 function switchActiveAgent(agentId) {
   if (!AGENT_CONFIGS[agentId] || state.activeAgentId === agentId) return;
+  openAgentGroupArch = null;
   state.activeAgentId = agentId;
   lastSearchSig = null;
   lastSearchRes = null;
@@ -644,7 +702,7 @@ function buildSetOptionsHtml(selectedSetId) {
 
 const MAIN_STAT_PRIORITY = {
   4: ['crit_rate', 'crit_dmg', 'def_pct', 'atk_pct', 'hp_pct', 'anomaly_prof'],
-  5: ['fire_dmg', 'phys_dmg', 'ether_dmg', 'pen_ratio', 'def_pct', 'atk_pct', 'hp_pct', 'other_elem_dmg'],
+  5: ['fire_dmg', 'elec_dmg', 'ice_dmg', 'wind_dmg', 'phys_dmg', 'ether_dmg', 'pen_ratio', 'def_pct', 'atk_pct', 'hp_pct', 'other_elem_dmg'],
   6: ['def_pct', 'atk_pct', 'hp_pct', 'impact', 'anomaly_mastery', 'energy_regen'],
 };
 
@@ -675,8 +733,11 @@ function getQuickSetIds() {
 
 function getOrderedMainStats(slot) {
   const allowed = CONFIG.slotMainStats[String(slot)]?.allowed || [];
-  const rec = getActiveAgentCfg()?.recommendedMainStats?.[String(slot)] || [];
-  const prio = [...rec, ...(MAIN_STAT_PRIORITY[slot] || [])];
+  const activeCfg = getActiveAgentCfg();
+  const rec = activeCfg?.recommendedMainStats?.[String(slot)] || [];
+  const elemKey = slot === 5 ? activeCfg?.agent?.elementKey : null;
+  const elemPrefix = elemKey ? [`${elemKey}_dmg`] : [];
+  const prio = [...elemPrefix, ...rec, ...(MAIN_STAT_PRIORITY[slot] || [])];
   if (prio.length === 0) return [...allowed];
   return [...allowed].sort((a, b) => {
     const ia = prio.indexOf(a);
@@ -1530,17 +1591,21 @@ function renderStatGrid(ev) {
     return;
   }
 
-  const fireFromDiscs = (ev.discs || []).reduce(
-    (sum, d) => sum + (d.mainStat?.type === 'fire_dmg' ? Number(d.mainStat.value || 0) / 100 : 0),
+  const activeAg = agentCfg?.agent || {};
+  const elementKey = activeAg.elementKey || 'fire';
+  const elemStatType = `${elementKey}_dmg`;
+  const elemDmgProp = `${elementKey}Dmg`;
+  const elemFromDiscs = (ev.discs || []).reduce(
+    (sum, d) => sum + (d.mainStat?.type === elemStatType ? Number(d.mainStat.value || 0) / 100 : 0),
     0
   );
-  const fireFromSets = (ev.activeTwoPieceIds || []).reduce((sum, id) => {
+  const elemFromSets = (ev.activeTwoPieceIds || []).reduce((sum, id) => {
     const set = CONFIG.discSets.find((s) => s.id === id);
-    return sum + (set?.twoPiece?.fireDmg || 0);
+    return sum + (set?.twoPiece?.[elemDmgProp] || 0);
   }, 0);
-  const outFireDmg = fireFromDiscs + fireFromSets;
+  const outElemDmg = elemFromDiscs + elemFromSets;
+  const elemStatLabel = getTermStat(elemStatType);
   const overflow = ev.critOverflow > 1e-6;
-  const activeAg = agentCfg?.agent || {};
   const baseSelfDef = activeAg.baseDef || 0;
   const baseSelfCritDmg = activeAg.baseOutCritDmg || 0;
   const baseSelfEffCr =
@@ -1562,7 +1627,7 @@ function renderStatGrid(ev) {
           },
           inCritCell,
           { k: t('stage.statBonusCritDmg'), v: `+${fmtPct(Math.max(0, ev.outCritDmg - baseSelfCritDmg), 1)}`, cls: '' },
-          { k: t('stage.statBonusFireDmg'), v: `+${fmtPct(outFireDmg, 1)}`, cls: '' },
+          { k: hasUi('stage.statBonusElemDmg') ? t('stage.statBonusElemDmg', { stat: elemStatLabel }) : elemStatLabel, v: `+${fmtPct(outElemDmg, 1)}`, cls: '' },
           {
             k: t('stage.statBonusPen'),
             v: ev.penRatio > 0 ? `+${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `+${fmtNum(ev.flatPen, 0)}`,
@@ -1578,7 +1643,7 @@ function renderStatGrid(ev) {
           },
           inCritCell,
           { k: t('stage.statOutCritDmg'), v: fmtPct(ev.outCritDmg, 1), cls: '' },
-          { k: t('stage.statFireDmg'), v: fmtPct(outFireDmg, 1), cls: '' },
+          { k: hasUi('stage.statElemDmg') ? t('stage.statElemDmg', { stat: elemStatLabel }) : elemStatLabel, v: fmtPct(outElemDmg, 1), cls: '' },
           {
             k: t('stage.statPen'),
             v: ev.penRatio > 0 ? `${fmtPct(ev.penRatio, 1)} + ${fmtNum(ev.flatPen, 0)}` : `${fmtNum(ev.flatPen, 0)}`,
@@ -2837,19 +2902,59 @@ function bindEvents() {
     state.options.set2Id = e.target.value;
     persistAndRender();
   });
-  document.getElementById('agent-switcher')?.addEventListener('click', (e) => {
-    const btn = e.target.closest('.agent-switch-btn');
+  const agentSwitcher = document.getElementById('agent-switcher');
+  agentSwitcher?.addEventListener('click', (e) => {
+    const trigger = e.target.closest('[data-arch-trigger]');
+    if (trigger) {
+      const arch = trigger.getAttribute('data-arch-trigger');
+      toggleAgentPopover(arch);
+      return;
+    }
+    const btn = e.target.closest('[data-agent-id]');
     if (!btn) return;
     const agentId = btn.getAttribute('data-agent-id');
-    if (agentId) switchActiveAgent(agentId);
+    openAgentGroupArch = null;
+    if (agentId && agentId !== state.activeAgentId) {
+      switchActiveAgent(agentId);
+    } else {
+      renderAgentSwitcher();
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (openAgentGroupArch !== null && agentSwitcher && e.target.isConnected && !agentSwitcher.contains(e.target)) {
+      closeAgentPopover();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && openAgentGroupArch !== null) {
+      closeAgentPopover({ restoreFocus: true });
+    }
   });
   document.getElementById('teammate-controls')?.addEventListener('change', (e) => {
     const agentOptInput = e.target.closest('input[data-agent-opt]');
     if (agentOptInput) {
       const optId = agentOptInput.getAttribute('data-agent-opt');
+      const agentCfg = getActiveAgentCfg();
+      const optDefs = agentCfg?.agentOptions || [];
       const opts = getActiveOptions();
       if (!opts.agentOptions) opts.agentOptions = {};
-      if (optId) opts.agentOptions[optId] = agentOptInput.checked;
+      if (optId) {
+        const checked = agentOptInput.checked;
+        opts.agentOptions[optId] = checked;
+        if (checked) {
+          const def = optDefs.find((o) => o.id === optId);
+          for (const reqId of def?.requires || []) {
+            opts.agentOptions[reqId] = true;
+          }
+        } else {
+          for (const o of optDefs) {
+            if (Array.isArray(o.requires) && o.requires.includes(optId)) {
+              opts.agentOptions[o.id] = false;
+            }
+          }
+        }
+        renderTeammateControls();
+      }
       persistAndRender();
       return;
     }
@@ -3509,6 +3614,15 @@ function sanitizeOptions(rawOptions, agentCfg) {
     const rawVal = src.agentOptions?.[opt.id];
     nextAgentOptions[opt.id] = rawVal !== undefined ? Boolean(rawVal) : Boolean(opt.defaultEnabled);
   }
+  for (const opt of agentCfg?.agentOptions || []) {
+    if (nextAgentOptions[opt.id] && Array.isArray(opt.requires)) {
+      for (const reqId of opt.requires) {
+        if (Object.prototype.hasOwnProperty.call(nextAgentOptions, reqId)) {
+          nextAgentOptions[reqId] = true;
+        }
+      }
+    }
+  }
   opts.agentOptions = nextAgentOptions;
   return opts;
 }
@@ -3526,6 +3640,7 @@ function initTopbarAutoCollapse() {
     const collapsed = topbar.classList.contains('is-collapsed');
     if (!collapsed && y > COLLAPSE_Y) {
       topbar.classList.add('is-collapsed');
+      closeAgentPopover();
     } else if (collapsed && y < EXPAND_Y) {
       topbar.classList.remove('is-collapsed');
     }

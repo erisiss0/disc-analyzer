@@ -1,6 +1,6 @@
 {
   "source": "enka.network",
-  "generatedAt": "2026-12-10T20:54:39Z",
+  "generatedAt": "2026-12-12T20:27:01Z",
   "discs": {
     "31000": {
       "name": "啄木鳥電音",
@@ -203,6 +203,66 @@
       "name": "幻變魔方",
       "path": "./assets/icons/w_engines/13012.png",
       "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_12.png"
+    },
+    "13022": {
+      "name": "燭光詭計",
+      "path": "./assets/icons/w_engines/13022.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_22.png"
+    },
+    "13017": {
+      "name": "喵運當頭",
+      "path": "./assets/icons/w_engines/13017.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_17.png"
+    },
+    "14138": {
+      "name": "犧牲潔純",
+      "path": "./assets/icons/w_engines/14138.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1381.png"
+    },
+    "14163": {
+      "name": "禁罪囚籠",
+      "path": "./assets/icons/w_engines/14163.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1631.png"
+    },
+    "14132": {
+      "name": "心弦夜響",
+      "path": "./assets/icons/w_engines/14132.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1321.png"
+    },
+    "13015": {
+      "name": "強音熱望",
+      "path": "./assets/icons/w_engines/13015.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_15.png"
+    },
+    "14159": {
+      "name": "驍騎禮讚",
+      "path": "./assets/icons/w_engines/14159.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_1591.png"
+    },
+    "13013": {
+      "name": "鎏金花信",
+      "path": "./assets/icons/w_engines/13013.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_13.png"
+    },
+    "14155": {
+      "name": "日冕遺蛻",
+      "path": "./assets/icons/w_engines/14155.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_S_Common_04.png"
+    },
+    "13001": {
+      "name": "街頭巨星",
+      "path": "./assets/icons/w_engines/13001.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_01.png"
+    },
+    "13019": {
+      "name": "青漪靈鼎",
+      "path": "./assets/icons/w_engines/13019.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_19.png"
+    },
+    "13014": {
+      "name": "電波漫步",
+      "path": "./assets/icons/w_engines/13014.png",
+      "sourceUrl": "https://enka.network/ui/zzz/Weapon_A_Common_14.png"
     }
   },
   "agents": {
@@ -220,6 +280,26 @@
       "name": "儀玄",
       "path": "./assets/icons/agents/1371.png",
       "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle44.png"
+    },
+    "1611": {
+      "name": "克拉蕾",
+      "path": "./assets/icons/agents/1611.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle1611.png"
+    },
+    "1631": {
+      "name": "賽維里安",
+      "path": "./assets/icons/agents/1631.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle1631.png"
+    },
+    "1591": {
+      "name": "希格莉德",
+      "path": "./assets/icons/agents/1591.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle66.png"
+    },
+    "1551": {
+      "name": "佩洛伊斯",
+      "path": "./assets/icons/agents/1551.png",
+      "sourceUrl": "https://enka.network/ui/zzz/IconRoleCircle63.png"
     }
   }
 }
