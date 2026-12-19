@@ -511,6 +511,7 @@
       "missingSet": "Missing or unrecognized Disc set (must be one of the 32 whitelisted sets)",
       "missingSlot": "Missing or invalid slot (must be slot 1-6)",
       "missingSubs": "Missing substat data",
+      "nonSRank": "Only S-Rank Drive Discs are supported; skipped {rank}-Rank disc",
       "notDisc": "Not a Disc screenshot, or not recognizable as a Disc",
       "notMaxLevel": "Not max level (+{level})",
       "s15MainAbnormal": "S +15 slot {slot} main stat value is abnormal (expected {expected}{suffix}, got {actual}{suffix})",

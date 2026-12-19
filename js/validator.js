@@ -245,8 +245,9 @@ export function normalizeDisc(raw, config) {
   const slotRaw = toFiniteNumber(src.slot);
   const slot = slotRaw !== null && Number.isInteger(slotRaw) && slotRaw >= 1 && slotRaw <= 6 ? slotRaw : null;
 
-  const rankRaw = typeof src.rank === 'string' ? src.rank.trim().toUpperCase() : 'S';
-  const rank = ['S', 'A', 'B'].includes(rankRaw) ? rankRaw : 'S';
+  const rankSource = src.rank ?? src.rarity;
+  const rankRaw = typeof rankSource === 'string' ? rankSource.trim().toUpperCase() : '';
+  const rank = rankRaw || 'S';
 
   const levelRaw = src.level === undefined || src.level === null || src.level === '' ? null : toFiniteNumber(src.level);
   const level = levelRaw !== null && Number.isInteger(levelRaw) ? levelRaw : null;
@@ -327,6 +328,20 @@ export function validateDisc(disc, config) {
       warnings: ['非驅動盤截圖或無法辨識為驅動盤'],
       notices: [],
       warningItems: [{ code: 'VALIDATOR_NOT_DISC', params: {} }],
+      noticeItems: [],
+      fieldIssues,
+      totalRolls: null,
+      substatRolls: [],
+    };
+  }
+
+  if (disc.rank && disc.rank !== 'S') {
+    return {
+      status: 'pending_review',
+      isMaxLevel: false,
+      warnings: ['僅支援 S 級驅動盤，已略過非 S 級（A/B 級）驅動盤'],
+      notices: [],
+      warningItems: [{ code: 'VALIDATOR_NON_S_RANK', params: { rank: disc.rank } }],
       noticeItems: [],
       fieldIssues,
       totalRolls: null,

@@ -42,7 +42,7 @@ test('index.html 使用 #agent-switcher、已移除 #agent-select 並帶 CSS/JS 
   assert.equal(indexHtml.includes('id="agent-switcher"'), true, 'index.html 必須包含 id="agent-switcher"');
   assert.equal(indexHtml.includes('id="agent-select"'), false, 'index.html 不得殘留 id="agent-select"');
   assert.equal(indexHtml.includes('styles.css?v=7'), true, 'index.html 必須帶 styles.css?v=7');
-  assert.equal(indexHtml.includes('js/app.js?v=9'), true, 'index.html 必須帶 js/app.js?v=9');
+  assert.equal(indexHtml.includes('js/app.js?v=10'), true, 'index.html 必須帶 js/app.js?v=10');
   assert.equal(indexHtml.includes('id="btn-load-samples"'), true, 'index.html 必須包含 id="btn-load-samples"');
   assert.equal(indexHtml.includes('id="btn-remove-samples"'), true, 'index.html 必須包含 id="btn-remove-samples"');
   assert.equal(indexHtml.includes('id="topbar-collapsible"'), true, 'index.html 必須包含 id="topbar-collapsible"');

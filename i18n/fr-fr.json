@@ -511,6 +511,7 @@
       "missingSet": "Ensemble de Disque manquant ou introuvable (doit figurer dans la liste blanche de 32 ensembles)",
       "missingSlot": "Emplacement manquant ou invalide (doit être de 1 à 6)",
       "missingSubs": "Données de sub-stats manquantes",
+      "nonSRank": "Seuls les disques de rang S sont pris en charge ; disque de rang {rank} ignoré",
       "notDisc": "Capture de non-Disque ou incapable d'être reconnue comme Disque",
       "notMaxLevel": "Pas au niveau maximum (+{level})",
       "s15MainAbnormal": "Valeur de Stat principal anormale pour le Disque S+15 emplacement {slot} (devrait être {expected}{suffix}, est {actual}{suffix})",

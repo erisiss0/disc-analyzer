@@ -344,13 +344,15 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
 }
 
 export function compareBuilds(a, b, relTol = 1e-6) {
+  void relTol;
   if (!a && !b) return 0;
   if (!a) return 1;
   if (!b) return -1;
-  const maxDmg = Math.max(a.expectedDamage, b.expectedDamage, 1);
-  const relDiff = (a.expectedDamage - b.expectedDamage) / maxDmg;
-  if (Math.abs(relDiff) > relTol) {
-    return b.expectedDamage - a.expectedDamage;
+  // Quantize expectedDamage into fixed buckets to preserve strict weak ordering.
+  const dmgBucket = (v) => Math.round((Number.isFinite(v) ? v : 0) * 1e3);
+  const bucketDiff = dmgBucket(b.expectedDamage) - dmgBucket(a.expectedDamage);
+  if (bucketDiff !== 0) {
+    return bucketDiff;
   }
   if (Math.abs(a.sheerForce - b.sheerForce) > 1e-6) {
     return b.sheerForce - a.sheerForce;
@@ -366,17 +368,16 @@ export function compareBuilds(a, b, relTol = 1e-6) {
 
 export function computeEffectiveSubstats(buildEval, agentCfg, discsCfg) {
   const { critOverflow = 0 } = buildEval;
-  const totals = { crit_rate: 0, crit_dmg: 0, hp_pct: 0, atk_pct: 0, hp_flat: 0, atk_flat: 0 };
+  const totals = { crit_rate: 0, crit_dmg: 0, hp_pct: 0, atk_pct: 0, hp_flat: 0 };
   const perDisc = [];
   let rawCrRolls = 0;
   let rawCdRolls = 0;
   let rawHpPctRolls = 0;
   let rawAtkPctRolls = 0;
   let rawHpFlatRolls = 0;
-  let rawAtkFlatRolls = 0;
 
   for (const disc of buildEval.discs || []) {
-    const counts = { crit_rate: 0, crit_dmg: 0, hp_pct: 0, atk_pct: 0, hp_flat: 0, atk_flat: 0 };
+    const counts = { crit_rate: 0, crit_dmg: 0, hp_pct: 0, atk_pct: 0, hp_flat: 0 };
     let upgradeCount = 0;
     const rank = disc.rank || disc.rarity || 'S';
 
@@ -392,7 +393,6 @@ export function computeEffectiveSubstats(buildEval, agentCfg, discsCfg) {
           case 'hp_pct': rawHpPctRolls += sEquivRolls; break;
           case 'atk_pct': rawAtkPctRolls += sEquivRolls; break;
           case 'hp_flat': rawHpFlatRolls += sEquivRolls; break;
-          case 'atk_flat': rawAtkFlatRolls += sEquivRolls; break;
           default: break;
         }
       }
@@ -405,7 +405,7 @@ export function computeEffectiveSubstats(buildEval, agentCfg, discsCfg) {
       upgradeCount += Math.max(0, jumps - 1);
     }
 
-    const rawScore = counts.crit_rate + counts.crit_dmg + counts.hp_pct * 0.8 + counts.atk_pct * 0.35 + counts.hp_flat * 0.25 + counts.atk_flat * 0.1;
+    const rawScore = counts.crit_rate + counts.crit_dmg + counts.hp_pct * 0.8 + counts.atk_pct * 0.35 + counts.hp_flat * 0.25;
     perDisc.push({
       slot: disc.slot,
       discId: disc.id,
@@ -423,8 +423,8 @@ export function computeEffectiveSubstats(buildEval, agentCfg, discsCfg) {
 
   const wastedCrInt = Math.min(totals.crit_rate, Math.round(wastedCrRollsFloat));
   const effCr = Math.max(0, totals.crit_rate - wastedCrInt);
-  const rawTotalScore = totals.crit_rate + totals.crit_dmg + totals.hp_pct * 0.8 + totals.atk_pct * 0.35 + totals.hp_flat * 0.25 + totals.atk_flat * 0.1;
-  const effectiveTotalScore = effCr + totals.crit_dmg + totals.hp_pct * 0.8 + totals.atk_pct * 0.35 + totals.hp_flat * 0.25 + totals.atk_flat * 0.1;
+  const rawTotalScore = totals.crit_rate + totals.crit_dmg + totals.hp_pct * 0.8 + totals.atk_pct * 0.35 + totals.hp_flat * 0.25;
+  const effectiveTotalScore = effCr + totals.crit_dmg + totals.hp_pct * 0.8 + totals.atk_pct * 0.35 + totals.hp_flat * 0.25;
 
   const rawActualRolls = rawCrRolls + rawCdRolls + rawHpPctRolls + rawAtkPctRolls * 0.35 + rawHpFlatRolls * 0.25;
   const actualEffectiveRolls = effCrRolls + effCdRolls + rawHpPctRolls + rawAtkPctRolls * 0.35 + rawHpFlatRolls * 0.25;
@@ -433,8 +433,7 @@ export function computeEffectiveSubstats(buildEval, agentCfg, discsCfg) {
     effCdRolls * 1.0 +
     rawHpPctRolls * 0.8 +
     rawAtkPctRolls * 0.35 +
-    rawHpFlatRolls * 0.25 +
-    rawAtkFlatRolls * 0.1;
+    rawHpFlatRolls * 0.25;
 
   return {
     rawTotals: totals,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { migrateV1ToV2, normalizeStateWithRegistry, parseBackupJson } from '../js/storage.js';
-import { canonicalStatKey, validateDisc } from '../js/validator.js';
+import { canonicalStatKey, normalizeDisc, validateDisc } from '../js/validator.js';
 import { parseOcrBoxesToDisc } from '../js/disc_parser.js';
 
 const discsCfg = JSON.parse(fs.readFileSync('config/discs.json', 'utf8'));
@@ -129,4 +129,20 @@ test('validator.js 與 disc_parser.js：精準辨識全 6 屬性 5 號位及流�
     assert.equal(parsed.disc.mainStat.type, expectedKey, `parseOcrBoxesToDisc(${label}) failed`);
     assert.equal(parsed.validation.status, 'ok', `validateDisc(${label}) warnings: ${parsed.validation.warnings.join('; ')}`);
   }
+});
+
+test('validator.js：非 S 級驅動盤（rank: A / rarity: B）一律標記 pending_review 與 VALIDATOR_NON_S_RANK', () => {
+  const discA = normalizeDisc({ id: 'non_s_a', slot: 1, setId: '31000', rank: 'A', level: 12, mainStat: { type: 'hp_flat', value: 1000 }, substats: [] }, discsCfg);
+  const resA = validateDisc(discA, discsCfg);
+  assert.equal(discA.rank, 'A');
+  assert.equal(resA.status, 'pending_review');
+  assert.equal(resA.warningItems[0].code, 'VALIDATOR_NON_S_RANK');
+  assert.equal(resA.warningItems[0].params.rank, 'A');
+
+  const discB = normalizeDisc({ id: 'non_s_b', slot: 2, setId: '31000', rarity: 'B', level: 9, mainStat: { type: 'atk_flat', value: 100 }, substats: [] }, discsCfg);
+  const resB = validateDisc(discB, discsCfg);
+  assert.equal(discB.rank, 'B');
+  assert.equal(resB.status, 'pending_review');
+  assert.equal(resB.warningItems[0].code, 'VALIDATOR_NON_S_RANK');
+  assert.equal(resB.warningItems[0].params.rank, 'B');
 });

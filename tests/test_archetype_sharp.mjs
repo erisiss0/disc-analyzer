@@ -5,7 +5,7 @@ import {
   computeTargetOutCritRate,
   evaluateBuild,
 } from '../js/optimizer_core.js';
-import { getSwapSearchAxes } from '../js/archetypes/sharp.js';
+import { compareBuilds as compareSharpBuilds, computeEffectiveSubstats as computeSharpSubstats, getSwapSearchAxes } from '../js/archetypes/sharp.js';
 
 const discsCfg = JSON.parse(fs.readFileSync('config/discs.json', 'utf8'));
 const sunbringerCfg = JSON.parse(fs.readFileSync('config/agents/1601-sunbringer.json', 'utf8'));
@@ -158,4 +158,35 @@ test('sharp 體系（克拉蕾 1611）：星之碑 34300 2件套防禦+16% 與�
   }, claretCfg, discsCfg);
   assert.ok(Math.abs(res34300.outDef - res31500.outDef) < 1e-9);
   assert.ok(Math.abs(res34300.expectedDamage - res31500.expectedDamage) < 1e-9);
+});
+
+test('sharp 體系：34200 達 1800 防禦門檻註記、單盤權重對齊 0.7 與 compareBuilds 傳遞性', () => {
+  const res = evaluateBuild(claretDiscs, {
+    weaponId: '14161',
+    refinement: 1,
+    set4Id: '34200',
+    set2Id: '31100',
+    teammates: {},
+  }, claretCfg, discsCfg);
+  assert.ok(res.outDef >= 1800);
+  assert.ok(res.set4ThresholdNote && !res.set4ThresholdNote.includes('未達 1000'));
+  assert.ok(res.set4ThresholdNote.includes('1800'));
+
+  const eff = computeSharpSubstats({
+    baseDef: 872,
+    critOverflow: 0,
+    discs: [
+      { id: 'w1', slot: 1, rank: 'S', substats: [{ type: 'crit_dmg', value: 4.8 }, { type: 'def_pct', value: 4.8 }] },
+    ],
+  }, claretCfg, discsCfg);
+  assert.equal(eff.perDisc[0].rawScore, 1.4);
+  assert.equal(eff.rawTotalScore, 1.4);
+  assert.equal(eff.effectiveTotalScore, 1.4);
+
+  const a = { expectedDamage: 1000.0001, outDef: 1800, flatPen: 9, critOverflow: 0 };
+  const b = { expectedDamage: 1000.0004, outDef: 2000, flatPen: 0, critOverflow: 0 };
+  const c = { expectedDamage: 1000.0006, outDef: 1500, flatPen: 0, critOverflow: 0 };
+  assert.ok(compareSharpBuilds(a, b) > 0);
+  assert.ok(compareSharpBuilds(b, c) > 0);
+  assert.ok(compareSharpBuilds(a, c) > 0);
 });

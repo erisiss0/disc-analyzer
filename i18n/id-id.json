@@ -511,6 +511,7 @@
       "missingSet": "Set disc hilang atau tidak ada di daftar 32 set yang diizinkan",
       "missingSlot": "Slot hilang atau tidak valid (harus slot 1–6)",
       "missingSubs": "Data sub-stat hilang",
+      "nonSRank": "Hanya Drive Disc rank S yang didukung; melewatkan disc rank {rank}",
       "notDisc": "Screenshot bukan disc atau tidak teridentifikasi sebagai disc",
       "notMaxLevel": "Belum level maksimal (+{level})",
       "s15MainAbnormal": "Nilai stat utama slot {slot} S+15 tidak normal (seharusnya {expected}{suffix}, nyata {actual}{suffix})",

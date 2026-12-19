@@ -383,13 +383,15 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
 }
 
 export function compareBuilds(a, b, relTol = 1e-6) {
+  void relTol;
   if (!a && !b) return 0;
   if (!a) return 1;
   if (!b) return -1;
-  const maxDmg = Math.max(a.expectedDamage, b.expectedDamage, 1);
-  const relDiff = (a.expectedDamage - b.expectedDamage) / maxDmg;
-  if (Math.abs(relDiff) > relTol) {
-    return b.expectedDamage - a.expectedDamage;
+  // Quantize expectedDamage into fixed buckets to preserve strict weak ordering.
+  const dmgBucket = (v) => Math.round((Number.isFinite(v) ? v : 0) * 1e3);
+  const bucketDiff = dmgBucket(b.expectedDamage) - dmgBucket(a.expectedDamage);
+  if (bucketDiff !== 0) {
+    return bucketDiff;
   }
   if (Math.abs(a.inAtk - b.inAtk) > 1e-6) {
     return b.inAtk - a.inAtk;

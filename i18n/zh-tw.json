@@ -511,6 +511,7 @@
       "missingSet": "缺少或無法對應驅動盤套裝（須為 32 套白名單之一）",
       "missingSlot": "缺少或無效的槽位（須為 1～6 號位）",
       "missingSubs": "缺少副詞條資料",
+      "nonSRank": "僅支援 S 級驅動盤，已略過 {rank} 級驅動盤",
       "notDisc": "非驅動盤截圖或無法辨識為驅動盤",
       "notMaxLevel": "未滿級（+{level}）",
       "s15MainAbnormal": "S+15 {slot} 號位主詞條數值異常（應為 {expected}{suffix}，實為 {actual}{suffix}）",

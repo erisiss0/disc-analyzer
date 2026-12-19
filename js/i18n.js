@@ -247,6 +247,7 @@ export function t(key, params = {}) {
 
 const MSG_CODE_TO_KEY = {
   VALIDATOR_NOT_DISC: 'validator.notDisc',
+  VALIDATOR_NON_S_RANK: 'validator.nonSRank',
   VALIDATOR_MISSING_SET: 'validator.missingSet',
   VALIDATOR_MISSING_SLOT: 'validator.missingSlot',
   VALIDATOR_MISSING_LEVEL: 'validator.missingLevel',

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { computeTargetOutCritRate, evaluateBuild } from '../js/optimizer_core.js';
+import { compareBuilds as compareSheerBuilds, computeEffectiveSubstats as computeSheerSubstats } from '../js/archetypes/sheer.js';
 
 const discsCfg = JSON.parse(fs.readFileSync('config/discs.json', 'utf8'));
 const yixuanCfg = JSON.parse(fs.readFileSync('config/agents/1371-yixuan.json', 'utf8'));
@@ -212,4 +213,25 @@ test('sheer 體系（儀玄）：雪兔夢遊仙境 33700 2件套生命+10% 推�
   const expectedHpGain = 8373 * 0.10;
   assert.ok(Math.abs((with33700.outHp - no2pc.outHp) - expectedHpGain) < 1e-6);
   assert.ok(Math.abs((with33700.sheerForce - no2pc.sheerForce) - expectedHpGain * 0.10) < 1e-6);
+});
+
+test('sheer 體系（儀玄）：atk_flat 權重歸零且 compareBuilds 滿足傳遞性', () => {
+  const eff = computeSheerSubstats({
+    critOverflow: 0,
+    discs: [
+      { id: 'y1', slot: 1, rank: 'S', substats: [{ type: 'atk_flat', value: 95 }] },
+    ],
+  }, yixuanCfg, discsCfg);
+  assert.equal(eff.actualEffectiveRolls, 0);
+  assert.equal(eff.formulaEquivalentRolls, 0);
+  assert.equal(eff.rawTotalScore, 0);
+  assert.equal(eff.effectiveTotalScore, 0);
+  assert.equal(eff.perDisc[0].rawScore, 0);
+
+  const a = { expectedDamage: 1000.0001, sheerForce: 2500, inHp: 20000, critOverflow: 0 };
+  const b = { expectedDamage: 1000.0004, sheerForce: 2600, inHp: 19000, critOverflow: 0 };
+  const c = { expectedDamage: 1000.0006, sheerForce: 2400, inHp: 18000, critOverflow: 0 };
+  assert.ok(compareSheerBuilds(a, b) > 0);
+  assert.ok(compareSheerBuilds(b, c) > 0);
+  assert.ok(compareSheerBuilds(a, c) > 0);
 });

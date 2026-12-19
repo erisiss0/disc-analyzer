@@ -511,6 +511,7 @@
       "missingSet": "Laufscheiben-Set fehlt oder konnte nicht zugeordnet werden (muss eines von 32 Sets auf der Whitelist sein)",
       "missingSlot": "Slot fehlt oder ist ungültig (muss Slot 1 bis 6 sein)",
       "missingSubs": "Daten der Nebenwerte fehlen",
+      "nonSRank": "Nur S-Rang-Laufwerkdisks werden unterstützt; {rank}-Rang-Disk übersprungen",
       "notDisc": "Kein Screenshot einer Laufscheibe oder nicht als Laufscheibe erkennbar",
       "notMaxLevel": "Nicht auf Max-Stufe (+{level})",
       "s15MainAbnormal": "Hauptwert von S+15 Slot {slot} ist auffällig (sollte {expected}{suffix} sein, ist aber {actual}{suffix})",

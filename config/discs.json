@@ -398,11 +398,13 @@
         "dynamicInCritRateByOutDef": [
           {
             "minOutDef": 1800,
-            "inCritRate": 0.16
+            "inCritRate": 0.16,
+            "label": "初始防禦 ≥ 1800（+16% 局內暴率）"
           },
           {
             "minOutDef": 1000,
-            "inCritRate": 0.08
+            "inCritRate": 0.08,
+            "label": "初始防禦 ≥ 1000（+8% 局內暴率）"
           }
         ],
         "label": "增傷+15%；初始防禦≥1000/1800 暴率+8%/16%"

@@ -511,6 +511,7 @@
       "missingSet": "드라이브 디스크 세트 누락 또는 미대응(32세트 화이트리스트 필수)",
       "missingSlot": "슬롯 누락 또는 무효(1~6번 필수)",
       "missingSubs": "서브 옵션 데이터 없음",
+      "nonSRank": "S급 드라이브 디스크만 지원합니다. {rank}급 디스크를 건너뛰었습니다",
       "notDisc": "드라이브 디스크 스크린샷이 아니거나 디스크로 인식할 수 없음",
       "notMaxLevel": "만렙 아님(+{level})",
       "s15MainAbnormal": "S+15 {slot}번 메인 옵션 수치 이상(예상 {expected}{suffix}, 실제 {actual}{suffix})",

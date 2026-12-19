@@ -511,6 +511,7 @@
       "missingSet": "Falta o conjunto do Disco ou não corresponde (tem de ser uma das 32 listas brancas)",
       "missingSlot": "Falta a posição ou é inválida (tem de ser de 1 a 6)",
       "missingSubs": "Faltam dados de sub-atributos",
+      "nonSRank": "Apenas Discos de Drive de rank S são suportados; disco de rank {rank} ignorado",
       "notDisc": "Não é uma captura de Disco ou não foi possível reconhecer como Disco",
       "notMaxLevel": "Não está ao máximo (+{level})",
       "s15MainAbnormal": "Valor do Atributo principal anómalo no Disco S+15 posição {slot} (devia ser {expected}{suffix}, é {actual}{suffix})",

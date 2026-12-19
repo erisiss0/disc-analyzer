@@ -511,6 +511,7 @@
       "missingSet": "Thiếu hoặc không khớp bộ đĩa (phải là một trong 32 bộ trong danh sách)",
       "missingSlot": "Thiếu hoặc ô không hợp lệ (phải là ô 1-6)",
       "missingSubs": "Thiếu dữ liệu tùy chọn phụ",
+      "nonSRank": "Chỉ hỗ trợ Đĩa Drive hạng S; đã bỏ qua đĩa hạng {rank}",
       "notDisc": "Không phải ảnh chụp đĩa hoặc không nhận diện được là đĩa",
       "notMaxLevel": "Chưa đạt cấp tối đa (+{level})",
       "s15MainAbnormal": "Giá trị tùy chọn chính ô {slot} của S+15 bất thường (nên là {expected}{suffix}, thực tế {actual}{suffix})",

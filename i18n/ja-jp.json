@@ -511,6 +511,7 @@
       "missingSet": "ドライブディスクのセットが未選択か対応なし（32セットのホワイトリスト必須）",
       "missingSlot": "スロットが未入力か無効（1〜6番必須）",
       "missingSubs": "サブステータスのデータなし",
+      "nonSRank": "Sランクのドライバディスクのみ対応しています（{rank}ランクをスキップしました）",
       "notDisc": "ドライブディスクのスクリーンショットではないか、ディスクとして認識できません",
       "notMaxLevel": "最大レベル未達（+{level}）",
       "s15MainAbnormal": "S+15 {slot}番のメインステータス値が異常（想定 {expected}{suffix}、実際 {actual}{suffix}）",

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { computeTargetOutCritRate, evaluateBuild } from '../js/optimizer_core.js';
+import { compareBuilds as compareDirectBuilds } from '../js/archetypes/direct.js';
 
 const discsCfg = JSON.parse(fs.readFileSync('config/discs.json', 'utf8'));
 const yeCfg = JSON.parse(fs.readFileSync('config/agents/1431-ye-shunguang.json', 'utf8'));
@@ -199,4 +200,13 @@ test('direct 體系（佩洛伊斯 1551）：M1 預設開啟、34000 拂曉行�
 
   assert.ok(Math.abs(res.dmgPct - (0.40 + 0.10 + 0.30 + 0.25)) < 1e-9);
   assert.ok(Math.abs(res.expectedDamage - expected) / expected < 0.001);
+});
+
+test('direct 體系：compareBuilds 滿足嚴格弱序傳遞性', () => {
+  const a = { expectedDamage: 1000.0001, inAtk: 3000, totalCritDmg: 1.5, critOverflow: 0 };
+  const b = { expectedDamage: 1000.0004, inAtk: 3200, totalCritDmg: 1.2, critOverflow: 0 };
+  const c = { expectedDamage: 1000.0006, inAtk: 2800, totalCritDmg: 1.0, critOverflow: 0 };
+  assert.ok(compareDirectBuilds(a, b) > 0);
+  assert.ok(compareDirectBuilds(b, c) > 0);
+  assert.ok(compareDirectBuilds(a, c) > 0);
 });

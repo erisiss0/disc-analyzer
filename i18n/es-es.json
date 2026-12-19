@@ -511,6 +511,7 @@
       "missingSet": "Falta el conjunto del Disco o no coincide (debe ser una de las 32 listas blancas)",
       "missingSlot": "Falta la ranura o no es válida (debe ser de 1 a 6)",
       "missingSubs": "Faltan datos de substats",
+      "nonSRank": "Solo se admiten discos de rango S; se omitió el disco de rango {rank}",
       "notDisc": "No es una captura de Disco o no se pudo reconocer como Disco",
       "notMaxLevel": "No está al máximo (+{level})",
       "s15MainAbnormal": "Valor del Stat principal anómalo en Disco S+15 ranura {slot} (debería ser {expected}{suffix}, es {actual}{suffix})",

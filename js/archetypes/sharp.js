@@ -261,14 +261,16 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
       set4DefIgnore = fp.defIgnore || 0;
       if (Array.isArray(fp.dynamicInCritRateByOutDef)) {
         const sortedTiers = [...fp.dynamicInCritRateByOutDef].sort((a, b) => b.minOutDef - a.minOutDef);
+        let matchedTier = false;
         for (const tier of sortedTiers) {
           if (outDef >= tier.minOutDef) {
             set4InCr = tier.inCritRate;
-            set4ThresholdNote = tier.label || null;
+            set4ThresholdNote = tier.label || `初始防禦 ≥ ${tier.minOutDef}（+${Math.round(tier.inCritRate * 100)}% 局內暴率）`;
+            matchedTier = true;
             break;
           }
         }
-        if (set4ThresholdNote === null) {
+        if (!matchedTier) {
           set4ThresholdNote = '未達 1000 防禦門檻（+0% 局內暴率）';
         }
       } else {
@@ -394,13 +396,15 @@ export function evaluateBuild(discs6, options, agentCfg, discsCfg) {
 }
 
 export function compareBuilds(a, b, relTol = 1e-6) {
+  void relTol;
   if (!a && !b) return 0;
   if (!a) return 1;
   if (!b) return -1;
-  const maxDmg = Math.max(a.expectedDamage, b.expectedDamage, 1);
-  const relDiff = (a.expectedDamage - b.expectedDamage) / maxDmg;
-  if (Math.abs(relDiff) > relTol) {
-    return b.expectedDamage - a.expectedDamage;
+  // Quantize expectedDamage into fixed buckets to preserve strict weak ordering.
+  const dmgBucket = (v) => Math.round((Number.isFinite(v) ? v : 0) * 1e3);
+  const bucketDiff = dmgBucket(b.expectedDamage) - dmgBucket(a.expectedDamage);
+  if (bucketDiff !== 0) {
+    return bucketDiff;
   }
   if (Math.abs(a.outDef - b.outDef) > 1e-6) {
     return b.outDef - a.outDef;
@@ -427,10 +431,10 @@ export function computeEffectiveSubstats(buildEval, agentCfg, discsCfg) {
   const defPctRoll = getSubstatStep(discsCfg, 'def_pct', 'S') || 4.8;
   const defFlatRatio = baseDef > 0 ? defFlatRoll / (baseDef * (defPctRoll / 100)) : 0;
 
-  const crWeight = 1.0;
-  const cdWeight = 1.0;
-  const defPctWeight = 0.85;
-  const defFlatWeight = Number((defPctWeight * defFlatRatio).toFixed(4));
+  const crWeight = FORMULA_WEIGHTS.crit_rate;
+  const cdWeight = FORMULA_WEIGHTS.crit_dmg;
+  const defPctWeight = FORMULA_WEIGHTS.def_pct;
+  const defFlatWeight = Number((FORMULA_WEIGHTS.def_flat_factor * defFlatRatio).toFixed(4));
 
   const totals = { crit_rate: 0, crit_dmg: 0, def_pct: 0, def_flat: 0, pen_flat: 0 };
   const perDisc = [];

@@ -2612,6 +2612,10 @@ function renderAll({ recompute = true } = {}) {
 }
 
 function addDiscWithDedupe(normDisc, force = false, sourceFile = null) {
+  const rank = String(normDisc?.rank || normDisc?.rarity || 'S').trim().toUpperCase();
+  if (rank !== 'S') {
+    return 'rejected_non_s';
+  }
   const validated = validateDisc(normDisc, CONFIG);
   normDisc.validation = validated;
   if (!force && validated.status !== 'pending_review') {
@@ -3459,6 +3463,7 @@ function bindEvents() {
       let dupes = 0;
       for (const raw of imported.discs) {
         const outcome = addDiscWithDedupe(normalizeDisc(raw, CONFIG), false);
+        if (outcome === 'rejected_non_s') continue;
         if (outcome === 'duplicate') dupes += 1;
         else added += 1;
       }

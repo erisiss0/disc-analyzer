@@ -186,5 +186,5 @@
     "5": ["ether_dmg", "hp_pct"],
     "6": ["hp_pct"]
   },
-  "substatPriority": ["crit_rate", "crit_dmg", "hp_pct", "atk_pct", "hp_flat", "atk_flat"]
+  "substatPriority": ["crit_rate", "crit_dmg", "hp_pct", "atk_pct", "hp_flat"]
 }
